@@ -91,7 +91,7 @@ pub fn installed_versions(root: &Path) -> Vec<PathBuf> {
             Some((version, entry.path().join("include")))
         })
         .collect();
-    found.sort_by(|left, right| right.0.cmp(&left.0));
+    found.sort_by_key(|(version, _)| std::cmp::Reverse(*version));
     found.into_iter().map(|(_, dir)| dir).collect()
 }
 
