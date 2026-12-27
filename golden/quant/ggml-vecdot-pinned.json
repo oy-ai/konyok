@@ -1,0 +1,5 @@
+{"reference": "llama.cpp-hh@1f6ad5da664a7a1b7d3f496eec4ba3aa3be9997d (hh-r1-sg1, git archive)",
+ "tool": "tools/ggml-vecdot-dump/dump.c (run.sh with KONYOK_VECDOT_BUILD=pinned)",
+ "build": "the L2 golden configuration of tools/llamacpp-ref (cpu-avx2): GGML_NATIVE=OFF, -march=x86-64 -mtune=generic, GGML_SSE42/AVX/AVX2/FMA/F16C/BMI2=ON, AVX_VNNI/AVX512=OFF, GGML_LLAMAFILE=OFF, GGML_OPENMP=OFF, Release, gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, built on Intel(R) Core(TM) i9-10900KF CPU @ 3.70GHz",
+ "model_sha256": "bonsai rows read from Ternary-Bonsai-2-27B-PQ2_0.gguf (8 rows per tensor)",
+ "notes": "per case: weights, f32 activations, ggml from_float(vec_dot_type) bytes, vec_dot outputs (ggml_compute_forward_mul_mat element order). Same cases as ggml-vecdot.bin (GGML_NATIVE=ON); the 2-bit dots differ: -mtune=generic leaves their FMA accumulation chains unfused (konyok_quant::ggml::GGML_X86_PINNED)."}

@@ -1,0 +1,140 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_DEV_STRIP: symbols
+
+jobs:
+  licenses:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: SPDX headers
+        run: tools/spdx-check.sh
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check licenses advisories bans sources
+
+  dco:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Signed-off-by on every commit
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          bad=0
+          for c in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            email="$(git log -1 --format=%ae "$c")"
+            if ! git log -1 --format=%B "$c" | git interpret-trailers --parse \
+                 | grep -i '^Signed-off-by: ' | grep -qiF "<$email>"; then
+              echo "::error::commit $(git log -1 --format='%h %s' "$c") has no Signed-off-by: line for $email"
+              bad=1
+            fi
+          done
+          exit $bad
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: gitleaks (secrets in the history and in every file)
+        env:
+          GITLEAKS_VERSION: 8.30.1
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION"
+          tgz="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSLO "$base/$tgz"
+          curl -fsSL "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt" | grep " $tgz\$" | sha256sum -c -
+          tar -xzf "$tgz" gitleaks
+          PATH="$PWD:$PATH" python3 -I tools/health/leaks.py "$RUNNER_TEMP"
+          jq . "$RUNNER_TEMP/gitleaks.json"
+          jq -e '.incomplete == null' "$RUNNER_TEMP/gitleaks-scan.json"
+          jq -e '. == []' "$RUNNER_TEMP/gitleaks.json"
+
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo fmt --all --check
+      - name: every crate and test file is in a test group
+        run: tools/ci/test-group.sh --check
+      - name: the script that judges the test logs works
+        run: tools/ci/judge-tests.sh --self-test
+
+  clippy-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup show active-toolchain || rustup toolchain install
+      - name: free disk space before
+        run: df -h .
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-on-failure: true
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: GPU backends compile (no GPU needed)
+        run: cargo check -p konyok --locked --features vulkan
+      - name: benchmarks build (nothing runs, so without optimization)
+        env:
+          CARGO_PROFILE_BENCH_OPT_LEVEL: 0
+          CARGO_PROFILE_BENCH_LTO: "off"
+          CARGO_PROFILE_BENCH_DEBUG: 0
+        run: cargo bench --workspace --no-run --locked
+      - name: free disk space after
+        if: always()
+        run: df -h . && du -sh target
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15]
+        group: [exec-a-l, exec-m-z, rest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: processor of this runner
+        run: lscpu || sysctl -n machdep.cpu.brand_string
+      - uses: actions/checkout@v7
+      - run: rustup show active-toolchain || rustup toolchain install
+      - name: free disk space before
+        run: df -h .
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.group }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-on-failure: true
+      - name: usable Metal device (without one the tests that need it are listed as NOT RUN)
+        if: runner.os == 'macOS'
+        run: tools/ci/metal-device.sh >> "$GITHUB_ENV"
+      - name: tests (only failures missing from tools/ci/known-failures.txt are red)
+        shell: bash
+        run: |
+          rc=0
+          tools/ci/test-group.sh ${{ matrix.group }} 2>&1 | tee "$RUNNER_TEMP/test.log" || rc=$?
+          tools/ci/judge-tests.sh "$RUNNER_TEMP/test.log" "$rc"
+      - name: free disk space after
+        if: always()
+        run: df -h . && du -sh target
+
+  metal-macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup show active-toolchain || rustup toolchain install
+      - name: Metal backend compiles
+        run: cargo check -p konyok --locked --features metal-native

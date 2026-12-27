@@ -1,0 +1,47 @@
+[package]
+name = "konyok-attn"
+description = "Attention kernels (host reference, llama.cpp-compatible CPU path, flash-style GPU), causal / sliding-window / padding masks and RoPE variants for LLM inference."
+readme = "README.md"
+keywords = ["attention", "transformer", "llm", "machine-learning", "inference"]
+categories = ["machine-learning"]
+documentation = "https://docs.rs/konyok-attn"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# The cube kernel tests also run on `cuda:0` (`KONYOK_ATTN_PAIR_DEVICE=cuda:0`; the CUDA backend plugin,
+# dev only). Off by default, so a host without CUDA builds nothing CUDA.
+cuda = ["konyok-backend-cuda/cuda"]
+
+[dependencies]
+konyok-core.workspace = true
+konyok-config.workspace = true
+konyok-backend.workspace = true
+konyok-ops.workspace = true
+konyok-kernel.workspace = true
+burn.workspace = true
+serde.workspace = true
+rayon.workspace = true
+half.workspace = true
+tracing.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+# konyok M4 tests/kk.rs (fixtures/kk/shapes.json)
+serde_json.workspace = true
+konyok-backend-cuda.workspace = true
+konyok-bench.workspace = true
+
+# `cargo bench -p konyok-attn --features konyok-backend/metal` (README "cargo bench")
+[[bench]]
+name = "attn"
+harness = false
+
+[lints]
+workspace = true

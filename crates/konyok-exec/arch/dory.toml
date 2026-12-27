@@ -1,0 +1,65 @@
+# Dory1.0-4B (NVIDIA Nemotron-Labs, OpenMDW-1.1): a looped (latent-recurrent) normalized GPT (nGPT).
+# Physical layers alternate attention ('S' sliding window / '*' full, from dory.layer_pattern) and
+# SwiGLU MLP ('-'); the stack is input (n_input) + recurrent (n_recurrent, applied n_loops times with
+# the input block's output re-injected before every loop) + output (n_output). Names and keys follow
+# the Dory llama.cpp fork (brianchmielNV/llama.cpp@98a74c97, src/models/dory.cpp), which wrote the
+# GGUF. Physical layer kinds here are by parity (attention on even, MLP on odd layers, as in the
+# released checkpoint); the plugin checks dory.layer_pattern agrees and reads S vs * from it.
+id = "dory"
+description = "Dory looped nGPT (SWA + full attention, shared recurrent block, loop count = load option)"
+family = "causal_lm"
+
+[match]
+gguf_architecture = ["dory"]
+
+[hparams]
+n_layer = { key = "{arch}.block_count" }
+n_ctx_train = { key = "{arch}.context_length" }
+n_embd = { key = "{arch}.embedding_length" }
+n_ff = { key = "{arch}.feed_forward_length" }
+n_head = { key = "{arch}.attention.head_count" }
+n_head_kv = { key = "{arch}.attention.head_count_kv" }
+head_dim = { key = "{arch}.attention.key_length" }
+head_dim_v = { key = "{arch}.attention.value_length" }
+n_rot = { key = "{arch}.rope.dimension_count" }
+rope_theta = { key = "{arch}.rope.freq_base" }        # profile 1 (full attention)
+rope_theta_2 = { key = "{arch}.rope.freq_base_2" }    # profile 2 (sliding window)
+rope_profile = { key = "{arch}.rope.profile" }        # per physical layer: 1 or 2
+sliding_window = { key = "{arch}.attention.sliding_window" }
+n_input = { key = "{arch}.input_layer_count" }
+n_recurrent = { key = "{arch}.recurrent_layer_count" }
+n_output = { key = "{arch}.output_layer_count" }
+n_loops = { key = "{arch}.num_loops" }                # default loop count (load option `loops` overrides)
+kv_mode = { key = "{arch}.recurrent_kv_cache_mode", default = "per_loop" }
+layer_pattern = { key = "{arch}.layer_pattern" }      # one char per physical layer: S, *, -
+init_std = { key = "{arch}.init_std" }
+alpha_init = { key = "{arch}.alpha_init" }
+gate_init = { key = "{arch}.gate_init" }
+
+[layers]
+count = "n_layer"
+kinds = { periodic = { period = 2, phase = 1, kind = "mlp", otherwise = "attn" } }
+
+[tensors]
+tok_embd = "token_embd.weight"
+output = "output.weight"
+output_scale = "output_scale.weight"
+
+[blocks."*"]
+residual_alpha = "blk.{i}.residual_alpha.weight"
+
+[blocks.attn]
+wq = "blk.{i}.attn_q.weight"
+wk = "blk.{i}.attn_k.weight"
+wv = "blk.{i}.attn_v.weight"
+wo = "blk.{i}.attn_output.weight"
+wgate = "blk.{i}.attn_gate.weight"
+qk_scale = "blk.{i}.attn_qk_scale.weight"
+gate_scale = "blk.{i}.attn_gate_scale.weight"
+
+[blocks.mlp]
+ffn_gate = "blk.{i}.ffn_gate.weight"
+ffn_up = "blk.{i}.ffn_up.weight"
+ffn_down = "blk.{i}.ffn_down.weight"
+ffn_gate_scale = "blk.{i}.ffn_gate_scale.weight"
+ffn_up_scale = "blk.{i}.ffn_up_scale.weight"

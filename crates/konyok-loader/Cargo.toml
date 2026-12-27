@@ -1,0 +1,40 @@
+[package]
+name = "konyok-loader"
+description = "Reads model weights from GGUF and safetensors files and maps tensors onto a declarative architecture description."
+readme = "README.md"
+keywords = ["gguf", "safetensors", "weights", "mmap", "llm"]
+categories = ["filesystem", "parser-implementations"]
+documentation = "https://docs.rs/konyok-loader"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage = "https://docs.rs/konyok-loader"
+publish = true
+
+[dependencies]
+konyok-memguard.workspace = true
+rustix.workspace = true
+konyok-core.workspace = true
+konyok-quant.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+memmap2.workspace = true
+libc.workspace = true
+safetensors.workspace = true
+sha2.workspace = true
+workspace-hack.workspace = true
+
+# hardware SHA-256 (ARMv8 SHA2 instructions, ~5x the portable code): sha2 0.10 only takes that
+# path with `asm`. Hashing a 9 GB GGUF at load took ~20 s with the portable code (mini-mem).
+[target.'cfg(all(target_arch = "aarch64", not(target_env = "msvc")))'.dependencies]
+sha2 = { workspace = true, features = ["asm"] }
+
+[dev-dependencies]
+konyok-config.workspace = true
+
+[lints]
+workspace = true

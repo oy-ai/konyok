@@ -1,0 +1,29 @@
+[package]
+name = "konyok-format-kquant"
+description = "Format plugin: ggml block formats Q2_K..Q6_K, IQ2_XXS/XS/S, IQ3_XXS/S, IQ4_NL/XS, Q4_0/1, Q5_0/1, MXFP4 (decoders bit-exact with ggml dequantize_row_*; Metal kernels in konyok-quant cube::kq)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+publish.workspace = true
+
+[dependencies]
+konyok-core.workspace = true
+konyok-quant.workspace = true
+konyok-ops.workspace = true
+half.workspace = true
+burn.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+konyok-config.workspace = true
+konyok-backend.workspace = true
+
+[lints]
+workspace = true

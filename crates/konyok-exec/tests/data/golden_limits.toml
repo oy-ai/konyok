@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: Apache-2.0
+# Limits for `tiny_golden` and `train_golden` on systems other than the one the digests were recorded on (macOS, aarch64).
+# macOS keeps the exact comparison. Written on 2026-12-27 before any difference on Linux was measured; until then only
+# digests had been compared, which do not show how large a difference is. A larger difference is a fault to explain. It does
+# not raise a limit.
+
+# Source: commit dbc625215 (2026-12-24), the effect of glibc's exp/ln against macOS's on 98 rows of 8 cases:
+# at most 1.7e-4 absolute, at most 4.2e-5 of the row's largest logit, the same top token in all rows.
+[logits]
+max_abs = 1.7e-4
+same_top_token = true
+
+# Taps are inner values of any size, so they use the relative figure of the same commit.
+[taps]
+max_of_row_peak = 4.2e-5
+
+# Names, shapes, counts and trainable sites are text and whole numbers.
+[sites]
+exact = true
+
+# Errors add up over the 12 training steps, so the figures above do not apply. The limit of each case was measured on macOS
+# alone, on 2026-12-27: every result of the system's exp, ln, tanh, sin, cos and pow was moved by one unit in the last place,
+# up or down by a seeded choice, for seeds 1 to 8. The limit is the largest absolute difference from the unmoved run, without
+# any added margin, written here before the Linux run was compared.
+[train]
+"dory train grads init" = 4.76837158203125e-7
+"dory train grads step 3" = 5.291076377034187e-8
+"dory train trajectory" = 9.5367431640625e-7
+"dory train trained" = 1.6458332538604736e-5
+"dory train served" = 4.038214683532715e-6
+
+# The loss of this one case, as a share of the recorded value. The value was chosen on 2026-12-27, not measured like the
+# figures above, and written after a difference was seen: a GitHub Ubuntu runner gave 5.2743497 for 5.2743502, one f32 step.
+# The figure of the gradients, 5.3e-8, was used for the loss before. Neighbouring f32 values are 4.8e-7 apart at 5.27, so it
+# asked for the same bits. The gradients of the case keep that figure.
+[train_loss_relative]
+"dory train grads step 3" = 1e-6

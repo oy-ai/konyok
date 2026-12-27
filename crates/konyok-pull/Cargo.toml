@@ -1,0 +1,42 @@
+[package]
+name = "konyok-pull"
+description = "Model download client: resolves Hugging Face, Ollama and direct URLs, then downloads with resume, parallel chunks and sha256 verification into a content-addressed cache."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = true
+documentation = "https://docs.rs/konyok-pull"
+readme = "README.md"
+keywords = ["download", "huggingface", "ollama", "llm", "model"]
+categories = ["network-programming", "filesystem"]
+
+[features]
+# the local mock HTTP server (HF Hub + Ollama registry + CONNECT proxy) used by the tests here and
+# by konyok's tests; never linked into the binary
+mock = []
+
+[dependencies]
+konyok-memguard.workspace = true
+rustix.workspace = true
+konyok-core.workspace = true
+konyok-config.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sha1.workspace = true
+thiserror.workspace = true
+ureq.workspace = true
+libc.workspace = true
+tracing.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+# the integration tests use the mock server
+konyok-pull = { path = ".", features = ["mock"] }
+
+[lints]
+workspace = true

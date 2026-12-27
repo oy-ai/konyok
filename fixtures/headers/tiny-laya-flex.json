@@ -1,0 +1,776 @@
+{
+  "version": 1,
+  "format": "safetensors",
+  "path": "laya",
+  "weights_sha256": "",
+  "metadata": {
+    "hf.encoder.config.architectures": [
+      "ModernBertForMaskedLM"
+    ],
+    "hf.encoder.config.attention_bias": false,
+    "hf.encoder.config.bos_token_id": 1,
+    "hf.encoder.config.cls_token_id": 1,
+    "hf.encoder.config.eos_token_id": 2,
+    "hf.encoder.config.global_attn_every_n_layers": 3,
+    "hf.encoder.config.hidden_activation": "gelu",
+    "hf.encoder.config.hidden_size": 32,
+    "hf.encoder.config.intermediate_size": 48,
+    "hf.encoder.config.layer_norm_eps": 0.00001,
+    "hf.encoder.config.layer_types": [
+      "full_attention",
+      "sliding_attention",
+      "sliding_attention"
+    ],
+    "hf.encoder.config.local_attention": 8,
+    "hf.encoder.config.mlp_bias": false,
+    "hf.encoder.config.model_type": "modernbert",
+    "hf.encoder.config.norm_bias": false,
+    "hf.encoder.config.norm_eps": 0.00001,
+    "hf.encoder.config.num_attention_heads": 2,
+    "hf.encoder.config.num_hidden_layers": 3,
+    "hf.encoder.config.pad_token_id": 0,
+    "hf.encoder.config.rope_parameters.full_attention.rope_theta": 160000.0,
+    "hf.encoder.config.rope_parameters.full_attention.rope_type": "default",
+    "hf.encoder.config.rope_parameters.sliding_attention.rope_theta": 10000.0,
+    "hf.encoder.config.rope_parameters.sliding_attention.rope_type": "default",
+    "hf.encoder.config.sep_token_id": 2,
+    "hf.encoder.config.tie_word_embeddings": true,
+    "hf.encoder.config.vocab_size": 269,
+    "hf.rl_agent_config.encoder": "tiny/modernbert",
+    "hf.rl_agent_config.head_layers": 2,
+    "hf.rl_agent_config.head_max_len": 192,
+    "hf.rl_agent_config.max_len": 512,
+    "hf.rl_agent_config.max_prefixes": 6,
+    "hf.rl_agent_config.temperature": [
+      1.5,
+      1.25,
+      2.0
+    ],
+    "hf.rl_agent_config.temperature_by_options.choice:2": 1.9,
+    "hf.rl_agent_config.temperature_by_options.choice:3-5": 1.75,
+    "hf.rl_agent_config.temperature_by_options.score:3-5": 1.25,
+    "hf.tokenizer.tokenizer.added_tokens": [
+      "{\"id\":0,\"content\":\"[PAD]\",\"single_word\":false,\"lstrip\":false,\"rstrip\":false,\"normalized\":false,\"special\":true}",
+      "{\"id\":1,\"content\":\"[CLS]\",\"single_word\":false,\"lstrip\":false,\"rstrip\":false,\"normalized\":false,\"special\":true}",
+      "{\"id\":2,\"content\":\"[SEP]\",\"single_word\":false,\"lstrip\":false,\"rstrip\":false,\"normalized\":false,\"special\":true}",
+      "{\"id\":3,\"content\":\"[MASK]\",\"single_word\":false,\"lstrip\":true,\"rstrip\":false,\"normalized\":false,\"special\":true}",
+      "{\"id\":4,\"content\":\"[UNK]\",\"single_word\":false,\"lstrip\":false,\"rstrip\":false,\"normalized\":false,\"special\":true}"
+    ],
+    "hf.tokenizer.tokenizer.decoder.add_prefix_space": true,
+    "hf.tokenizer.tokenizer.decoder.trim_offsets": true,
+    "hf.tokenizer.tokenizer.decoder.type": "ByteLevel",
+    "hf.tokenizer.tokenizer.decoder.use_regex": true,
+    "hf.tokenizer.tokenizer.model.byte_fallback": false,
+    "hf.tokenizer.tokenizer.model.fuse_unk": false,
+    "hf.tokenizer.tokenizer.model.ignore_merges": false,
+    "hf.tokenizer.tokenizer.model.merges": [
+      [
+        "Ġ",
+        "t"
+      ],
+      [
+        "h",
+        "e"
+      ],
+      [
+        "Ġt",
+        "he"
+      ],
+      [
+        "o",
+        "n"
+      ],
+      [
+        "Ġ",
+        "c"
+      ],
+      [
+        "Ġc",
+        "h"
+      ],
+      [
+        "i",
+        "c"
+      ],
+      [
+        "Ġch",
+        "o"
+      ]
+    ],
+    "hf.tokenizer.tokenizer.model.type": "BPE",
+    "hf.tokenizer.tokenizer.model.vocab.!": 38,
+    "hf.tokenizer.tokenizer.model.vocab.\"": 39,
+    "hf.tokenizer.tokenizer.model.vocab.#": 40,
+    "hf.tokenizer.tokenizer.model.vocab.$": 41,
+    "hf.tokenizer.tokenizer.model.vocab.%": 42,
+    "hf.tokenizer.tokenizer.model.vocab.&": 43,
+    "hf.tokenizer.tokenizer.model.vocab.'": 44,
+    "hf.tokenizer.tokenizer.model.vocab.(": 45,
+    "hf.tokenizer.tokenizer.model.vocab.)": 46,
+    "hf.tokenizer.tokenizer.model.vocab.*": 47,
+    "hf.tokenizer.tokenizer.model.vocab.+": 48,
+    "hf.tokenizer.tokenizer.model.vocab.,": 49,
+    "hf.tokenizer.tokenizer.model.vocab.-": 50,
+    "hf.tokenizer.tokenizer.model.vocab..": 51,
+    "hf.tokenizer.tokenizer.model.vocab./": 52,
+    "hf.tokenizer.tokenizer.model.vocab.0": 53,
+    "hf.tokenizer.tokenizer.model.vocab.1": 54,
+    "hf.tokenizer.tokenizer.model.vocab.2": 55,
+    "hf.tokenizer.tokenizer.model.vocab.3": 56,
+    "hf.tokenizer.tokenizer.model.vocab.4": 57,
+    "hf.tokenizer.tokenizer.model.vocab.5": 58,
+    "hf.tokenizer.tokenizer.model.vocab.6": 59,
+    "hf.tokenizer.tokenizer.model.vocab.7": 60,
+    "hf.tokenizer.tokenizer.model.vocab.8": 61,
+    "hf.tokenizer.tokenizer.model.vocab.9": 62,
+    "hf.tokenizer.tokenizer.model.vocab.:": 63,
+    "hf.tokenizer.tokenizer.model.vocab.;": 64,
+    "hf.tokenizer.tokenizer.model.vocab.<": 65,
+    "hf.tokenizer.tokenizer.model.vocab.=": 66,
+    "hf.tokenizer.tokenizer.model.vocab.>": 67,
+    "hf.tokenizer.tokenizer.model.vocab.?": 68,
+    "hf.tokenizer.tokenizer.model.vocab.@": 69,
+    "hf.tokenizer.tokenizer.model.vocab.A": 70,
+    "hf.tokenizer.tokenizer.model.vocab.B": 71,
+    "hf.tokenizer.tokenizer.model.vocab.C": 72,
+    "hf.tokenizer.tokenizer.model.vocab.D": 73,
+    "hf.tokenizer.tokenizer.model.vocab.E": 74,
+    "hf.tokenizer.tokenizer.model.vocab.F": 75,
+    "hf.tokenizer.tokenizer.model.vocab.G": 76,
+    "hf.tokenizer.tokenizer.model.vocab.H": 77,
+    "hf.tokenizer.tokenizer.model.vocab.I": 78,
+    "hf.tokenizer.tokenizer.model.vocab.J": 79,
+    "hf.tokenizer.tokenizer.model.vocab.K": 80,
+    "hf.tokenizer.tokenizer.model.vocab.L": 81,
+    "hf.tokenizer.tokenizer.model.vocab.M": 82,
+    "hf.tokenizer.tokenizer.model.vocab.N": 83,
+    "hf.tokenizer.tokenizer.model.vocab.O": 84,
+    "hf.tokenizer.tokenizer.model.vocab.P": 85,
+    "hf.tokenizer.tokenizer.model.vocab.Q": 86,
+    "hf.tokenizer.tokenizer.model.vocab.R": 87,
+    "hf.tokenizer.tokenizer.model.vocab.S": 88,
+    "hf.tokenizer.tokenizer.model.vocab.T": 89,
+    "hf.tokenizer.tokenizer.model.vocab.U": 90,
+    "hf.tokenizer.tokenizer.model.vocab.V": 91,
+    "hf.tokenizer.tokenizer.model.vocab.W": 92,
+    "hf.tokenizer.tokenizer.model.vocab.X": 93,
+    "hf.tokenizer.tokenizer.model.vocab.Y": 94,
+    "hf.tokenizer.tokenizer.model.vocab.Z": 95,
+    "hf.tokenizer.tokenizer.model.vocab.[": 96,
+    "hf.tokenizer.tokenizer.model.vocab.[CLS]": 1,
+    "hf.tokenizer.tokenizer.model.vocab.[MASK]": 3,
+    "hf.tokenizer.tokenizer.model.vocab.[PAD]": 0,
+    "hf.tokenizer.tokenizer.model.vocab.[SEP]": 2,
+    "hf.tokenizer.tokenizer.model.vocab.[UNK]": 4,
+    "hf.tokenizer.tokenizer.model.vocab.\\": 97,
+    "hf.tokenizer.tokenizer.model.vocab.]": 98,
+    "hf.tokenizer.tokenizer.model.vocab.^": 99,
+    "hf.tokenizer.tokenizer.model.vocab._": 100,
+    "hf.tokenizer.tokenizer.model.vocab.`": 101,
+    "hf.tokenizer.tokenizer.model.vocab.a": 102,
+    "hf.tokenizer.tokenizer.model.vocab.b": 103,
+    "hf.tokenizer.tokenizer.model.vocab.c": 104,
+    "hf.tokenizer.tokenizer.model.vocab.d": 105,
+    "hf.tokenizer.tokenizer.model.vocab.e": 106,
+    "hf.tokenizer.tokenizer.model.vocab.f": 107,
+    "hf.tokenizer.tokenizer.model.vocab.g": 108,
+    "hf.tokenizer.tokenizer.model.vocab.h": 109,
+    "hf.tokenizer.tokenizer.model.vocab.he": 262,
+    "hf.tokenizer.tokenizer.model.vocab.i": 110,
+    "hf.tokenizer.tokenizer.model.vocab.ic": 267,
+    "hf.tokenizer.tokenizer.model.vocab.j": 111,
+    "hf.tokenizer.tokenizer.model.vocab.k": 112,
+    "hf.tokenizer.tokenizer.model.vocab.l": 113,
+    "hf.tokenizer.tokenizer.model.vocab.m": 114,
+    "hf.tokenizer.tokenizer.model.vocab.n": 115,
+    "hf.tokenizer.tokenizer.model.vocab.o": 116,
+    "hf.tokenizer.tokenizer.model.vocab.on": 264,
+    "hf.tokenizer.tokenizer.model.vocab.p": 117,
+    "hf.tokenizer.tokenizer.model.vocab.q": 118,
+    "hf.tokenizer.tokenizer.model.vocab.r": 119,
+    "hf.tokenizer.tokenizer.model.vocab.s": 120,
+    "hf.tokenizer.tokenizer.model.vocab.t": 121,
+    "hf.tokenizer.tokenizer.model.vocab.u": 122,
+    "hf.tokenizer.tokenizer.model.vocab.v": 123,
+    "hf.tokenizer.tokenizer.model.vocab.w": 124,
+    "hf.tokenizer.tokenizer.model.vocab.x": 125,
+    "hf.tokenizer.tokenizer.model.vocab.y": 126,
+    "hf.tokenizer.tokenizer.model.vocab.z": 127,
+    "hf.tokenizer.tokenizer.model.vocab.{": 128,
+    "hf.tokenizer.tokenizer.model.vocab.|": 129,
+    "hf.tokenizer.tokenizer.model.vocab.}": 130,
+    "hf.tokenizer.tokenizer.model.vocab.~": 131,
+    "hf.tokenizer.tokenizer.model.vocab.¡": 166,
+    "hf.tokenizer.tokenizer.model.vocab.¢": 167,
+    "hf.tokenizer.tokenizer.model.vocab.£": 168,
+    "hf.tokenizer.tokenizer.model.vocab.¤": 169,
+    "hf.tokenizer.tokenizer.model.vocab.¥": 170,
+    "hf.tokenizer.tokenizer.model.vocab.¦": 171,
+    "hf.tokenizer.tokenizer.model.vocab.§": 172,
+    "hf.tokenizer.tokenizer.model.vocab.¨": 173,
+    "hf.tokenizer.tokenizer.model.vocab.©": 174,
+    "hf.tokenizer.tokenizer.model.vocab.ª": 175,
+    "hf.tokenizer.tokenizer.model.vocab.«": 176,
+    "hf.tokenizer.tokenizer.model.vocab.¬": 177,
+    "hf.tokenizer.tokenizer.model.vocab.®": 179,
+    "hf.tokenizer.tokenizer.model.vocab.¯": 180,
+    "hf.tokenizer.tokenizer.model.vocab.°": 181,
+    "hf.tokenizer.tokenizer.model.vocab.±": 182,
+    "hf.tokenizer.tokenizer.model.vocab.²": 183,
+    "hf.tokenizer.tokenizer.model.vocab.³": 184,
+    "hf.tokenizer.tokenizer.model.vocab.´": 185,
+    "hf.tokenizer.tokenizer.model.vocab.µ": 186,
+    "hf.tokenizer.tokenizer.model.vocab.¶": 187,
+    "hf.tokenizer.tokenizer.model.vocab.·": 188,
+    "hf.tokenizer.tokenizer.model.vocab.¸": 189,
+    "hf.tokenizer.tokenizer.model.vocab.¹": 190,
+    "hf.tokenizer.tokenizer.model.vocab.º": 191,
+    "hf.tokenizer.tokenizer.model.vocab.»": 192,
+    "hf.tokenizer.tokenizer.model.vocab.¼": 193,
+    "hf.tokenizer.tokenizer.model.vocab.½": 194,
+    "hf.tokenizer.tokenizer.model.vocab.¾": 195,
+    "hf.tokenizer.tokenizer.model.vocab.¿": 196,
+    "hf.tokenizer.tokenizer.model.vocab.À": 197,
+    "hf.tokenizer.tokenizer.model.vocab.Á": 198,
+    "hf.tokenizer.tokenizer.model.vocab.Â": 199,
+    "hf.tokenizer.tokenizer.model.vocab.Ã": 200,
+    "hf.tokenizer.tokenizer.model.vocab.Ä": 201,
+    "hf.tokenizer.tokenizer.model.vocab.Å": 202,
+    "hf.tokenizer.tokenizer.model.vocab.Æ": 203,
+    "hf.tokenizer.tokenizer.model.vocab.Ç": 204,
+    "hf.tokenizer.tokenizer.model.vocab.È": 205,
+    "hf.tokenizer.tokenizer.model.vocab.É": 206,
+    "hf.tokenizer.tokenizer.model.vocab.Ê": 207,
+    "hf.tokenizer.tokenizer.model.vocab.Ë": 208,
+    "hf.tokenizer.tokenizer.model.vocab.Ì": 209,
+    "hf.tokenizer.tokenizer.model.vocab.Í": 210,
+    "hf.tokenizer.tokenizer.model.vocab.Î": 211,
+    "hf.tokenizer.tokenizer.model.vocab.Ï": 212,
+    "hf.tokenizer.tokenizer.model.vocab.Ð": 213,
+    "hf.tokenizer.tokenizer.model.vocab.Ñ": 214,
+    "hf.tokenizer.tokenizer.model.vocab.Ò": 215,
+    "hf.tokenizer.tokenizer.model.vocab.Ó": 216,
+    "hf.tokenizer.tokenizer.model.vocab.Ô": 217,
+    "hf.tokenizer.tokenizer.model.vocab.Õ": 218,
+    "hf.tokenizer.tokenizer.model.vocab.Ö": 219,
+    "hf.tokenizer.tokenizer.model.vocab.×": 220,
+    "hf.tokenizer.tokenizer.model.vocab.Ø": 221,
+    "hf.tokenizer.tokenizer.model.vocab.Ù": 222,
+    "hf.tokenizer.tokenizer.model.vocab.Ú": 223,
+    "hf.tokenizer.tokenizer.model.vocab.Û": 224,
+    "hf.tokenizer.tokenizer.model.vocab.Ü": 225,
+    "hf.tokenizer.tokenizer.model.vocab.Ý": 226,
+    "hf.tokenizer.tokenizer.model.vocab.Þ": 227,
+    "hf.tokenizer.tokenizer.model.vocab.ß": 228,
+    "hf.tokenizer.tokenizer.model.vocab.à": 229,
+    "hf.tokenizer.tokenizer.model.vocab.á": 230,
+    "hf.tokenizer.tokenizer.model.vocab.â": 231,
+    "hf.tokenizer.tokenizer.model.vocab.ã": 232,
+    "hf.tokenizer.tokenizer.model.vocab.ä": 233,
+    "hf.tokenizer.tokenizer.model.vocab.å": 234,
+    "hf.tokenizer.tokenizer.model.vocab.æ": 235,
+    "hf.tokenizer.tokenizer.model.vocab.ç": 236,
+    "hf.tokenizer.tokenizer.model.vocab.è": 237,
+    "hf.tokenizer.tokenizer.model.vocab.é": 238,
+    "hf.tokenizer.tokenizer.model.vocab.ê": 239,
+    "hf.tokenizer.tokenizer.model.vocab.ë": 240,
+    "hf.tokenizer.tokenizer.model.vocab.ì": 241,
+    "hf.tokenizer.tokenizer.model.vocab.í": 242,
+    "hf.tokenizer.tokenizer.model.vocab.î": 243,
+    "hf.tokenizer.tokenizer.model.vocab.ï": 244,
+    "hf.tokenizer.tokenizer.model.vocab.ð": 245,
+    "hf.tokenizer.tokenizer.model.vocab.ñ": 246,
+    "hf.tokenizer.tokenizer.model.vocab.ò": 247,
+    "hf.tokenizer.tokenizer.model.vocab.ó": 248,
+    "hf.tokenizer.tokenizer.model.vocab.ô": 249,
+    "hf.tokenizer.tokenizer.model.vocab.õ": 250,
+    "hf.tokenizer.tokenizer.model.vocab.ö": 251,
+    "hf.tokenizer.tokenizer.model.vocab.÷": 252,
+    "hf.tokenizer.tokenizer.model.vocab.ø": 253,
+    "hf.tokenizer.tokenizer.model.vocab.ù": 254,
+    "hf.tokenizer.tokenizer.model.vocab.ú": 255,
+    "hf.tokenizer.tokenizer.model.vocab.û": 256,
+    "hf.tokenizer.tokenizer.model.vocab.ü": 257,
+    "hf.tokenizer.tokenizer.model.vocab.ý": 258,
+    "hf.tokenizer.tokenizer.model.vocab.þ": 259,
+    "hf.tokenizer.tokenizer.model.vocab.ÿ": 260,
+    "hf.tokenizer.tokenizer.model.vocab.Ā": 5,
+    "hf.tokenizer.tokenizer.model.vocab.ā": 6,
+    "hf.tokenizer.tokenizer.model.vocab.Ă": 7,
+    "hf.tokenizer.tokenizer.model.vocab.ă": 8,
+    "hf.tokenizer.tokenizer.model.vocab.Ą": 9,
+    "hf.tokenizer.tokenizer.model.vocab.ą": 10,
+    "hf.tokenizer.tokenizer.model.vocab.Ć": 11,
+    "hf.tokenizer.tokenizer.model.vocab.ć": 12,
+    "hf.tokenizer.tokenizer.model.vocab.Ĉ": 13,
+    "hf.tokenizer.tokenizer.model.vocab.ĉ": 14,
+    "hf.tokenizer.tokenizer.model.vocab.Ċ": 15,
+    "hf.tokenizer.tokenizer.model.vocab.ċ": 16,
+    "hf.tokenizer.tokenizer.model.vocab.Č": 17,
+    "hf.tokenizer.tokenizer.model.vocab.č": 18,
+    "hf.tokenizer.tokenizer.model.vocab.Ď": 19,
+    "hf.tokenizer.tokenizer.model.vocab.ď": 20,
+    "hf.tokenizer.tokenizer.model.vocab.Đ": 21,
+    "hf.tokenizer.tokenizer.model.vocab.đ": 22,
+    "hf.tokenizer.tokenizer.model.vocab.Ē": 23,
+    "hf.tokenizer.tokenizer.model.vocab.ē": 24,
+    "hf.tokenizer.tokenizer.model.vocab.Ĕ": 25,
+    "hf.tokenizer.tokenizer.model.vocab.ĕ": 26,
+    "hf.tokenizer.tokenizer.model.vocab.Ė": 27,
+    "hf.tokenizer.tokenizer.model.vocab.ė": 28,
+    "hf.tokenizer.tokenizer.model.vocab.Ę": 29,
+    "hf.tokenizer.tokenizer.model.vocab.ę": 30,
+    "hf.tokenizer.tokenizer.model.vocab.Ě": 31,
+    "hf.tokenizer.tokenizer.model.vocab.ě": 32,
+    "hf.tokenizer.tokenizer.model.vocab.Ĝ": 33,
+    "hf.tokenizer.tokenizer.model.vocab.ĝ": 34,
+    "hf.tokenizer.tokenizer.model.vocab.Ğ": 35,
+    "hf.tokenizer.tokenizer.model.vocab.ğ": 36,
+    "hf.tokenizer.tokenizer.model.vocab.Ġ": 37,
+    "hf.tokenizer.tokenizer.model.vocab.Ġc": 265,
+    "hf.tokenizer.tokenizer.model.vocab.Ġch": 266,
+    "hf.tokenizer.tokenizer.model.vocab.Ġcho": 268,
+    "hf.tokenizer.tokenizer.model.vocab.Ġt": 261,
+    "hf.tokenizer.tokenizer.model.vocab.Ġthe": 263,
+    "hf.tokenizer.tokenizer.model.vocab.ġ": 132,
+    "hf.tokenizer.tokenizer.model.vocab.Ģ": 133,
+    "hf.tokenizer.tokenizer.model.vocab.ģ": 134,
+    "hf.tokenizer.tokenizer.model.vocab.Ĥ": 135,
+    "hf.tokenizer.tokenizer.model.vocab.ĥ": 136,
+    "hf.tokenizer.tokenizer.model.vocab.Ħ": 137,
+    "hf.tokenizer.tokenizer.model.vocab.ħ": 138,
+    "hf.tokenizer.tokenizer.model.vocab.Ĩ": 139,
+    "hf.tokenizer.tokenizer.model.vocab.ĩ": 140,
+    "hf.tokenizer.tokenizer.model.vocab.Ī": 141,
+    "hf.tokenizer.tokenizer.model.vocab.ī": 142,
+    "hf.tokenizer.tokenizer.model.vocab.Ĭ": 143,
+    "hf.tokenizer.tokenizer.model.vocab.ĭ": 144,
+    "hf.tokenizer.tokenizer.model.vocab.Į": 145,
+    "hf.tokenizer.tokenizer.model.vocab.į": 146,
+    "hf.tokenizer.tokenizer.model.vocab.İ": 147,
+    "hf.tokenizer.tokenizer.model.vocab.ı": 148,
+    "hf.tokenizer.tokenizer.model.vocab.Ĳ": 149,
+    "hf.tokenizer.tokenizer.model.vocab.ĳ": 150,
+    "hf.tokenizer.tokenizer.model.vocab.Ĵ": 151,
+    "hf.tokenizer.tokenizer.model.vocab.ĵ": 152,
+    "hf.tokenizer.tokenizer.model.vocab.Ķ": 153,
+    "hf.tokenizer.tokenizer.model.vocab.ķ": 154,
+    "hf.tokenizer.tokenizer.model.vocab.ĸ": 155,
+    "hf.tokenizer.tokenizer.model.vocab.Ĺ": 156,
+    "hf.tokenizer.tokenizer.model.vocab.ĺ": 157,
+    "hf.tokenizer.tokenizer.model.vocab.Ļ": 158,
+    "hf.tokenizer.tokenizer.model.vocab.ļ": 159,
+    "hf.tokenizer.tokenizer.model.vocab.Ľ": 160,
+    "hf.tokenizer.tokenizer.model.vocab.ľ": 161,
+    "hf.tokenizer.tokenizer.model.vocab.Ŀ": 162,
+    "hf.tokenizer.tokenizer.model.vocab.ŀ": 163,
+    "hf.tokenizer.tokenizer.model.vocab.Ł": 164,
+    "hf.tokenizer.tokenizer.model.vocab.ł": 165,
+    "hf.tokenizer.tokenizer.model.vocab.Ń": 178,
+    "hf.tokenizer.tokenizer.post_processor.pair": [
+      "{\"SpecialToken\":{\"id\":\"[CLS]\",\"type_id\":0}}",
+      "{\"Sequence\":{\"id\":\"A\",\"type_id\":0}}",
+      "{\"SpecialToken\":{\"id\":\"[SEP]\",\"type_id\":0}}",
+      "{\"Sequence\":{\"id\":\"B\",\"type_id\":1}}",
+      "{\"SpecialToken\":{\"id\":\"[SEP]\",\"type_id\":1}}"
+    ],
+    "hf.tokenizer.tokenizer.post_processor.single": [
+      "{\"SpecialToken\":{\"id\":\"[CLS]\",\"type_id\":0}}",
+      "{\"Sequence\":{\"id\":\"A\",\"type_id\":0}}",
+      "{\"SpecialToken\":{\"id\":\"[SEP]\",\"type_id\":0}}"
+    ],
+    "hf.tokenizer.tokenizer.post_processor.special_tokens.[CLS].id": "[CLS]",
+    "hf.tokenizer.tokenizer.post_processor.special_tokens.[CLS].ids": [
+      1
+    ],
+    "hf.tokenizer.tokenizer.post_processor.special_tokens.[CLS].tokens": [
+      "[CLS]"
+    ],
+    "hf.tokenizer.tokenizer.post_processor.special_tokens.[SEP].id": "[SEP]",
+    "hf.tokenizer.tokenizer.post_processor.special_tokens.[SEP].ids": [
+      2
+    ],
+    "hf.tokenizer.tokenizer.post_processor.special_tokens.[SEP].tokens": [
+      "[SEP]"
+    ],
+    "hf.tokenizer.tokenizer.post_processor.type": "TemplateProcessing",
+    "hf.tokenizer.tokenizer.pre_tokenizer.add_prefix_space": false,
+    "hf.tokenizer.tokenizer.pre_tokenizer.trim_offsets": true,
+    "hf.tokenizer.tokenizer.pre_tokenizer.type": "ByteLevel",
+    "hf.tokenizer.tokenizer.pre_tokenizer.use_regex": true,
+    "hf.tokenizer.tokenizer.version": "1.0",
+    "hf.tokenizer.tokenizer_config.cls_token": "[CLS]",
+    "hf.tokenizer.tokenizer_config.mask_token": "[MASK]",
+    "hf.tokenizer.tokenizer_config.model_max_length": 8192,
+    "hf.tokenizer.tokenizer_config.pad_token": "[PAD]",
+    "hf.tokenizer.tokenizer_config.sep_token": "[SEP]",
+    "hf.tokenizer.tokenizer_config.tokenizer_class": "PreTrainedTokenizerFast",
+    "hf.tokenizer.tokenizer_config.unk_token": "[UNK]",
+    "safetensors.metadata.format": "pt"
+  },
+  "array_digests": {},
+  "tensors": {
+    "act_head.0.bias": {
+      "dtype": "f16",
+      "shape": [
+        256
+      ]
+    },
+    "act_head.0.weight": {
+      "dtype": "f16",
+      "shape": [
+        256,
+        36
+      ]
+    },
+    "act_head.2.bias": {
+      "dtype": "f16",
+      "shape": [
+        2
+      ]
+    },
+    "act_head.2.weight": {
+      "dtype": "f16",
+      "shape": [
+        2,
+        256
+      ]
+    },
+    "encoder.embeddings.norm.weight": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "encoder.embeddings.tok_embeddings.weight": {
+      "dtype": "f16",
+      "shape": [
+        269,
+        32
+      ]
+    },
+    "encoder.final_norm.weight": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "encoder.layers.0.attn.Wo.weight": {
+      "dtype": "f16",
+      "shape": [
+        32,
+        32
+      ]
+    },
+    "encoder.layers.0.attn.Wqkv.weight": {
+      "dtype": "f16",
+      "shape": [
+        96,
+        32
+      ]
+    },
+    "encoder.layers.0.mlp.Wi.weight": {
+      "dtype": "f16",
+      "shape": [
+        96,
+        32
+      ]
+    },
+    "encoder.layers.0.mlp.Wo.weight": {
+      "dtype": "f16",
+      "shape": [
+        32,
+        48
+      ]
+    },
+    "encoder.layers.0.mlp_norm.weight": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "encoder.layers.1.attn.Wo.weight": {
+      "dtype": "f16",
+      "shape": [
+        32,
+        32
+      ]
+    },
+    "encoder.layers.1.attn.Wqkv.weight": {
+      "dtype": "f16",
+      "shape": [
+        96,
+        32
+      ]
+    },
+    "encoder.layers.1.attn_norm.weight": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "encoder.layers.1.mlp.Wi.weight": {
+      "dtype": "f16",
+      "shape": [
+        96,
+        32
+      ]
+    },
+    "encoder.layers.1.mlp.Wo.weight": {
+      "dtype": "f16",
+      "shape": [
+        32,
+        48
+      ]
+    },
+    "encoder.layers.1.mlp_norm.weight": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "encoder.layers.2.attn.Wo.weight": {
+      "dtype": "f16",
+      "shape": [
+        32,
+        32
+      ]
+    },
+    "encoder.layers.2.attn.Wqkv.weight": {
+      "dtype": "f16",
+      "shape": [
+        96,
+        32
+      ]
+    },
+    "encoder.layers.2.attn_norm.weight": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "encoder.layers.2.mlp.Wi.weight": {
+      "dtype": "f16",
+      "shape": [
+        96,
+        32
+      ]
+    },
+    "encoder.layers.2.mlp.Wo.weight": {
+      "dtype": "f16",
+      "shape": [
+        32,
+        48
+      ]
+    },
+    "encoder.layers.2.mlp_norm.weight": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "head.layers.0.linear1.bias": {
+      "dtype": "f16",
+      "shape": [
+        128
+      ]
+    },
+    "head.layers.0.linear1.weight": {
+      "dtype": "f16",
+      "shape": [
+        128,
+        32
+      ]
+    },
+    "head.layers.0.linear2.bias": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "head.layers.0.linear2.weight": {
+      "dtype": "f16",
+      "shape": [
+        32,
+        128
+      ]
+    },
+    "head.layers.0.norm1.bias": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "head.layers.0.norm1.weight": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "head.layers.0.norm2.bias": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "head.layers.0.norm2.weight": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "head.layers.0.self_attn.in_proj_bias": {
+      "dtype": "f16",
+      "shape": [
+        96
+      ]
+    },
+    "head.layers.0.self_attn.in_proj_weight": {
+      "dtype": "f16",
+      "shape": [
+        96,
+        32
+      ]
+    },
+    "head.layers.0.self_attn.out_proj.bias": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "head.layers.0.self_attn.out_proj.weight": {
+      "dtype": "f16",
+      "shape": [
+        32,
+        32
+      ]
+    },
+    "head.layers.1.linear1.bias": {
+      "dtype": "f16",
+      "shape": [
+        128
+      ]
+    },
+    "head.layers.1.linear1.weight": {
+      "dtype": "f16",
+      "shape": [
+        128,
+        32
+      ]
+    },
+    "head.layers.1.linear2.bias": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "head.layers.1.linear2.weight": {
+      "dtype": "f16",
+      "shape": [
+        32,
+        128
+      ]
+    },
+    "head.layers.1.norm1.bias": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "head.layers.1.norm1.weight": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "head.layers.1.norm2.bias": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "head.layers.1.norm2.weight": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "head.layers.1.self_attn.in_proj_bias": {
+      "dtype": "f16",
+      "shape": [
+        96
+      ]
+    },
+    "head.layers.1.self_attn.in_proj_weight": {
+      "dtype": "f16",
+      "shape": [
+        96,
+        32
+      ]
+    },
+    "head.layers.1.self_attn.out_proj.bias": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "head.layers.1.self_attn.out_proj.weight": {
+      "dtype": "f16",
+      "shape": [
+        32,
+        32
+      ]
+    },
+    "scorer.0.bias": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "scorer.0.weight": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "scorer.1.bias": {
+      "dtype": "f16",
+      "shape": [
+        32
+      ]
+    },
+    "scorer.1.weight": {
+      "dtype": "f16",
+      "shape": [
+        32,
+        32
+      ]
+    },
+    "scorer.3.bias": {
+      "dtype": "f16",
+      "shape": [
+        1
+      ]
+    },
+    "scorer.3.weight": {
+      "dtype": "f16",
+      "shape": [
+        1,
+        32
+      ]
+    },
+    "temperature": {
+      "dtype": "f32",
+      "shape": [
+        3
+      ]
+    },
+    "type_emb.weight": {
+      "dtype": "f16",
+      "shape": [
+        3,
+        32
+      ]
+    }
+  }
+}

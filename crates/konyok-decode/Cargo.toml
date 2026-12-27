@@ -1,0 +1,39 @@
+[package]
+name = "konyok-decode"
+description = "Token sampling for LLM inference: greedy / temperature / top-k / top-p / min-p sampler stages, grammar and JSON-schema constraints, logprobs and speculative decoding."
+readme = "README.md"
+keywords = ["sampling", "llm", "machine-learning", "inference", "text-generation"]
+categories = ["machine-learning"]
+documentation = "https://docs.rs/konyok-decode"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+konyok-config.workspace = true
+konyok-core.workspace = true
+konyok-cache.workspace = true
+# M3 W5-07 stream.rs: Stream over DeviceDecode, kinds from the effective Spec
+konyok-graph.workspace = true
+konyok-mdf.workspace = true
+konyok-ops.workspace = true
+konyok-tokenizer.workspace = true
+burn.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+llguidance.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+konyok-backend.workspace = true
+konyok-media.workspace = true
+jsonschema.workspace = true
+proptest.workspace = true
+
+[lints]
+workspace = true

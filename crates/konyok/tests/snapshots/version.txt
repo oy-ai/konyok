@@ -1,0 +1,5 @@
+konyok 0.1.0
+commit: <commit>
+license: Apache-2.0
+https://github.com/oy-ai/konyok
+Copyright 2026 Andrei Iashchak and oy-ai contributors

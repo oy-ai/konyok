@@ -1,0 +1,27 @@
+# Findings of the secrets scan that are proven harmless, each group with its reason: SHA-256 of the found value, rule, file.
+# A finding passes in this file only with exactly this value; its line may move. A real credential does not belong here: it is
+# rotated first.
+
+# Private keys of a throwaway test CA: client.key, rogue-client.key and server.key belong to the certificates beside them,
+# server-sec1.key is the server key in another format. Only tests of the server use them.
+966f53b2826b119ae6d6aed60186201e762c9a729d2e91a720da71bf5f40c60e private-key crates/konyok-server/tests/data/tls/client.key
+a34b197a8e310445367c0f49cef3d6c8ccc66782b9d29533ce153982c1032079 private-key crates/konyok-server/tests/data/tls/rogue-client.key
+8c5a7e6bff9365c22bb9dbb6569200fc7f1a122b4c161962492cdcd1bb9a4630 private-key crates/konyok-server/tests/data/tls/server-sec1.key
+37a98245c9c8c6895a5dcc96117334236b1def6acbc9ef613cbe4b2c4ad06d75 private-key crates/konyok-server/tests/data/tls/server.key
+
+# A made-up marker: the test sends it as a prompt and checks that it does not appear in the activity log.
+f1b6f0d3a25479800b33b2fc41a1cec3af08adeeb008be58273bec48e44f3c53 generic-api-key crates/konyok-server/tests/facade.rs
+
+# SHA-256 of the tokenizer.json (field tokenizer_json_sha256).
+749128ff4723a3e1546db7defb09c31ef4312777102cb06a3182d4b1c23fac57 generic-api-key crates/konyok-testkit/golden/tokenizer/laya-english.jsonl
+0aadb20385633641781faf2562129f3627a711fbd74cf778f2ad4a6f4d493072 generic-api-key crates/konyok-testkit/golden/tokenizer/laya-multilingual.jsonl
+
+# SHA-256 of tokenizer files; the file name is the key. Each of the four stands there twice.
+0aadb20385633641781faf2562129f3627a711fbd74cf778f2ad4a6f4d493072 generic-api-key golden/laya/summary.json
+321e2cef82af8809a38ff1300cd7e1afc62918dc29f05ee3420f811175281fdc generic-api-key golden/laya/summary.json
+4472b33dafb9f7e5edd0151b9e64ce76c61fc7530980aba115abfef821d2e1d7 generic-api-key golden/laya/summary.json
+749128ff4723a3e1546db7defb09c31ef4312777102cb06a3182d4b1c23fac57 generic-api-key golden/laya/summary.json
+
+# Names of environment variables that the code reads, in prose.
+307528e28d79f013ae210d7360ff6bc3b3deb222bfb7c504035b1536c54ecde7 generic-api-key docs/deepseek41-metal.md
+a93034c6e22bc14b8f06e4ffaf9f463dd3577d2417dc3fb4c5976b2dcaa1de5a generic-api-key tools/metal-perf/README.md

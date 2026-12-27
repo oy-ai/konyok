@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "entries": {
+    "konyok-kq-cube-gemv|0.1.0+c7c66720793269e0|m3|kq-cube-gemv-Q8_0-4096x2560-t1": {
+      "pick": "nr1_lpb2_p1x8",
+      "us": 0.0
+    },
+    "konyok-kq-cube-gemv|0.1.0+c7c66720793269e0|m3|kq-cube-gemv-Q8_0-1024x2560-t1": {
+      "pick": "nr1_lpb2_p1x4",
+      "us": 0.0
+    },
+    "konyok-kq-cube-gemv|0.1.0+c7c66720793269e0|m3|kq-cube-gemv-Q8_0-2560x4096-t1": {
+      "pick": "nr1_lpb2_p1x8",
+      "us": 0.0
+    },
+    "konyok-kq-cube-gemv|0.1.0+c7c66720793269e0|m3|kq-cube-gemv-Q8_0-2560x9728-t1": {
+      "pick": "nr1_lpb2_p1x8",
+      "us": 0.0
+    },
+    "konyok-kq-cube-gemv|0.1.0+c7c66720793269e0|m3|kq-cube-gemv-Q8_0-151936x2560-t1": {
+      "pick": "nr1_lpb2_p1x2",
+      "us": 0.0
+    }
+  }
+}

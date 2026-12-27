@@ -1,0 +1,9 @@
+# path	legacy	unset	"0"	"1"	garbage (TOML text, - = none; konyok_config::testing::check_tsv)
+gdn.kernels.gate_preload	KONYOK_GDN_GATE_PRELOAD	-	false	true	true
+gdn.kernels.wide	KONYOK_GDN_WIDE	-	false	true	true
+gdn.kernels.tile	KONYOK_GDN_TILE	-	"0"	"1"	"garbage"
+gdn.kernels.decode_planes	KONYOK_GDN_DECODE_PLANES	-	0	1	-
+gdn.kernels.conv_qkv	KONYOK_CONV_QKV	-	false	true	true
+gdn.test.devices	KONYOK_GDN_DEVICES	-	"0"	"1"	"garbage"
+gdn.test.golden	KONYOK_GDN_GOLDEN	-	"0"	"1"	"garbage"
+gdn.test.golden_dir	KONYOK_GOLDEN_DIR	-	"0"	"1"	"garbage"

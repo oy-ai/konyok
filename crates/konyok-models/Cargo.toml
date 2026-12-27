@@ -1,0 +1,35 @@
+[package]
+name = "konyok-models"
+description = "Compiled-in library of konyok-mdf model definitions, registered at build time so linking the crate makes every model visible."
+readme = "README.md"
+keywords = ["models", "mdf", "llm", "definitions"]
+categories = ["data-structures", "config"]
+documentation = "https://docs.rs/konyok-models"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage = "https://docs.rs/konyok-models"
+publish = true
+build = "build.rs"
+
+[dependencies]
+konyok-core.workspace = true
+konyok-mdf.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+# tests/hostile.rs (GV-1): lying vision headers through resolve, the encoder and the LM side
+konyok-backend.workspace = true
+konyok-decode.workspace = true
+konyok-exec.workspace = true
+konyok-ir.workspace = true
+konyok-loader.workspace = true
+konyok-ops.workspace = true
+konyok-tokenizer.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

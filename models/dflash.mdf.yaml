@@ -1,0 +1,168 @@
+# dflash: DSpark, DeepSeek-V4.1's block drafter (the `dflash`-architecture GGUF next to the model:
+# llama.cpp v0.9.0 `llama_model_dflash::graph_dsv41` + `build_dspark_markov_head`), attached by
+# models/deepseek41.mdf.yaml (`attach.draft`: kind drafter, taps = the target layers, opts.block).
+# Source (4c1df10): plugins/konyok-model-deepseek41/src/metal/dspark.rs:174–315 (`attach_dspark`: keys,
+# the checks against the target, tensor names), the draft path after it (stage order: embed of the
+# block [last, mask x (B-1)] into the 4 hc streams; per stage the attention mix, collapse +
+# attn_norm, q_a + kv, q_a norm, q_b, kv norm + rope into the stage's key cache, attention with
+# sinks, wo_a in groups, wo_b, hc_post; the FFN mix, collapse + ffn_norm, router, experts, shared
+# expert, hc_post; then the collapse with the last FFN mix, output_norm, the target's head).
+# The stages are DeepSeek-V4.1 layers without compression, indexer or Engram (deepseek41.mdf.yaml).
+#
+# `match` asks for the hyper-connection key: other `dflash` files (z-lab's DFlash2 for Qwen3.8,
+# conv-selector stages) share the architecture name and are not this graph.
+#
+# The host side (N08 re-spec, `src: host` and brick `port`): the target's token_embd.weight and
+# output.weight are named with `src: host`; the tapped features (the hc mean of the inputs of the
+# target_layers) arrive through `port`; `fc` + `enc.output_norm` make main_x, whose roped
+# kv_norm(wkv(main_x)) each stage appends to its key cache (dspark.rs `dsp_inject`).
+#
+# Not yet expressible (left out, marked TODO):
+#   TODO(5A04 drafter protocol): main_x is computed in the target's forward (positions of the
+#     target rows) and the block in the draft call (block positions); one graph has one row
+#     count, so the two are written in order here and the call split is the attach protocol's.
+# Markov head (`markov_head`, B27): logits += markov_w2 . markov_w1[prev_i] along the block's chain
+# (prev_0 = the block's first input token, the committed last one; dspark.rs:495-510 at 4c1df10);
+# `bonus` = !dflash.sample_from_anchor. Confidence head, only with conf_proj.weight:
+# sigmoid(conf_proj . [h ; w1[prev_i]] (+ b)), h the un-normed collapse `xc` (dspark.rs:511-524;
+# without it the engine used confidence 1, dspark.rs:524).
+mdf: 1
+opset: 1
+id: dflash
+rev: 1
+family: drafter
+match: {gguf_architecture: [dflash], requires_keys: [dflash.hyper_connection.count]}
+hparams:
+  n_layer: {key: "{a}.block_count", min: 1, max: 16}
+  n_embd: {key: "{a}.embedding_length", min: 256, max: 65536}
+  n_head: {key: "{a}.attention.head_count", min: 1, max: 1024}
+  head_dim: {key: "{a}.attention.key_length", min: 512, max: 512}
+  q_lora: {key: "{a}.attention.q_lora_rank", min: 1, max: 65536}
+  o_groups: {key: "{a}.attention.output_group_count", min: 1, max: 1024}
+  o_lora: {key: "{a}.attention.output_lora_rank", min: 1, max: 65536}
+  hc: {key: "{a}.hyper_connection.count", min: 4, max: 4}
+  n_expert: {key: "{a}.expert_count", min: 1, max: 512}
+  n_used: {key: "{a}.expert_used_count", min: 1, max: 16}
+  n_ff_exp: {key: "{a}.expert_feed_forward_length", min: 1, max: 65536}
+  w_scale: {key: "{a}.expert_weights_scale", type: float}
+  w_norm: {key: "{a}.expert_weights_norm", type: bool, default: true}
+  n_swa: {key: "{a}.attention.sliding_window", min: 1, max: 1048576}
+  rope_theta: {key: "{a}.rope.freq_base", type: float, min: 1}
+  block: {key: "{a}.block_size", min: 1, max: 16}
+  clamp_exp: {key: "{a}.swiglu_clamp_exp", type: [float], per_layer: true}
+  # dspark.rs:300: the shared expert's clamps fall back to the experts' array
+  clamp_shexp: {key: "{a}.swiglu_clamp_shexp", type: [float], default: []}
+  target_layers: {key: "{a}.target_layers", type: [uint], len: [1, 16]}
+  mask_id: {key: tokenizer.ggml.mask_token_id, default: 128799, max: 16777215}
+  n_rot: {key: "{a}.rope.dimension_count", min: 2, max: 512}
+  rms_eps: {key: "{a}.attention.layer_norm_rms_epsilon", type: float, max: 1}
+  hc_eps: {key: "{a}.hyper_connection.epsilon", type: float, max: 1}
+  hc_iters: {key: "{a}.hyper_connection.sinkhorn_iterations", min: 1, max: 20}
+  # the target's vocabulary: the rows of its token_embd.weight (`src: host`, the file this drafter is attached to)
+  n_vocab: {shape_of: token_embd.weight, dim: 0, src: host}
+  mk_rank: {shape_of: markov_w1.weight, dim: 1}
+  sample_from_anchor: {key: "{a}.sample_from_anchor", type: bool, default: true}
+derive:
+  nope: "head_dim - n_rot"
+  sh_clamp: "if(len(clamp_shexp) > 0, clamp_shexp, clamp_exp)"
+require:
+  - "len(sh_clamp) >= n_layer"
+  - "n_rot % 2 == 0 && n_rot <= head_dim"
+  - "n_used <= n_expert"
+  - "o_groups <= n_head && (n_head*head_dim) % o_groups == 0"
+  - "rms_eps > 0 && hc_eps > 0"
+kinds: {count: n_layer, of: {uniform: stage}}
+blocks:
+  attn:
+    # dspark.rs `dsp_inject` (main_x keys) and the stage loop of `dspark_draft`
+    in: [h, mx]
+    out: [y]
+    state:
+      kv: {kind: kv, heads: 1, dim: head_dim}
+    body:
+      - {op: linear, id: wq_a, in: h, out: qa, w: {w: "blk.{i}.attn_q_a.weight"}, attrs: {out: q_lora}}
+      - {op: linear, id: wkv, in: h, out: kv, w: {w: "blk.{i}.attn_kv.weight"}, attrs: {out: head_dim}}
+      - {op: rms_norm, id: q_a_norm, in: qa, out: qr, w: {g: "blk.{i}.attn_q_a_norm.weight"}, attrs: {eps: rms_eps}}
+      - {op: linear, id: wq_b, in: qr, out: q, w: {w: "blk.{i}.attn_q_b.weight"}, attrs: {out: "n_head*head_dim"}}
+      - {op: linear, id: wkv_main, in: mx, out: kvm, w: {w: "blk.{i}.attn_kv.weight"}, attrs: {out: head_dim}}
+      - {op: view, id: kvm_view, in: kvm, out: kvm3, attrs: {heads: 1}}
+      - {op: rms_norm, id: kvm_norm, in: kvm3, out: kvmn, w: {g: "blk.{i}.attn_kv_a_norm.weight"}, attrs: {eps: rms_eps}}
+      - {op: rope, id: rope_km, in: kvmn, out: kmr, attrs: {kind: normal, n_rot: n_rot, off: nope, theta: rope_theta}}
+      - {op: kv_append, id: kv_append_main, in: kmr, state: kv}
+      - {op: view, id: q_view, in: q, out: q3, attrs: {heads: n_head}}
+      - {op: view, id: kv_view, in: kv, out: kv3, attrs: {heads: 1}}
+      - {op: rms_norm, id: kv_norm, in: kv3, out: kvn, w: {g: "blk.{i}.attn_kv_a_norm.weight"}, attrs: {eps: rms_eps}}
+      - {op: rope, id: rope_q, in: q3, out: qp, attrs: {kind: normal, n_rot: n_rot, off: nope, theta: rope_theta}}
+      - {op: rope, id: rope_k, in: kvn, out: kr, attrs: {kind: normal, n_rot: n_rot, off: nope, theta: rope_theta}}
+      - {op: kv_append, id: kv_append, in: kr, state: kv}
+      # the block attends non-causally inside itself plus the n_swa injected positions before it
+      # (dspark.rs:444-448: window n_swa + b, b = the call's rows). `block:16` = the `block` hparam's
+      # max, so a draft call (b <= block rows) is one mask block; window_from_block adds its rows.
+      - {op: attend, id: attn, in: qp, out: o, w: {sinks: "blk.{i}.attn_sinks.weight"}, attrs: {mask: "block:16", window: n_swa, window_from_block: true}, state: kv}
+      - {op: rope, id: derope, in: o, out: od, attrs: {kind: normal, n_rot: n_rot, off: nope, theta: rope_theta, inverse: true}}
+      - {op: linear, id: wo_a, in: od, out: oa, w: {w: "blk.{i}.attn_output_a.weight"}, attrs: {out: "o_groups*o_lora", groups: o_groups}}
+      - {op: linear, id: wo_b, in: oa, out: y, w: {w: "blk.{i}.attn_output_b.weight"}, attrs: {out: n_embd}}
+  moe:
+    in: [p]
+    out: [f]
+    body:
+      - {op: linear, id: ffn_gate_inp, in: p, out: rl, w: {w: "blk.{i}.ffn_gate_inp.weight"}, attrs: {out: n_expert}}
+      - {op: route, id: route, in: rl, out: s, w: {bias: "blk.{i}.exp_probs_b.bias"}, attrs: {k: n_used, fn: sqrt_softplus, renorm: "w_norm && n_used > 1", scale: w_scale}}
+      - {op: linear_id, id: ffn_gate_exps, in: [p, s], out: eg, w: {bank: "blk.{i}.ffn_gate_exps.weight"}, attrs: {experts: n_expert, out: n_ff_exp}}
+      - {op: linear_id, id: ffn_up_exps, in: [p, s], out: eu, w: {bank: "blk.{i}.ffn_up_exps.weight"}, attrs: {experts: n_expert, out: n_ff_exp}}
+      - {op: glu, id: glu_exp, in: [eg, eu], out: ea, attrs: {fn: swiglu, clamp: "clamp_exp[i]"}}
+      - {op: linear_id, id: ffn_down_exps, in: [ea, s], out: ed, w: {bank: "blk.{i}.ffn_down_exps.weight"}, attrs: {experts: n_expert, out: n_embd}}
+      - {op: combine, id: combine, in: [ed, s], out: fe}
+      - {op: linear, id: ffn_gate_shexp, in: p, out: sg, w: {w: "blk.{i}.ffn_gate_shexp.weight"}, attrs: {out: n_ff_exp}}
+      - {op: linear, id: ffn_up_shexp, in: p, out: su, w: {w: "blk.{i}.ffn_up_shexp.weight"}, attrs: {out: n_ff_exp}}
+      - {op: glu, id: glu_shexp, in: [sg, su], out: sa, attrs: {fn: swiglu, clamp: "sh_clamp[i]"}}
+      - {op: linear, id: ffn_down_shexp, in: sa, out: sd, w: {w: "blk.{i}.ffn_down_shexp.weight"}, attrs: {out: n_embd}}
+      - {op: add, id: add_shexp, in: [fe, sd], out: f}
+graph:
+  # the target's tapped features (hc mean of the inputs of the target_layers), handed over by the host
+  - {op: port, id: taps, out: feats, attrs: {dims: ["len(target_layers)*n_embd"]}}
+  - {op: linear, id: fc, in: feats, out: mxr, w: {w: fc.weight}, attrs: {out: n_embd}}
+  - {op: rms_norm, id: enc_norm, in: mxr, out: mx, w: {g: enc.output_norm.weight}, attrs: {eps: rms_eps}}
+  # the block [last, mask_id x (block-1)] through the target's embedding
+  - {op: embed, id: tok_embd, in: tokens, out: x, w: {table: {name: token_embd.weight, src: host}}, attrs: {vocab: n_vocab, dim: n_embd, lanes: hc}}
+  - layers:
+      - op: hc_mix
+        id: hc_attn
+        in: x
+        out: ma
+        w: {fn: "blk.{i}.hc_attn_fn.weight", base: "blk.{i}.hc_attn_base.weight", scale: "blk.{i}.hc_attn_scale.weight"}
+        attrs: {kind: sinkhorn, iters: hc_iters, eps: hc_eps, norm_eps: rms_eps}
+      - if: "i == 0"
+        then:
+          - {op: hc_collapse, id: hc_attn_pre, in: [x, ma], out: hx, attrs: {lane: 0}}
+        else:
+          - {op: hc_collapse, id: hc_attn_pre, in: [x, mf], out: hx}
+      - {op: rms_norm, id: attn_norm, in: hx, out: hn, w: {g: "blk.{i}.attn_norm.weight"}, attrs: {eps: rms_eps}}
+      - {use: attn, in: [hn, mx], out: [a]}
+      - {op: hc_post, id: hc_attn_post, in: [x, a, ma], out: x}
+      - op: hc_mix
+        id: hc_ffn
+        in: x
+        out: mf
+        w: {fn: "blk.{i}.hc_ffn_fn.weight", base: "blk.{i}.hc_ffn_base.weight", scale: "blk.{i}.hc_ffn_scale.weight"}
+        attrs: {kind: sinkhorn, iters: hc_iters, eps: hc_eps, norm_eps: rms_eps}
+      - {op: hc_collapse, id: hc_ffn_pre, in: [x, ma], out: gx}
+      - {op: rms_norm, id: ffn_norm, in: gx, out: gn, w: {g: "blk.{i}.ffn_norm.weight"}, attrs: {eps: rms_eps}}
+      - {use: moe, in: [gn], out: [f]}
+      - {op: hc_post, id: hc_ffn_post, in: [x, f, mf], out: x}
+  # the un-normed collapse is also the confidence head's input
+  - {op: hc_collapse, id: hc_out, in: [x, mf], out: xc}
+  - {op: rms_norm, id: output_norm, in: xc, out: xn, w: {g: output_norm.weight}, attrs: {eps: rms_eps}}
+  # the target's head, then the Markov head along the block's chain
+  - {op: linear, id: output, in: xn, out: lg, w: {w: {name: output.weight, src: host}}, attrs: {out: n_vocab}}
+  - op: markov_head
+    id: markov
+    in: [lg, tokens]
+    out: [logits, drafts, feat]
+    w: {w1: markov_w1.weight, w2: markov_w2.weight}
+    attrs: {rank: mk_rank, bonus: "!sample_from_anchor"}
+  - if: "has('conf_proj.weight')"
+    then:
+      - {op: concat, id: conf_in, in: [xc, feat], out: hf}
+      - {op: linear, id: conf_proj, in: hf, out: cl, w: {w: conf_proj.weight, b: {name: conf_proj.bias, optional: true}}, attrs: {out: 1}}
+      - {op: act, id: conf_act, in: cl, out: conf, attrs: {fn: sigmoid}}

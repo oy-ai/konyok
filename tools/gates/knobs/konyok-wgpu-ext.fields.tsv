@@ -1,0 +1,5 @@
+# path	legacy	unset	"0"	"1"	garbage (TOML text, - = none; konyok_config::testing::check_tsv)
+gpu.polite	KONYOK_GPU_POLITE	-	false	true	true
+gpu.inflight	KONYOK_GPU_INFLIGHT	-	0	1	-
+gpu.cb_ms	KONYOK_GPU_CB_MS	-	0.0	1.0	-
+gpu.gap	KONYOK_GPU_GAP	-	0.0	1.0	-

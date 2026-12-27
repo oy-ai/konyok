@@ -1,0 +1,79 @@
+# Gemma 4 (Google, Apache-2.0) text decoder as llama.cpp writes it (`general.architecture = gemma4`,
+# src/models/gemma4.cpp): sliding-window ("swa") and full ("full") attention layers from
+# gemma4.attention.sliding_window_pattern; every layer has a dense GeGLU MLP and, in the MoE sizes
+# (26B-A4B), a 128-expert top-8 GeGLU MoE next to it. Full layers have no attn_v (V = K before norm
+# and RoPE) and use proportional RoPE (rope_freqs). Per-layer embeddings (E2B/E4B,
+# embedding_length_per_layer_input > 0) and KV sharing (shared_kv_layers > 0) are not implemented:
+# the plugin refuses such files at load.
+id = "gemma4"
+description = "Gemma 4 (SWA + full attention, dense GeGLU + optional top-k MoE, final logit soft-capping)"
+family = "causal_lm"
+
+[match]
+gguf_architecture = ["gemma4"]
+
+[hparams]
+n_layer = { key = "{arch}.block_count" }
+n_ctx_train = { key = "{arch}.context_length" }
+n_embd = { key = "{arch}.embedding_length" }
+n_ff = { key = "{arch}.feed_forward_length" }
+n_head = { key = "{arch}.attention.head_count" }
+n_head_kv = { key = "{arch}.attention.head_count_kv" }        # per layer (array) or one value
+head_dim = { key = "{arch}.attention.key_length" }            # full layers
+head_dim_v = { key = "{arch}.attention.value_length" }
+head_dim_swa = { key = "{arch}.attention.key_length_swa" }    # sliding layers
+head_dim_v_swa = { key = "{arch}.attention.value_length_swa" }
+n_rot = { key = "{arch}.rope.dimension_count" }
+n_rot_swa = { key = "{arch}.rope.dimension_count_swa" }
+rope_theta = { key = "{arch}.rope.freq_base" }
+rope_theta_swa = { key = "{arch}.rope.freq_base_swa" }
+sliding_window = { key = "{arch}.attention.sliding_window" }
+rms_eps = { key = "{arch}.attention.layer_norm_rms_epsilon" }
+final_softcap = { key = "{arch}.final_logit_softcapping", default = 0.0 }
+n_expert = { key = "{arch}.expert_count", default = 0 }
+n_expert_used = { key = "{arch}.expert_used_count", default = 0 }
+n_ff_exp = { key = "{arch}.expert_feed_forward_length", default = 0 }
+n_embd_per_layer = { key = "{arch}.embedding_length_per_layer_input", default = 0 }
+shared_kv_layers = { key = "{arch}.attention.shared_kv_layers", default = 0 }
+
+[layers]
+count = "n_layer"
+kinds = { from_bools = { key = "{arch}.attention.sliding_window_pattern", if_true = "swa", if_false = "full" } }
+
+[tensors]
+tok_embd = "token_embd.weight"
+output = { name = "output.weight", optional = true, fallback = "token_embd.weight" }
+output_norm = "output_norm.weight"
+rope_freqs = { name = "rope_freqs.weight", optional = true }
+
+[blocks."*"]
+attn_norm = "blk.{i}.attn_norm.weight"
+wq = "blk.{i}.attn_q.weight"
+wk = "blk.{i}.attn_k.weight"
+wo = "blk.{i}.attn_output.weight"
+q_norm = "blk.{i}.attn_q_norm.weight"
+k_norm = "blk.{i}.attn_k_norm.weight"
+attn_post_norm = "blk.{i}.post_attention_norm.weight"
+out_scale = { name = "blk.{i}.layer_output_scale.weight", optional = true }
+ffn_norm = "blk.{i}.ffn_norm.weight"
+ffn_gate = "blk.{i}.ffn_gate.weight"
+ffn_up = "blk.{i}.ffn_up.weight"
+ffn_down = "blk.{i}.ffn_down.weight"
+ffn_post_norm = "blk.{i}.post_ffw_norm.weight"
+# MoE (absent in the dense sizes)
+router = { name = "blk.{i}.ffn_gate_inp.weight", optional = true }
+router_scale = { name = "blk.{i}.ffn_gate_inp.scale", optional = true }
+ffn_pre_norm_2 = { name = "blk.{i}.pre_ffw_norm_2.weight", optional = true }
+ffn_post_norm_1 = { name = "blk.{i}.post_ffw_norm_1.weight", optional = true }
+ffn_post_norm_2 = { name = "blk.{i}.post_ffw_norm_2.weight", optional = true }
+gate_up_exps = { name = "blk.{i}.ffn_gate_up_exps.weight", optional = true }
+gate_exps = { name = "blk.{i}.ffn_gate_exps.weight", optional = true }
+up_exps = { name = "blk.{i}.ffn_up_exps.weight", optional = true }
+down_exps = { name = "blk.{i}.ffn_down_exps.weight", optional = true }
+down_exps_scale = { name = "blk.{i}.ffn_down_exps.scale", optional = true }
+
+[blocks.swa]
+wv = "blk.{i}.attn_v.weight"
+
+[blocks.full]
+wv = { name = "blk.{i}.attn_v.weight", optional = true }

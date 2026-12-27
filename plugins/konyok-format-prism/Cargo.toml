@@ -1,0 +1,26 @@
+[package]
+name = "konyok-format-prism"
+description = "Format plugin: Prism ML checkpoint specifics — the PQ2_0 block format (ggml type 142, 2-bit, group 128) and the prism_hadamard weight transform (folded Walsh-Hadamard weights). Core crates know nothing about Prism."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+publish.workspace = true
+
+[dependencies]
+konyok-core.workspace = true
+konyok-quant.workspace = true
+konyok-loader.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+half.workspace = true
+
+[lints]
+workspace = true

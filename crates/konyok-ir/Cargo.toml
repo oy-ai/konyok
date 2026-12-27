@@ -1,0 +1,36 @@
+[package]
+name = "konyok-ir"
+description = "Typed intermediate representation of konyok model graphs: bricks, patterns, kernels and call classes."
+readme = "README.md"
+keywords = ["ir", "compiler", "graph", "llm", "machine-learning"]
+categories = ["compilers", "machine-learning"]
+documentation = "https://docs.rs/konyok-ir"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+konyok-core.workspace = true
+konyok-mdf.workspace = true
+# LayerCacheKind (build::cache_kinds)
+konyok-graph.workspace = true
+# InputTransform (lower::hoist_transforms, konyok M4-E07)
+konyok-loader.workspace = true
+# DevCaps (SelectCx::caps, konyok M4-C0r)
+konyok-backend.workspace = true
+smallvec.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+# tests/m5_seam.rs (konyok-m5m6 5T1): real bricks type the composed graphs, the built-in MDFs and
+# the header fixtures give the identity law on headers
+konyok-bricks.workspace = true
+konyok-models.workspace = true
+
+[lints]
+workspace = true

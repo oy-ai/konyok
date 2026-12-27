@@ -1,0 +1,32 @@
+[package]
+name = "konyok-backend-cuda"
+description = "Backend plugin: CUDA via CubeCL. The only crate allowed CUDA-specific code (driver memory queries, CUDA graphs, vendor-tuned kernel variants)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+cuda = ["konyok-backend/cuda", "dep:cudarc"]
+
+[dependencies]
+konyok-core.workspace = true
+konyok-backend.workspace = true
+burn.workspace = true
+cudarc = { workspace = true, optional = true }
+workspace-hack.workspace = true
+
+[lints]
+workspace = true
+
+[[example]]
+name = "cuda_meminfo"
+required-features = ["cuda"]

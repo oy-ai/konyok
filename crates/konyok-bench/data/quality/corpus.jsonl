@@ -1,0 +1,200 @@
+{"id": "q001", "kind": "code", "text": "Write a Python function that returns the first n Fibonacci numbers as a list."}
+{"id": "q002", "kind": "code", "text": "Fix this Python function so it does not crash on an empty list: def avg(xs): return sum(xs) / len(xs)"}
+{"id": "q003", "kind": "code", "text": "Write a Python one-liner that flattens a nested list of arbitrary depth."}
+{"id": "q004", "kind": "code", "text": "Explain the difference between a shallow copy and a deep copy in Python, with a tiny example."}
+{"id": "q005", "kind": "code", "text": "Write a Python function that checks whether a string is a valid IPv4 address."}
+{"id": "q006", "kind": "code", "text": "Refactor this into a generator: rows = [r for r in db.query(sql) if r.active]"}
+{"id": "q007", "kind": "code", "text": "Write a Python decorator that retries a function up to three times on ValueError."}
+{"id": "q008", "kind": "code", "text": "Why does this Python code print ['b', 'a'] instead of ['a', 'b']? sorted(['b', 'a'], key=len) then explain."}
+{"id": "q009", "kind": "code", "text": "Write a Python function that parses a ISO 8601 date string into a datetime.date."}
+{"id": "q010", "kind": "code", "text": "Give a Python snippet that reads a large JSON Lines file without loading it all into memory."}
+{"id": "q011", "kind": "code", "text": "Write a regular expression that matches a semver version like 1.2.3 or 10.20.30-rc.1."}
+{"id": "q012", "kind": "code", "text": "Write a Python function that computes the edit distance between two strings."}
+{"id": "q013", "kind": "code", "text": "What is wrong with this Rust code? let v: Vec<i32> = Vec::new(); v.push(1); let w = v; println!(\"{:?}\", v);"}
+{"id": "q014", "kind": "code", "text": "Write a Rust function that reads a file line by line and returns only the lines longer than 80 characters."}
+{"id": "q015", "kind": "code", "text": "Explain lifetimes in Rust to a beginner in three sentences, with one example."}
+{"id": "q016", "kind": "code", "text": "Write a Rust enum for the shapes of a geometry library and implement area() on it."}
+{"id": "q017", "kind": "code", "text": "Write a JavaScript function that debounce()s a callback with a given wait time."}
+{"id": "q018", "kind": "code", "text": "Explain the event loop of JavaScript in simple terms and why await blocks."}
+{"id": "q019", "kind": "code", "text": "Write a TypeScript type for a function that takes any object and returns only its string-valued keys."}
+{"id": "q020", "kind": "code", "text": "Convert this callback-based Node.js code to async/await: fs.readFile(p, (e, d) => { if (e) throw e; use(d); });"}
+{"id": "q021", "kind": "code", "text": "Write a bash script that finds the ten largest files under a directory and prints their sizes."}
+{"id": "q022", "kind": "code", "text": "What does this bash line do? find . -name '*.rs' -exec cat {} + | wc -l"}
+{"id": "q023", "kind": "code", "text": "Write a SQL query that lists, per department, the top two salaries of its employees."}
+{"id": "q024", "kind": "code", "text": "Explain the difference between WHERE and HAVING with one SQL example."}
+{"id": "q025", "kind": "code", "text": "Write a SQL query that finds customers who never placed an order."}
+{"id": "q026", "kind": "code", "text": "What is an index in a relational database and when does it hurt more than it helps?"}
+{"id": "q027", "kind": "code", "text": "Write a Go function that reads all files matching a glob and returns a map of name to contents."}
+{"id": "q028", "kind": "code", "text": "Explain goroutines and channels in Go with a tiny producer-consumer example."}
+{"id": "q029", "kind": "code", "text": "Write a C function that reverses a null-terminated string in place."}
+{"id": "q030", "kind": "code", "text": "What is undefined behavior in C? Give two concrete examples."}
+{"id": "q031", "kind": "code", "text": "Write a Python function that merges two sorted lists into one sorted list."}
+{"id": "q032", "kind": "code", "text": "Write a Python function that groups a list of words by their first letter."}
+{"id": "q033", "kind": "code", "text": "Explain big-O notation and give the complexity of binary search and quicksort worst case."}
+{"id": "q034", "kind": "code", "text": "Write a Python function that finds the longest common subsequence of two strings."}
+{"id": "q035", "kind": "code", "text": "What is a race condition? Illustrate with two threads incrementing a shared counter in Python."}
+{"id": "q036", "kind": "code", "text": "Write a Python class representing a bank account with deposit and withdraw methods that reject negative amounts."}
+{"id": "q037", "kind": "code", "text": "How do you profile a slow Python script end to end? Name the tools and the order you would use them."}
+{"id": "q038", "kind": "code", "text": "Write a Python function that validates a password: at least 10 characters, one digit, one upper, one lower."}
+{"id": "q039", "kind": "code", "text": "Explain the difference between list and tuple in Python and when a tuple is required as a dict key."}
+{"id": "q040", "kind": "code", "text": "Write a Python function that computes a moving average of a stream of floats with a given window."}
+{"id": "q041", "kind": "code", "text": "What is memoization? Show a memoized version of a recursive factorial in Python."}
+{"id": "q042", "kind": "code", "text": "Write a Python generator that yields prime numbers up to n using a sieve."}
+{"id": "q043", "kind": "code", "text": "Explain what a closure is in Python with an example that goes wrong because of late binding."}
+{"id": "q044", "kind": "code", "text": "Write a SQL window function query that computes the running total of daily sales."}
+{"id": "q045", "kind": "code", "text": "Write a Python function that converts a nested dict into a flat dict with dotted keys."}
+{"id": "q046", "kind": "code", "text": "How would you unit-test a function that calls the network? Describe fakes and seams."}
+{"id": "q047", "kind": "code", "text": "Write a Python script that renames every .jpeg file in a folder to .jpg, safely."}
+{"id": "q048", "kind": "code", "text": "Explain garbage collection in Python: reference counting plus cycles, in plain language."}
+{"id": "q049", "kind": "code", "text": "Write a Python function that parses command line arguments manually without argparse."}
+{"id": "q050", "kind": "chat", "text": "What should I pack for a three-day hiking trip in early spring?"}
+{"id": "q051", "kind": "chat", "text": "Recommend a good name for a cat that is afraid of cucumbers."}
+{"id": "q052", "kind": "chat", "text": "I keep forgetting where I park my car. Give me a simple system that sticks."}
+{"id": "q053", "kind": "chat", "text": "How do I say 'where is the train station?' politely in three languages you know well?"}
+{"id": "q054", "kind": "chat", "text": "Write a short message to a neighbour about a package I left at their door."}
+{"id": "q055", "kind": "chat", "text": "What is a good habit to build in the first week of a new job?"}
+{"id": "q056", "kind": "chat", "text": "Suggest three quiet evening activities that do not need any equipment."}
+{"id": "q057", "kind": "chat", "text": "My kid asks why the sky is red at sunset. Answer in two sentences a six-year-old can follow."}
+{"id": "q058", "kind": "chat", "text": "Draft a grocery list for two people for one week of vegetarian cooking."}
+{"id": "q059", "kind": "chat", "text": "How should I answer a recruiter who asks about my salary expectations too early?"}
+{"id": "q060", "kind": "chat", "text": "Give me a plan for a first weekend in a new city with no car."}
+{"id": "q061", "kind": "chat", "text": "What is a kind way to tell a friend their cooking needs less salt?"}
+{"id": "q062", "kind": "chat", "text": "Write a toast of four lines for a friend's thirtieth birthday."}
+{"id": "q063", "kind": "chat", "text": "How do I choose between two laptops for coding and light photo editing?"}
+{"id": "q064", "kind": "chat", "text": "Suggest a routine for going to sleep earlier without feeling deprived."}
+{"id": "q065", "kind": "chat", "text": "What should I write on a gift tag for a colleague who loves gardening?"}
+{"id": "q066", "kind": "chat", "text": "Explain how to start a small vegetable garden on a balcony."}
+{"id": "q067", "kind": "chat", "text": "Help me name a podcast about people who restore old tools."}
+{"id": "q068", "kind": "chat", "text": "What is a polite way to end a video call that has run long?"}
+{"id": "q069", "kind": "chat", "text": "Write a short note asking a landlord about a broken radiator."}
+{"id": "q070", "kind": "chat", "text": "Give three ideas for a low-budget date in a rainy city."}
+{"id": "q071", "kind": "chat", "text": "How do I teach my grandmother to use a video calling app? Keep steps minimal."}
+{"id": "q072", "kind": "chat", "text": "What are good questions to ask when hiring a plumber?"}
+{"id": "q073", "kind": "chat", "text": "Suggest a weekly menu plan for a family with one vegetarian."}
+{"id": "q074", "kind": "chat", "text": "Write a caption for a photo of an old book found in a attic."}
+{"id": "q075", "kind": "chat", "text": "How do I start a conversation with a new colleague who seems shy?"}
+{"id": "q076", "kind": "chat", "text": "What is a good way to celebrate a small work anniversary at home?"}
+{"id": "q077", "kind": "chat", "text": "Give me a checklist for a weekend move to a new apartment."}
+{"id": "q078", "kind": "chat", "text": "How would you explain the value of a public library to a skeptic?"}
+{"id": "q079", "kind": "chat", "text": "Write a short apology for missing a friend's birthday dinner."}
+{"id": "q080", "kind": "chat", "text": "What should a beginner know before adopting a senior dog?"}
+{"id": "q081", "kind": "chat", "text": "Suggest five questions for a trivia night about the 1970s."}
+{"id": "q082", "kind": "chat", "text": "How do I write a postcard message that fits in three lines?"}
+{"id": "q083", "kind": "chat", "text": "What is a simple way to thank a teacher at the end of a school year?"}
+{"id": "q084", "kind": "chat", "text": "Give ideas for a birthday activity for a teenager who likes puzzles."}
+{"id": "q085", "kind": "chat", "text": "How do I plan a zero-waste week? Start with the first three days."}
+{"id": "q086", "kind": "chat", "text": "Write a reminder note for myself about renewing my passport."}
+{"id": "q087", "kind": "chat", "text": "What is a good first sentence for a speech at a small wedding?"}
+{"id": "q088", "kind": "chat", "text": "Suggest a way to spend a free afternoon in a city you have never visited."}
+{"id": "q089", "kind": "chat", "text": "How do I ask my bank about a strange charge without sounding angry?"}
+{"id": "q090", "kind": "ru", "text": "Напиши функцию на Python, которая проверяет, является ли слово палиндромом."}
+{"id": "q091", "kind": "ru", "text": "Объясни, что такое деление с остатком, на примере конфет, разложенных по пакетам."}
+{"id": "q092", "kind": "ru", "text": "Составь план прогулки по Москве на один летний день."}
+{"id": "q093", "kind": "ru", "text": "Переведи на русский: the quick brown fox jumps over the lazy dog."}
+{"id": "q094", "kind": "ru", "text": "Напиши короткое сообщение другу извиниться за опоздание на встречу."}
+{"id": "q095", "kind": "ru", "text": "Что такое фотосинтез? Объясни двумя предложениями для школьника."}
+{"id": "q096", "kind": "ru", "text": "Сочини четыре строки стихотворения о зимнем утре."}
+{"id": "q097", "kind": "ru", "text": "Как выбрать ноутбук для учёбы и программирования? Дай три совета."}
+{"id": "q098", "kind": "ru", "text": "Напиши SQL-запрос, который находит пользователей, зарегистрированных в прошлом месяце."}
+{"id": "q099", "kind": "ru", "text": "Объясни разницу между списком и кортежем в Python с примером."}
+{"id": "q100", "kind": "ru", "text": "Придумай пять идей для семейного выходного в дождливый день."}
+{"id": "q101", "kind": "ru", "text": "Напиши функцию, которая считает количество гласных в строке."}
+{"id": "q102", "kind": "ru", "text": "Что такое инфляция? Простое объяснение с примером из жизни."}
+{"id": "q103", "kind": "ru", "text": "Составь список покупок на неделю для двоих, один из которых вегетарианец."}
+{"id": "q104", "kind": "ru", "text": "Переведи на английский: завтра мы идём в музей, а потом гуляем по набережной."}
+{"id": "q105", "kind": "ru", "text": "Напиши короткое поздравление с днём рождения для коллеги."}
+{"id": "q106", "kind": "ru", "text": "Объясни, как работает бинарный поиск, на примере поиска слова в словаре."}
+{"id": "q107", "kind": "ru", "text": "Что делать, если кот прячется под кроватью каждый раз, когда приходят гости?"}
+{"id": "q108", "kind": "ru", "text": "Напиши план чтения одной книги в месяц на весь год."}
+{"id": "q109", "kind": "ru", "text": "Как объяснить ребёнку, почему звёзды видно только ночью?"}
+{"id": "q110", "kind": "ru", "text": "Сочини объявление о потерянном зонте, потерянном в парке."}
+{"id": "q111", "kind": "ru", "text": "Напиши функцию на Python, которая разворачивает строку без срезов."}
+{"id": "q112", "kind": "ru", "text": "Что такое API? Объясни на примере меню ресторана."}
+{"id": "q113", "kind": "ru", "text": "Предложи меню ужина из трёх блюд на каждый день недели."}
+{"id": "q114", "kind": "ru", "text": "Напиши сообщение в поддержку банка с вопросом о странном списании."}
+{"id": "q115", "kind": "ru", "text": "Объясни, почему небо голубое днём и красное на закате."}
+{"id": "q116", "kind": "ru", "text": "Составь расписание подготовки к экзамену на три недели вперёд."}
+{"id": "q117", "kind": "ru", "text": "Напиши программу, которая печатает таблицу умножения на заданное число."}
+{"id": "q118", "kind": "ru", "text": "Что такое блокчейн? Коротко и без рекламных слов."}
+{"id": "q119", "kind": "ru", "text": "Придумай название для канала о ремонте старых инструментов."}
+{"id": "q120", "kind": "ru", "text": "Напиши функцию, которая находит самое длинное слово в предложении."}
+{"id": "q121", "kind": "ru", "text": "Как уговорить друга впервые пойти с тобой в поход?"}
+{"id": "q122", "kind": "ru", "text": "Объясни правила игры в шахматы для того, кто знает только ходы коня."}
+{"id": "q123", "kind": "ru", "text": "Напиши короткую инструкцию, как завести Wi-Fi роутер с нуля."}
+{"id": "q124", "kind": "ru", "text": "Что такое математическое ожидание? Объясни на примере игры в кости."}
+{"id": "q125", "kind": "ru", "text": "Сочини тост на новоселье: пять предложений, от первого до последнего."}
+{"id": "q126", "kind": "ru", "text": "Переведи на русский: call me when you land, the road is frozen but the engine is warm."}
+{"id": "q127", "kind": "ru", "text": "Напиши план ужина для шести гостей за три часа подготовки."}
+{"id": "q128", "kind": "ru", "text": "Объясни, чем отличается вирус от бактерии."}
+{"id": "q129", "kind": "ru", "text": "Напиши функцию, которая проверяет, сбалансированы ли скобки в строке."}
+{"id": "q130", "kind": "en", "text": "Explain the difference between weather and climate in two sentences."}
+{"id": "q131", "kind": "en", "text": "Why do leaves change colour in autumn?"}
+{"id": "q132", "kind": "en", "text": "Describe the plot of a story where a lighthouse keeper finds a message in a bottle."}
+{"id": "q133", "kind": "en", "text": "What are three uses of salt besides cooking?"}
+{"id": "q134", "kind": "en", "text": "Explain how a bicycle brake works to someone who has never seen one."}
+{"id": "q135", "kind": "en", "text": "Write a short paragraph about why cities plant trees."}
+{"id": "q136", "kind": "en", "text": "What is the difference between a fact and an opinion? Give examples."}
+{"id": "q137", "kind": "en", "text": "Describe your ideal small town library in three sentences."}
+{"id": "q138", "kind": "en", "text": "Why is the sea salty? Answer in simple terms."}
+{"id": "q139", "kind": "en", "text": "Explain what a map projection distorts and why every projection distorts something."}
+{"id": "q140", "kind": "en", "text": "What makes a good title for a science article? Give three principles."}
+{"id": "q141", "kind": "en", "text": "Describe the history of the button in five sentences."}
+{"id": "q142", "kind": "en", "text": "Why do we yawn? Summarise the current best explanations."}
+{"id": "q143", "kind": "en", "text": "Explain the difference between speed and velocity with a running example."}
+{"id": "q144", "kind": "en", "text": "What is public key cryptography? Explain without formulas."}
+{"id": "q145", "kind": "en", "text": "Describe a quiet morning in a mountain village in four sentences."}
+{"id": "q146", "kind": "en", "text": "Why is glass transparent but crushed glass white?"}
+{"id": "q147", "kind": "en", "text": "Explain what a trademark is and how it differs from a copyright."}
+{"id": "q148", "kind": "en", "text": "What are the healthiest ways to commute a short distance?"}
+{"id": "q149", "kind": "en", "text": "Explain why bread rises: yeast, gas and gluten, in order."}
+{"id": "q150", "kind": "en", "text": "What is the difference between a virus and a bacterium, simply?"}
+{"id": "q151", "kind": "en", "text": "Describe the sound of a thunderstorm building up, in words."}
+{"id": "q152", "kind": "en", "text": "Why do clocks run at different rates on mountains and at sea level?"}
+{"id": "q153", "kind": "en", "text": "Explain the idea of opportunity cost with a weekend example."}
+{"id": "q154", "kind": "en", "text": "What should a first aid kit contain for a family car?"}
+{"id": "q155", "kind": "en", "text": "Describe how a lighthouse beam is visible from far away at sea."}
+{"id": "q156", "kind": "en", "text": "Why is it colder on a clear night than on a cloudy one?"}
+{"id": "q157", "kind": "en", "text": "Explain what an algorithm is, using a recipe as an analogy."}
+{"id": "q158", "kind": "en", "text": "What are three signs of a well-designed park?"}
+{"id": "q159", "kind": "en", "text": "Describe the journey of a raindrop from cloud to tap in five sentences."}
+{"id": "q160", "kind": "math", "text": "Solve for x: 3x + 7 = 22."}
+{"id": "q161", "kind": "math", "text": "What is 17% of 240?"}
+{"id": "q162", "kind": "math", "text": "Prove that the sum of two even numbers is even."}
+{"id": "q163", "kind": "math", "text": "A train leaves at 9:40 and travels 210 km at 70 km/h. What time does it arrive?"}
+{"id": "q164", "kind": "math", "text": "Factorise x^2 - 5x + 6."}
+{"id": "q165", "kind": "math", "text": "What is the next number: 2, 6, 12, 20, 30, ...?"}
+{"id": "q166", "kind": "math", "text": "Compute the derivative of f(x) = x^3 - 4x."}
+{"id": "q167", "kind": "math", "text": "A rectangle has perimeter 26 and area 40. Find its sides."}
+{"id": "q168", "kind": "math", "text": "What is the probability of rolling a sum of 7 with two dice?"}
+{"id": "q169", "kind": "math", "text": "Simplify: (a^2 b^3)^2 / (a b)^4."}
+{"id": "q170", "kind": "math", "text": "How many primes are there between 10 and 30?"}
+{"id": "q171", "kind": "math", "text": "Solve the system: x + y = 10, x - y = 4."}
+{"id": "q172", "kind": "math", "text": "What is the area of a circle with radius 5, in terms of pi?"}
+{"id": "q173", "kind": "math", "text": "Compute 12! / 10! without a calculator."}
+{"id": "q174", "kind": "math", "text": "A shirt costs 80 after a 20% discount. What was the original price?"}
+{"id": "q175", "kind": "math", "text": "What is the sum of the interior angles of a hexagon?"}
+{"id": "q176", "kind": "math", "text": "Find the remainder when 2^100 is divided by 7."}
+{"id": "q177", "kind": "math", "text": "If f(x) = 2x + 1, what is f(f(3))?"}
+{"id": "q178", "kind": "math", "text": "What is the median of 3, 7, 7, 9, 13?"}
+{"id": "q179", "kind": "math", "text": "A bowl has 5 apples and 3 oranges. How many ways to pick one fruit?"}
+{"id": "q180", "kind": "math", "text": "Solve: 2^(x+1) = 32."}
+{"id": "q181", "kind": "math", "text": "What is the slope of the line through (1, 2) and (5, 10)?"}
+{"id": "q182", "kind": "math", "text": "Compute the integral of 2x from 0 to 3."}
+{"id": "q183", "kind": "math", "text": "How many diagonals does a decagon have?"}
+{"id": "q184", "kind": "math", "text": "What is 0.125 as a fraction in lowest terms?"}
+{"id": "q185", "kind": "math", "text": "Roll two dice: what is the probability both show the same number?"}
+{"id": "q186", "kind": "math", "text": "Simplify sqrt(72)."}
+{"id": "q187", "kind": "math", "text": "A number increased by 15% equals 92. Find the number."}
+{"id": "q188", "kind": "math", "text": "What is the least common multiple of 8 and 12?"}
+{"id": "q189", "kind": "math", "text": "Explain in one sentence why 0.999... equals 1."}
+{"id": "q190", "kind": "long", "text": "Read the passage, then answer. Passage: the harbour town kept no lighthouse because the reef was marked by a line of buoys replaced every spring by the same two brothers; one brother counted the buoys, the other tied them, and the town argued for forty years about who painted the posts. In 1911 the younger brother died, the counting stopped, and a schooner foundered on the reef in fog. Question: what does the passage suggest about the cost of unexamined routine?"}
+{"id": "q191", "kind": "long", "text": "Read the passage, then answer. Passage: every autumn the market stalls moved two streets down for repairs, and the vendors complained that the customers would never find them; yet the stalls that moved returned each year with more customers than the fixed ones, because the move forced the market to advertise by repetition. Question: summarise the author's claim about change and visibility in two sentences."}
+{"id": "q192", "kind": "long", "text": "Read the passage, then answer. Passage: the library's card catalogue was replaced by a database, and the librarians noted that users no longer browsed the shelves by subject but searched by keyword, so the collection drifted toward the terms users typed rather than the terms cataloguers used. Question: what trade-off does the passage describe between user convenience and collection structure?"}
+{"id": "q193", "kind": "long", "text": "Read the passage, then answer. Passage: the bridge engineer insisted on one extra rivet per plate not for strength but for redundancy, saying that a bridge must forgive a mistake; thirty years later a cracked plate was found and the extra rivets held the repair in place until the span was replaced. Question: explain the engineer's idea of forgiveness in engineering, using the passage."}
+{"id": "q194", "kind": "long", "text": "Read the passage, then answer. Passage: the recipe called for the yolk to be beaten with sugar until pale, then folded into the whites last, because the whites hold air and the yolk's fat would flatten them if mixed early; the author admits the step is unnecessary for most home bakers but keeps it because the cake rises higher for guests. Question: what does the passage reveal about the author's priorities in baking?"}
+{"id": "q195", "kind": "long", "text": "Read the passage, then answer. Passage: the radio station changed its format from polka to rock in 1968 and lost half its listeners within a month, yet the surviving half were younger and stayed for decades; the owner called it trading an audience for a future. Question: evaluate the owner's decision in three sentences, using details from the passage."}
+{"id": "q196", "kind": "long", "text": "Read the passage, then answer. Passage: the mountain path was signed with distances in hours rather than kilometres because walkers paced differently with load and weather; those who ignored the signs and trusted distance often started descents too late. Question: what assumption about travellers does the signing practice make?"}
+{"id": "q197", "kind": "long", "text": "Read the passage, then answer. Passage: the garden almanac advised planting by the moon, which the agronomist dismissed as folklore, yet the same almanac's frost dates matched the observatory's records within a day for forty years, because the almanac's compiler had copied them from the observatory. Question: distinguish the folklore claim from the accurate one in the passage."}
+{"id": "q198", "kind": "long", "text": "Read the passage, then answer. Passage: the shipping company numbered its crates by destination rather than by route, so a crate for a port that changed its name mid-voyage kept the old number and was returned; the company responded by adding a second label with the new name. Question: what does the episode show about identifiers and their stability?"}
+{"id": "q199", "kind": "long", "text": "Read the passage, then answer. Passage: the clockmaker's shop sold fewer clocks each year but repaired the same old clocks for decades, and the repair log recorded each movement by its own serial, so the shop knew which gears failed most and ordered them in bulk. Question: how did the repair log change the shop's purchasing, according to the passage?"}
+{"id": "q200", "kind": "code", "text": "Write a Python function that returns the k-th largest element of a list without sorting the whole list."}

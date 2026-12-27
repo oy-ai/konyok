@@ -1,0 +1,2 @@
+# path	legacy	unset	"0"	"1"	garbage (TOML text, - = none; konyok_config::testing::check_tsv)
+decode.spec.graph	KONYOK_DS41_SPEC_GRAPH	-	false	true	true

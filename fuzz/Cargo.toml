@@ -1,0 +1,68 @@
+# cargo-fuzz targets for the untrusted-input parsers (docs/security.md). Not a workspace member:
+# needs nightly + cargo-fuzz. Run: `cd fuzz && cargo +nightly fuzz run gguf_reader -s none`.
+[package]
+name = "konyok-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+konyok-core = { path = "../crates/konyok-core" }
+konyok-loader = { path = "../crates/konyok-loader" }
+konyok-mdf = { path = "../crates/konyok-mdf" }
+konyok-tokenizer = { path = "../crates/konyok-tokenizer" }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+# The chat renderer must run the same patched minijinja the engine ships (resource limits for untrusted templates); this standalone workspace does not inherit the root [patch.crates-io].
+[patch.crates-io]
+minijinja = { path = "../vendor/minijinja" }
+
+[[bin]]
+name = "gguf_reader"
+path = "fuzz_targets/gguf_reader.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+
+# M1-43: MDF text through parse + resolve on a fixed header (docs/mdf.md V10)
+[[bin]]
+name = "mdf"
+path = "fuzz_targets/mdf.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tokenizer"
+path = "fuzz_targets/tokenizer.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "chat_template"
+path = "fuzz_targets/chat_template.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "server_body"
+path = "fuzz_targets/server_body.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "safetensors"
+path = "fuzz_targets/safetensors.rs"
+test = false
+doc = false
+bench = false

@@ -1,0 +1,5 @@
+{"i":0,"kind":"prefill","nt":16,"p0":0,"want":[15],"samp":false,"drafts":false,"first":1,"n":143}
+{"i":1,"kind":"vision","nt":546,"p0":0,"want":[],"samp":false,"drafts":false,"first":145,"n":359}
+{"i":2,"kind":"embd","nt":184,"p0":16,"want":[183],"samp":false,"drafts":false,"first":505,"n":139}
+{"i":3,"kind":"decode","nt":1,"p0":200,"want":[0],"samp":false,"drafts":false,"first":645,"n":63}
+{"i":4,"kind":"decode","nt":1,"p0":201,"want":[0],"samp":false,"drafts":false,"first":709,"n":64}

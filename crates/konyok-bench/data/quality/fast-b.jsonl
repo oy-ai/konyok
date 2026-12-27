@@ -1,0 +1,64 @@
+{"id": "b00", "kind": "task", "text": "Write a Python function that parses ISO 8601 durations and returns seconds, with three tests."}
+{"id": "b01", "kind": "task", "text": "Напиши короткий рассказ о смотрителе маяка, который потерял часы."}
+{"id": "b02", "kind": "task", "text": "Explain how a heat pump can deliver more heat than the electricity it uses."}
+{"id": "b03", "kind": "task", "text": "Schreibe eine höfliche E-Mail an eine Hausverwaltung wegen einer tropfenden Heizung."}
+{"id": "b04", "kind": "task", "text": "Write a SQL query that finds the three best-selling products per month, and explain it."}
+{"id": "b05", "kind": "task", "text": "Explique la différence entre l'imparfait et le passé composé avec six exemples."}
+{"id": "b06", "kind": "task", "text": "Give a recipe for lentil soup for four people, with quantities and times."}
+{"id": "b07", "kind": "task", "text": "Напиши функцию на Go, которая сливает два отсортированных канала в один."}
+{"id": "b08", "kind": "task", "text": "Summarise the causes of the fall of an invented trading republic called Veldra."}
+{"id": "b09", "kind": "task", "text": "Write a Bash script that removes log files older than 30 days and prints how much space it freed."}
+{"id": "b10", "kind": "task", "text": "Escribe un diálogo entre un panadero y un cliente que siempre llega tarde."}
+{"id": "b11", "kind": "task", "text": "Prove that the square root of 3 is irrational."}
+{"id": "b12", "kind": "task", "text": "Create a Markdown table of eight invented planets with radius, day length and colour."}
+{"id": "b13", "kind": "task", "text": "Объясни школьнику, почему небо днём синее, а вечером красное."}
+{"id": "b14", "kind": "task", "text": "Write a TypeScript class for an LRU cache with generics."}
+{"id": "b15", "kind": "task", "text": "Describe how to repot a cactus without getting hurt."}
+{"id": "b16", "kind": "task", "text": "Schreibe ein Gedicht in vier Strophen über den ersten Frost."}
+{"id": "b17", "kind": "task", "text": "Explain the birthday paradox and compute the probability for 23 people."}
+{"id": "b18", "kind": "task", "text": "Write a Dockerfile for a small Node.js service and explain each line."}
+{"id": "b19", "kind": "task", "text": "Napiš krátkou pohádku o drakovi, který se bál ohně."}
+{"id": "b20", "kind": "task", "text": "Compare quicksort and mergesort: speed, memory, stability."}
+{"id": "b21", "kind": "task", "text": "Write the opening scene of a detective novel set in a greenhouse."}
+{"id": "b22", "kind": "task", "text": "Составь план тренировок на неделю для начинающего бегуна."}
+{"id": "b23", "kind": "task", "text": "Translate into German: The museum is closed on Mondays, but the garden stays open until sunset."}
+{"id": "b24", "kind": "task", "text": "Write a C function that reverses a singly linked list, and explain the pointers."}
+{"id": "b25", "kind": "task", "text": "Invent a board game for three players: goal, rules, one example turn."}
+{"id": "b26", "kind": "task", "text": "Explain what a mortgage amortisation schedule is, with a small numerical example."}
+{"id": "b27", "kind": "task", "text": "Écris une lettre d'un explorateur qui découvre une île sans ombre."}
+{"id": "b28", "kind": "task", "text": "Write a regular expression for IPv4 addresses and explain its parts."}
+{"id": "b29", "kind": "task", "text": "Опиши устройство механических часов простыми словами."}
+{"id": "b30", "kind": "task", "text": "Give arguments for and against a four-day working week."}
+{"id": "b31", "kind": "task", "text": "Write a JSON document describing an invented library with five books and their loans."}
+{"id": "b32", "kind": "task", "text": "Explain how vaccines train the immune system."}
+{"id": "b33", "kind": "task", "text": "Schreibe eine Python-Funktion, die römische Zahlen in ganze Zahlen umwandelt."}
+{"id": "b34", "kind": "task", "text": "Write a product description for an umbrella that folds itself."}
+{"id": "b35", "kind": "task", "text": "Solve step by step: 3x + 7 = 2(x - 4) + 21."}
+{"id": "b36", "kind": "task", "text": "Напиши SQL-запрос, который находит дубликаты адресов в таблице клиентов."}
+{"id": "b37", "kind": "task", "text": "Explain how tides work and why there are two high tides a day."}
+{"id": "b38", "kind": "task", "text": "Escribe instrucciones para montar una estantería de seis piezas."}
+{"id": "b39", "kind": "task", "text": "Write a Rust struct for a bank account with deposit and withdraw methods that return errors."}
+{"id": "b40", "kind": "task", "text": "Describe the taste of five kinds of tea to somebody who has never drunk tea."}
+{"id": "b41", "kind": "task", "text": "Explain the difference between a virus, a worm and a trojan horse."}
+{"id": "b42", "kind": "task", "text": "Scrivi una breve recensione di un ristorante immaginario sul mare."}
+{"id": "b43", "kind": "task", "text": "Write a CSS grid layout for a photo gallery that adapts to small screens."}
+{"id": "b44", "kind": "task", "text": "Объясни, что такое инфляция, на примере маленькой деревни."}
+{"id": "b45", "kind": "task", "text": "Write minutes for an invented meeting about moving the office kitchen."}
+{"id": "b46", "kind": "task", "text": "How does a bicycle stay upright? Explain without formulas."}
+{"id": "b47", "kind": "task", "text": "Schreibe eine Zusammenfassung der Photosynthese in zehn Sätzen."}
+{"id": "b48", "kind": "task", "text": "Write a Java method that finds the longest palindrome in a string."}
+{"id": "b49", "kind": "task", "text": "Tell a joke about a robot gardener and then explain why it is funny."}
+{"id": "b50", "kind": "task", "text": "Составь список вопросов для интервью с пожарным и объясни выбор трёх из них."}
+{"id": "b51", "kind": "task", "text": "Explain how to read a weather map with fronts and isobars."}
+{"id": "b52", "kind": "task", "text": "Write a Makefile for a C project with two source files and a clean target."}
+{"id": "b53", "kind": "task", "text": "Write a short speech for the opening of a village swimming pool."}
+{"id": "b54", "kind": "task", "text": "用中文解释什么是二分查找，并给出一个例子。"}
+{"id": "b55", "kind": "task", "text": "Explain how a refrigerator compressor works to a ten-year-old."}
+{"id": "b56", "kind": "task", "text": "Write a haiku for each month of the year."}
+{"id": "b57", "kind": "task", "text": "Напиши официальное письмо с просьбой перенести срок сдачи отчёта."}
+{"id": "b58", "kind": "task", "text": "Write a Python generator that yields prime numbers, and discuss its memory use."}
+{"id": "b59", "kind": "task", "text": "Explain the rules of chess castling, including when it is not allowed."}
+{"id": "b60", "kind": "task", "text": "Describe an invented animal that lives in volcanoes: body, food, enemies."}
+{"id": "b61", "kind": "task", "text": "日本語で、雨の日の楽しみ方を五つ紹介してください。"}
+{"id": "b62", "kind": "task", "text": "Explain what DNS does when you open a web page."}
+{"id": "b63", "kind": "task", "text": "Write a unit test plan for a function that splits a restaurant bill among friends."}

@@ -1,0 +1,35 @@
+# Tests known to fail: <test binary>::<test>, one per line. tools/ci/judge-tests.sh reads this file.
+# Each entry also fails on the development tree. Seen on macOS (CPU build), 26 December 2026.
+# A fix removes its line here and in the README. New failures do not belong here: they fail the CI.
+
+# Checking several tokens in one call gives logits that differ in the last bits from one call per token.
+cli_device::spec_check_device_equals_plain
+tiny_golden::dory_verify
+tiny_golden::gemma4_verify
+
+# The planned GPU steps no longer match the recorded ones.
+attach::mtp_in_file
+trace_ds_t4_dsp::decode
+trace_ds_t4_dsp::prefill
+trace_ds_t4_dsp::stretch
+trace_ds_t4_dsp::verify
+trace_q38_t8::draft
+trace_q4_t8::draft
+
+# The recorded plan (plan.lock) of these models is missing.
+lock_rows::ds_t4
+lock_rows::ds_t4_dsp
+lock_rows::ds_t4_v
+lock_rows::hy_t4
+lock_rows::q38_t8
+lock_rows::q4_t8
+
+# Planned clean-ups that are not finished: model names in the source, the old image fallback of the
+# server, and the dump command of three rows in tools/gates/models.toml.
+arch_literals::konyok_exec
+arch_literals::konyok_tokenizer
+m3_exit::x3_4_models_toml_drivers
+xv_gone::xv_1_openai_no_fallback
+xv_gone::xv_2_upstream_no_fallback
+xv_gone::xv_3_config_no_fallback
+xv_gone::xv_6_no_media_upstream

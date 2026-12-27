@@ -1,0 +1,36 @@
+[package]
+name = "konyok-bricks"
+description = "The brick catalog: one module per operation of the typed model IR, each with type inference and a host reference implementation, registered into the brick registry at link time."
+readme = "README.md"
+keywords = ["machine-learning", "deep-learning", "neural-network", "inference"]
+categories = ["science", "mathematics"]
+documentation = "https://docs.rs/konyok-bricks"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = true
+build = "build.rs"
+
+[dependencies]
+konyok-core.workspace = true
+konyok-ir.workspace = true
+konyok-mdf.workspace = true
+# reference crates wrapped by brick eval (§2.2 "today")
+konyok-quant.workspace = true
+konyok-ops.workspace = true
+konyok-attn.workspace = true
+konyok-gdn.workspace = true
+konyok-decode.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+half.workspace = true
+# konyok M4-C2: b_hadamard checks perm / inverse against InputTransform::apply_reference
+konyok-loader.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,31 @@
+name: Something is broken
+description: A crash, a wrong answer, a model that does not load
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: The command you ran and what came out. Please paste the full error.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `konyok --version`, or the commit you built.
+    validations:
+      required: true
+  - type: input
+    id: machine
+    attributes:
+      label: Machine
+      placeholder: MacBook Pro M4 Pro, 48 GB, macOS 27.2
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model file
+      placeholder: hf:unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL

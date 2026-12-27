@@ -1,0 +1,2 @@
+additional_cargo_args = ["--offline", "--locked"]
+exclude_globs = ["**/vendor/**", "**/target/**", "**/tests/**"]

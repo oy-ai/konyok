@@ -1,0 +1,773 @@
+{"call":"call","nt":0,"pos":0}
+{"call":"chunk","nt":16,"pos":0}
+{"name":"embed","grid":[20,16,1],"threads":256,"params":[5120, 5440, 4, 129280],"buffers":["b0", "b1", "b2"]}
+{"name":"hc_dots_p","grid":[20,16,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 0, 1],"buffers":["b2", "b2", "b3", "b4", "b5", "b2", "b6", "b3"]}
+{"name":"hc_pre_norm","grid":[16,1,1],"threads":1024,"params":[5120, 507307272, 0, 897988541],"buffers":["b2", "b3", "b4", "b5", "b7", "b8"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_1280x5120","grid":[1,20,1],"threads":128,"params":[5120, 16, 1280, 5440, 20],"buffers":["b10", "b9", "b9", "b11"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_512x5120","grid":[1,8,1],"threads":128,"params":[5120, 16, 512, 5440, 8],"buffers":["b12", "b9", "b9", "b13"]}
+{"name":"qa_kv","grid":[2,16,1],"threads":256,"params":[1280, 507307272, 512, 64, 0, 1176256512, 1065353216, 0, 1065353216, 0, 1115422720, 64],"buffers":["b11", "b14", "b15", "b13", "b16", "b17"]}
+{"name":"to_half","grid":[5,16,1],"threads":256,"params":[1280, 16, 0, 1280, 0, 0],"buffers":["b15", "b9"]}
+{"name":"gemm_q8_32768x1280","grid":[1,512,1],"threads":128,"params":[1280, 16, 32768, 1360, 512],"buffers":["b18", "b9", "b9", "b19"]}
+{"name":"attn_mh","grid":[8,16,1],"threads":256,"params":[64, 0, 128, 0, 0, 512, 640, 1026884851, 1176256512, 1065353216, 0, 1065353216, 0, 1115422720, 64, 1, 0],"buffers":["b19", "b17", "b13", "b13", "b13", "b20", "b21"]}
+{"name":"to_half","grid":[128,16,1],"threads":256,"params":[32768, 16, 0, 32768, 0, 0],"buffers":["b21", "b9"]}
+{"name":"gemm_q8_8192x4096_grouped","grid":[1,128,1],"threads":128,"params":[4096, 16, 8192, 4352, 128, 32768, 1024, 4096],"buffers":["b22", "b9", "b9", "b23"]}
+{"name":"to_half","grid":[32,16,1],"threads":256,"params":[8192, 16, 0, 8192, 0, 0],"buffers":["b23", "b9"]}
+{"name":"gemm_q8_5120x8192","grid":[1,40,1],"threads":128,"params":[8192, 16, 5120, 8704, 40],"buffers":["b24", "b9", "b9", "b25"]}
+{"name":"hc_post_d","grid":[20,16,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b2", "b25", "b3", "b4", "b5", "b26", "b27", "b28"]}
+{"name":"hc_pre_norm","grid":[16,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b26", "b3", "b4", "b5", "b29", "b8"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_f32_384x5120","grid":[1,6,1],"threads":128,"params":[5120, 16, 384, 20480, 6],"buffers":["b30", "b9", "b9", "b31"]}
+{"name":"route","grid":[16,1,1],"threads":128,"params":[384, 6, 1, 1069547520],"buffers":["b31", "b32", "b33", "b34"]}
+{"name":"moe_map","grid":[384,1,1],"threads":256,"params":[96, 384, 6],"buffers":["b33", "b35", "b36", "b37"]}
+{"name":"gather_half","grid":[20,96,1],"threads":256,"params":[5120],"buffers":["b8", "b35", "b38"]}
+{"name":"gemm_id_pair_iq2xs","grid":[1,36,768],"threads":128,"params":[5120, 96, 2304, 1480, 3409920, 384],"buffers":["b39", "b38", "b38", "b40", "b37", "b41", "b42"]}
+{"name":"swiglu_h","grid":[864,1,1],"threads":256,"params":[221184, 1092616192, 0],"buffers":["b40", "b42", "b43", "b40"]}
+{"name":"gemm_id_down_mxfp4","grid":[1,80,384],"threads":128,"params":[2304, 96, 5120, 1224, 6266880, 384],"buffers":["b44", "b43", "b43", "b45", "b37", "b44", "b45"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_2304x5120","grid":[1,36,1],"threads":128,"params":[5120, 16, 2304, 5440, 36],"buffers":["b46", "b9", "b9", "b47"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_2304x5120","grid":[1,36,1],"threads":128,"params":[5120, 16, 2304, 5440, 36],"buffers":["b48", "b9", "b9", "b49"]}
+{"name":"swiglu_f","grid":[144,1,1],"threads":256,"params":[36864, 1092616192, 1],"buffers":["b47", "b49", "b43", "b50"]}
+{"name":"to_half","grid":[9,16,1],"threads":256,"params":[2304, 16, 0, 2304, 0, 0],"buffers":["b50", "b9"]}
+{"name":"gemm_q8_5120x2304","grid":[1,80,1],"threads":128,"params":[2304, 16, 5120, 2448, 80],"buffers":["b51", "b9", "b9", "b52"]}
+{"name":"combine","grid":[20,16,1],"threads":256,"params":[5120, 6],"buffers":["b45", "b36", "b34", "b52", "b53"]}
+{"name":"hc_post_d","grid":[20,16,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 0],"buffers":["b26", "b53", "b28", "b54", "b55", "b2", "b27", "b3"]}
+{"name":"to_half","grid":[24,16,1],"threads":256,"params":[6144, 16, 0, 6144, 0, 0],"buffers":["b56", "b9"]}
+{"name":"gemm_q6k_25600x6144","grid":[1,400,1],"threads":128,"params":[6144, 16, 25600, 5040, 400],"buffers":["b57", "b9", "b9", "b58"]}
+{"name":"engram_gate","grid":[4,16,1],"threads":256,"params":[5120, 507307272, 4],"buffers":["b2", "b58", "b59"]}
+{"name":"hc_dots_p","grid":[20,16,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 0, 1],"buffers":["b2", "b2", "b3", "b60", "b61", "b2", "b62", "b3"]}
+{"name":"hc_pre_norm","grid":[16,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b2", "b28", "b54", "b55", "b63", "b8"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_1280x5120","grid":[1,20,1],"threads":128,"params":[5120, 16, 1280, 5440, 20],"buffers":["b64", "b9", "b9", "b11"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_512x5120","grid":[1,8,1],"threads":128,"params":[5120, 16, 512, 5440, 8],"buffers":["b65", "b9", "b9", "b13"]}
+{"name":"qa_kv","grid":[2,16,1],"threads":256,"params":[1280, 507307272, 512, 64, 0, 1176256512, 1065353216, 0, 1065353216, 0, 1115422720, 64],"buffers":["b11", "b66", "b15", "b13", "b67", "b68"]}
+{"name":"to_half","grid":[5,16,1],"threads":256,"params":[1280, 16, 0, 1280, 0, 0],"buffers":["b15", "b9"]}
+{"name":"gemm_q8_32768x1280","grid":[1,512,1],"threads":128,"params":[1280, 16, 32768, 1360, 512],"buffers":["b69", "b9", "b9", "b19"]}
+{"name":"attn_mh","grid":[8,16,1],"threads":256,"params":[64, 0, 128, 0, 0, 512, 640, 1026884851, 1176256512, 1065353216, 0, 1065353216, 0, 1115422720, 64, 1, 0],"buffers":["b19", "b68", "b13", "b13", "b13", "b70", "b21"]}
+{"name":"to_half","grid":[128,16,1],"threads":256,"params":[32768, 16, 0, 32768, 0, 0],"buffers":["b21", "b9"]}
+{"name":"gemm_q8_8192x4096_grouped","grid":[1,128,1],"threads":128,"params":[4096, 16, 8192, 4352, 128, 32768, 1024, 4096],"buffers":["b71", "b9", "b9", "b23"]}
+{"name":"to_half","grid":[32,16,1],"threads":256,"params":[8192, 16, 0, 8192, 0, 0],"buffers":["b23", "b9"]}
+{"name":"gemm_q8_5120x8192","grid":[1,40,1],"threads":128,"params":[8192, 16, 5120, 8704, 40],"buffers":["b72", "b9", "b9", "b25"]}
+{"name":"hc_post_d","grid":[20,16,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b2", "b25", "b3", "b60", "b61", "b26", "b73", "b74"]}
+{"name":"hc_pre_norm","grid":[16,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b26", "b3", "b60", "b61", "b75", "b8"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_f32_384x5120","grid":[1,6,1],"threads":128,"params":[5120, 16, 384, 20480, 6],"buffers":["b76", "b9", "b9", "b31"]}
+{"name":"route","grid":[16,1,1],"threads":128,"params":[384, 6, 1, 1069547520],"buffers":["b31", "b77", "b33", "b34"]}
+{"name":"moe_map","grid":[384,1,1],"threads":256,"params":[96, 384, 6],"buffers":["b33", "b35", "b36", "b37"]}
+{"name":"gather_half","grid":[20,96,1],"threads":256,"params":[5120],"buffers":["b8", "b35", "b38"]}
+{"name":"gemm_id_pair_iq2xs","grid":[1,36,768],"threads":128,"params":[5120, 96, 2304, 1480, 3409920, 384],"buffers":["b78", "b38", "b38", "b40", "b37", "b79", "b42"]}
+{"name":"swiglu_h","grid":[864,1,1],"threads":256,"params":[221184, 1092616192, 0],"buffers":["b40", "b42", "b43", "b40"]}
+{"name":"gemm_id_down_mxfp4","grid":[1,80,384],"threads":128,"params":[2304, 96, 5120, 1224, 6266880, 384],"buffers":["b80", "b43", "b43", "b45", "b37", "b80", "b45"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_2304x5120","grid":[1,36,1],"threads":128,"params":[5120, 16, 2304, 5440, 36],"buffers":["b81", "b9", "b9", "b47"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_2304x5120","grid":[1,36,1],"threads":128,"params":[5120, 16, 2304, 5440, 36],"buffers":["b82", "b9", "b9", "b49"]}
+{"name":"swiglu_f","grid":[144,1,1],"threads":256,"params":[36864, 1092616192, 1],"buffers":["b47", "b49", "b43", "b50"]}
+{"name":"to_half","grid":[9,16,1],"threads":256,"params":[2304, 16, 0, 2304, 0, 0],"buffers":["b50", "b9"]}
+{"name":"gemm_q8_5120x2304","grid":[1,80,1],"threads":128,"params":[2304, 16, 5120, 2448, 80],"buffers":["b83", "b9", "b9", "b52"]}
+{"name":"combine","grid":[20,16,1],"threads":256,"params":[5120, 6],"buffers":["b45", "b36", "b34", "b52", "b53"]}
+{"name":"hc_post_d","grid":[20,16,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b26", "b53", "b74", "b84", "b85", "b2", "b86", "b3"]}
+{"name":"hc_pre_norm","grid":[16,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b2", "b74", "b84", "b85", "b87", "b8"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_1280x5120","grid":[1,20,1],"threads":128,"params":[5120, 16, 1280, 5440, 20],"buffers":["b88", "b9", "b9", "b11"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_512x5120","grid":[1,8,1],"threads":128,"params":[5120, 16, 512, 5440, 8],"buffers":["b89", "b9", "b9", "b13"]}
+{"name":"qa_kv","grid":[2,16,1],"threads":256,"params":[1280, 507307272, 512, 64, 0, 1209810944, 1031798784, 1065353216, 1061711329, 1097859072, 1103626240, 64],"buffers":["b11", "b90", "b15", "b13", "b91", "b92"]}
+{"name":"to_half","grid":[5,16,1],"threads":256,"params":[1280, 16, 0, 1280, 0, 0],"buffers":["b15", "b9"]}
+{"name":"gemm_q8_32768x1280","grid":[1,512,1],"threads":128,"params":[1280, 16, 32768, 1360, 512],"buffers":["b93", "b9", "b9", "b19"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_f32_512x5120","grid":[1,8,1],"threads":128,"params":[5120, 16, 512, 10240, 8],"buffers":["b94", "b9", "b9", "b95"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_f32_512x5120","grid":[1,8,1],"threads":128,"params":[5120, 16, 512, 10240, 8],"buffers":["b96", "b9", "b9", "b97"]}
+{"name":"comp_finish","grid":[8,1,1],"threads":256,"params":[2, 507307272, 512, 128, 64, 640, 1209810944, 1031798784, 1065353216, 1061711329, 1097859072, 1103626240, 64],"buffers":["b95", "b97", "b98", "b99", "b100", "b101", "b102"]}
+{"name":"attn_mh","grid":[8,16,1],"threads":256,"params":[64, 0, 128, 2, 1, 512, 640, 1026884851, 1209810944, 1031798784, 1065353216, 1061711329, 1097859072, 1103626240, 64, 1, 0],"buffers":["b19", "b92", "b101", "b13", "b13", "b103", "b21"]}
+{"name":"to_half","grid":[128,16,1],"threads":256,"params":[32768, 16, 0, 32768, 0, 0],"buffers":["b21", "b9"]}
+{"name":"gemm_q8_8192x4096_grouped","grid":[1,128,1],"threads":128,"params":[4096, 16, 8192, 4352, 128, 32768, 1024, 4096],"buffers":["b104", "b9", "b9", "b23"]}
+{"name":"to_half","grid":[32,16,1],"threads":256,"params":[8192, 16, 0, 8192, 0, 0],"buffers":["b23", "b9"]}
+{"name":"gemm_q8_5120x8192","grid":[1,40,1],"threads":128,"params":[8192, 16, 5120, 8704, 40],"buffers":["b105", "b9", "b9", "b25"]}
+{"name":"hc_post_d","grid":[20,16,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b2", "b25", "b3", "b106", "b107", "b26", "b108", "b28"]}
+{"name":"hc_pre_norm","grid":[16,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b26", "b3", "b106", "b107", "b109", "b8"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_f32_384x5120","grid":[1,6,1],"threads":128,"params":[5120, 16, 384, 20480, 6],"buffers":["b110", "b9", "b9", "b31"]}
+{"name":"route","grid":[16,1,1],"threads":128,"params":[384, 6, 1, 1069547520],"buffers":["b31", "b111", "b33", "b34"]}
+{"name":"moe_map","grid":[384,1,1],"threads":256,"params":[96, 384, 6],"buffers":["b33", "b35", "b36", "b37"]}
+{"name":"gather_half","grid":[20,96,1],"threads":256,"params":[5120],"buffers":["b8", "b35", "b38"]}
+{"name":"gemm_id_pair_iq2xxs","grid":[1,36,768],"threads":128,"params":[5120, 96, 2304, 1320, 3041280, 384],"buffers":["b112", "b38", "b38", "b40", "b37", "b113", "b42"]}
+{"name":"swiglu_h","grid":[864,1,1],"threads":256,"params":[221184, 1092616192, 0],"buffers":["b40", "b42", "b43", "b40"]}
+{"name":"gemm_id_down_mxfp4","grid":[1,80,384],"threads":128,"params":[2304, 96, 5120, 1224, 6266880, 384],"buffers":["b114", "b43", "b43", "b45", "b37", "b114", "b45"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_2304x5120","grid":[1,36,1],"threads":128,"params":[5120, 16, 2304, 5440, 36],"buffers":["b115", "b9", "b9", "b47"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_2304x5120","grid":[1,36,1],"threads":128,"params":[5120, 16, 2304, 5440, 36],"buffers":["b116", "b9", "b9", "b49"]}
+{"name":"swiglu_f","grid":[144,1,1],"threads":256,"params":[36864, 1092616192, 1],"buffers":["b47", "b49", "b43", "b50"]}
+{"name":"to_half","grid":[9,16,1],"threads":256,"params":[2304, 16, 0, 2304, 0, 0],"buffers":["b50", "b9"]}
+{"name":"gemm_q8_5120x2304","grid":[1,80,1],"threads":128,"params":[2304, 16, 5120, 2448, 80],"buffers":["b117", "b9", "b9", "b52"]}
+{"name":"combine","grid":[20,16,1],"threads":256,"params":[5120, 6],"buffers":["b45", "b36", "b34", "b52", "b53"]}
+{"name":"hc_post_d","grid":[20,16,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b26", "b53", "b28", "b118", "b119", "b2", "b120", "b3"]}
+{"name":"hc_pre_norm","grid":[16,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b2", "b28", "b118", "b119", "b121", "b8"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_1280x5120","grid":[1,20,1],"threads":128,"params":[5120, 16, 1280, 5440, 20],"buffers":["b122", "b9", "b9", "b11"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_512x5120","grid":[1,8,1],"threads":128,"params":[5120, 16, 512, 5440, 8],"buffers":["b123", "b9", "b9", "b13"]}
+{"name":"qa_kv","grid":[2,16,1],"threads":256,"params":[1280, 507307272, 512, 64, 0, 1209810944, 1031798784, 1065353216, 1061711329, 1097859072, 1103626240, 64],"buffers":["b11", "b124", "b15", "b13", "b125", "b126"]}
+{"name":"to_half","grid":[5,16,1],"threads":256,"params":[1280, 16, 0, 1280, 0, 0],"buffers":["b15", "b9"]}
+{"name":"gemm_q8_32768x1280","grid":[1,512,1],"threads":128,"params":[1280, 16, 32768, 1360, 512],"buffers":["b127", "b9", "b9", "b19"]}
+{"name":"attn_mh","grid":[8,16,1],"threads":256,"params":[64, 0, 128, 2, 1, 512, 640, 1026884851, 1209810944, 1031798784, 1065353216, 1061711329, 1097859072, 1103626240, 64, 1, 0],"buffers":["b19", "b126", "b101", "b13", "b13", "b128", "b21"]}
+{"name":"to_half","grid":[128,16,1],"threads":256,"params":[32768, 16, 0, 32768, 0, 0],"buffers":["b21", "b9"]}
+{"name":"gemm_q8_8192x4096_grouped","grid":[1,128,1],"threads":128,"params":[4096, 16, 8192, 4352, 128, 32768, 1024, 4096],"buffers":["b129", "b9", "b9", "b23"]}
+{"name":"to_half","grid":[32,16,1],"threads":256,"params":[8192, 16, 0, 8192, 0, 0],"buffers":["b23", "b9"]}
+{"name":"gemm_q8_5120x8192","grid":[1,40,1],"threads":128,"params":[8192, 16, 5120, 8704, 40],"buffers":["b130", "b9", "b9", "b25"]}
+{"name":"hc_post_d","grid":[20,16,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b2", "b25", "b3", "b131", "b132", "b26", "b133", "b74"]}
+{"name":"hc_pre_norm","grid":[16,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b26", "b3", "b131", "b132", "b134", "b8"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_f32_384x5120","grid":[1,6,1],"threads":128,"params":[5120, 16, 384, 20480, 6],"buffers":["b135", "b9", "b9", "b31"]}
+{"name":"route","grid":[16,1,1],"threads":128,"params":[384, 6, 1, 1069547520],"buffers":["b31", "b136", "b33", "b34"]}
+{"name":"moe_map","grid":[384,1,1],"threads":256,"params":[96, 384, 6],"buffers":["b33", "b35", "b36", "b37"]}
+{"name":"gather_half","grid":[20,96,1],"threads":256,"params":[5120],"buffers":["b8", "b35", "b38"]}
+{"name":"gemm_id_pair_iq2xxs","grid":[1,36,768],"threads":128,"params":[5120, 96, 2304, 1320, 3041280, 384],"buffers":["b137", "b38", "b38", "b40", "b37", "b138", "b42"]}
+{"name":"swiglu_h","grid":[864,1,1],"threads":256,"params":[221184, 1092616192, 0],"buffers":["b40", "b42", "b43", "b40"]}
+{"name":"gemm_id_down_mxfp4","grid":[1,80,384],"threads":128,"params":[2304, 96, 5120, 1224, 6266880, 384],"buffers":["b139", "b43", "b43", "b45", "b37", "b139", "b45"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_2304x5120","grid":[1,36,1],"threads":128,"params":[5120, 16, 2304, 5440, 36],"buffers":["b140", "b9", "b9", "b47"]}
+{"name":"to_half","grid":[20,16,1],"threads":256,"params":[5120, 16, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_2304x5120","grid":[1,36,1],"threads":128,"params":[5120, 16, 2304, 5440, 36],"buffers":["b141", "b9", "b9", "b49"]}
+{"name":"swiglu_f","grid":[144,1,1],"threads":256,"params":[36864, 1092616192, 1],"buffers":["b47", "b49", "b43", "b50"]}
+{"name":"to_half","grid":[9,16,1],"threads":256,"params":[2304, 16, 0, 2304, 0, 0],"buffers":["b50", "b9"]}
+{"name":"gemm_q8_5120x2304","grid":[1,80,1],"threads":128,"params":[2304, 16, 5120, 2448, 80],"buffers":["b142", "b9", "b9", "b52"]}
+{"name":"combine","grid":[20,16,1],"threads":256,"params":[5120, 6],"buffers":["b45", "b36", "b34", "b52", "b53"]}
+{"name":"hc_post_d","grid":[20,16,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 0],"buffers":["b26", "b53", "b74", "b143", "b144", "b2", "b133", "b3"]}
+{"name":"hc_pre_norm","grid":[16,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b2", "b74", "b143", "b144", "b145", "b8"]}
+{"name":"gemv_q8_129280x5120","grid":[129280,1,1],"threads":128,"params":[5120, 129280, 5440, 5120, 129280, 0, 0],"buffers":["b146", "b147", "b148"]}
+{"name":"argmax","grid":[1,1,1],"threads":1024,"params":[129280],"buffers":["b148", "b149"]}
+{"call":"call","nt":1,"pos":0}
+{"name":"v_im2col","grid":[3,1521,1],"threads":256,"params":[546, 39, 640, 14],"buffers":["b150", "b151"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[640, 1521, 1024, 1],"buffers":["b152", "b151", "b153", "b154", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b155", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b157", "b156", "b158", "b159", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b163", "b156", "b153", "b164", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b165", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b166", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b169", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b172", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b173", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b174", "b156", "b158", "b175", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b176", "b156", "b153", "b177", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b178", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b179", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b180", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b181", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b182", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b183", "b156", "b158", "b184", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b185", "b156", "b153", "b186", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b187", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b188", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b189", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b190", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b191", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b192", "b156", "b158", "b193", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b194", "b156", "b153", "b195", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b196", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b197", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b198", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b199", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b200", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b201", "b156", "b158", "b202", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b203", "b156", "b153", "b204", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b205", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b206", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b207", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b208", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b209", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b210", "b156", "b158", "b211", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b212", "b156", "b153", "b213", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b214", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b215", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b216", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b217", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b218", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b219", "b156", "b158", "b220", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b221", "b156", "b153", "b222", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b223", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b224", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b225", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b226", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b227", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b228", "b156", "b158", "b229", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b230", "b156", "b153", "b231", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b232", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b233", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b234", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b235", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b236", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b237", "b156", "b158", "b238", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b239", "b156", "b153", "b240", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b241", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b242", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b243", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b244", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b245", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b246", "b156", "b158", "b247", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b248", "b156", "b153", "b249", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b250", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b251", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b252", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b253", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b254", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b255", "b156", "b158", "b256", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b257", "b156", "b153", "b258", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b259", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b260", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b261", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b262", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b263", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b264", "b156", "b158", "b265", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b266", "b156", "b153", "b267", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b268", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b269", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b270", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b271", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b272", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b273", "b156", "b158", "b274", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b275", "b156", "b153", "b276", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b277", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b278", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b279", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b280", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b281", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b282", "b156", "b158", "b283", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b284", "b156", "b153", "b285", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b286", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b287", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b288", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b289", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b290", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b291", "b156", "b158", "b292", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b293", "b156", "b153", "b294", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b295", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b296", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b297", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b298", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b299", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b300", "b156", "b158", "b301", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b302", "b156", "b153", "b303", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b304", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b305", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b306", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b307", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b308", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b309", "b156", "b158", "b310", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b311", "b156", "b153", "b312", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b313", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b314", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b315", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b316", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b317", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b318", "b156", "b158", "b319", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b320", "b156", "b153", "b321", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b322", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b323", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b324", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b325", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b326", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b327", "b156", "b158", "b328", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b329", "b156", "b153", "b330", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b331", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b332", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b333", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b334", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b335", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b336", "b156", "b158", "b337", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b338", "b156", "b153", "b339", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b340", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b341", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b342", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b343", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b344", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b345", "b156", "b158", "b346", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b347", "b156", "b153", "b348", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b349", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b350", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b351", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b352", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b353", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b354", "b156", "b158", "b355", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b356", "b156", "b153", "b357", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b358", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b359", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b360", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b361", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b362", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b363", "b156", "b158", "b364", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b365", "b156", "b153", "b366", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b367", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b368", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b369", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b370", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b371", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b372", "b156", "b158", "b373", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b374", "b156", "b153", "b375", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b376", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b377", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b378", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b379", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b380", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b381", "b156", "b158", "b382", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b383", "b156", "b153", "b384", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b385", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b386", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b387", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b388", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b389", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b390", "b156", "b158", "b391", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b392", "b156", "b153", "b393", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b394", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b395", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b396", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b397", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b398", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b399", "b156", "b158", "b400", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b401", "b156", "b153", "b402", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b403", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b404", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b405", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b406", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b407", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b408", "b156", "b158", "b409", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b410", "b156", "b153", "b411", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b412", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b413", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b414", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b415", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b416", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b417", "b156", "b158", "b418", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b419", "b156", "b153", "b420", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b421", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b422", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b423", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b424", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b425", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b426", "b156", "b158", "b427", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b428", "b156", "b153", "b429", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b430", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b431", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b432", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b433", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b434", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b435", "b156", "b158", "b436", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b437", "b156", "b153", "b438", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b439", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b440", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b441", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b442", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b443", "b156"]}
+{"name":"v_gemm","grid":[24,48,1],"threads":128,"params":[1024, 1521, 3072, 1],"buffers":["b444", "b156", "b158", "b445", "b158"]}
+{"name":"v_rope","grid":[1521,16,1],"threads":32,"params":[1024, 39, 1176256512],"buffers":["b158", "b160", "b161"]}
+{"name":"v_attn","grid":[48,16,1],"threads":256,"params":[1521, 1024, 1040187392],"buffers":["b158", "b160", "b161", "b162"]}
+{"name":"v_to_half","grid":[6084,1,1],"threads":256,"params":[1557504],"buffers":["b162", "b156"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[1024, 1521, 1024, 3],"buffers":["b446", "b156", "b153", "b447", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 1],"buffers":["b153", "b448", "b156"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b449", "b156", "b167", "b168", "b167"]}
+{"name":"v_gemm","grid":[24,44,1],"threads":128,"params":[1024, 1521, 2816, 0],"buffers":["b450", "b156", "b170", "b168", "b170"]}
+{"name":"v_swiglu","grid":[16731,1,1],"threads":256,"params":[4283136],"buffers":["b167", "b170", "b171"]}
+{"name":"v_gemm","grid":[24,16,1],"threads":128,"params":[2816, 1521, 1024, 2],"buffers":["b451", "b171", "b153", "b168", "b153"]}
+{"name":"v_rms","grid":[1521,1,1],"threads":256,"params":[1024, 897988541, 0],"buffers":["b153", "b452", "b162"]}
+{"name":"v_merge","grid":[36,169,1],"threads":256,"params":[1024, 39, 39, 13],"buffers":["b162", "b453"]}
+{"name":"v_gemm","grid":[3,80,1],"threads":128,"params":[9216, 169, 5120, 1],"buffers":["b454", "b453", "b455", "b456", "b455"]}
+{"name":"v_gelu_erf","grid":[3380,1,1],"threads":256,"params":[865280],"buffers":["b455", "b457"]}
+{"name":"v_gemm","grid":[3,80,1],"threads":128,"params":[5120, 169, 5120, 1],"buffers":["b458", "b457", "b459", "b460", "b459"]}
+{"call":"call","nt":2,"pos":0}
+{"call":"chunk","nt":184,"pos":16}
+{"name":"hc_dots_p","grid":[20,184,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 0, 1],"buffers":["b2", "b2", "b3", "b4", "b5", "b2", "b6", "b3"]}
+{"name":"hc_pre_norm","grid":[184,1,1],"threads":1024,"params":[5120, 507307272, 0, 897988541],"buffers":["b2", "b3", "b4", "b5", "b7", "b8"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_1280x5120","grid":[3,20,1],"threads":128,"params":[5120, 184, 1280, 5440, 20],"buffers":["b10", "b9", "b9", "b11"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_512x5120","grid":[3,8,1],"threads":128,"params":[5120, 184, 512, 5440, 8],"buffers":["b12", "b9", "b9", "b13"]}
+{"name":"qa_kv","grid":[2,184,1],"threads":256,"params":[1280, 507307272, 512, 64, 16, 1176256512, 1065353216, 0, 1065353216, 0, 1115422720, 64],"buffers":["b11", "b14", "b15", "b13", "b16", "b17"]}
+{"name":"to_half","grid":[5,184,1],"threads":256,"params":[1280, 184, 0, 1280, 0, 0],"buffers":["b15", "b9"]}
+{"name":"gemm_q8_32768x1280","grid":[3,512,1],"threads":128,"params":[1280, 184, 32768, 1360, 512],"buffers":["b18", "b9", "b9", "b19"]}
+{"name":"attn_mh","grid":[8,184,1],"threads":256,"params":[64, 16, 128, 0, 0, 512, 640, 1026884851, 1176256512, 1065353216, 0, 1065353216, 0, 1115422720, 64, 1, 0],"buffers":["b19", "b17", "b13", "b13", "b13", "b20", "b21"]}
+{"name":"to_half","grid":[128,184,1],"threads":256,"params":[32768, 184, 0, 32768, 0, 0],"buffers":["b21", "b9"]}
+{"name":"gemm_q8_8192x4096_grouped","grid":[3,128,1],"threads":128,"params":[4096, 184, 8192, 4352, 128, 32768, 1024, 4096],"buffers":["b22", "b9", "b9", "b23"]}
+{"name":"to_half","grid":[32,184,1],"threads":256,"params":[8192, 184, 0, 8192, 0, 0],"buffers":["b23", "b9"]}
+{"name":"gemm_q8_5120x8192","grid":[3,40,1],"threads":128,"params":[8192, 184, 5120, 8704, 40],"buffers":["b24", "b9", "b9", "b25"]}
+{"name":"hc_post_d","grid":[20,184,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b2", "b25", "b3", "b4", "b5", "b26", "b27", "b28"]}
+{"name":"hc_pre_norm","grid":[184,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b26", "b3", "b4", "b5", "b29", "b8"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_f32_384x5120","grid":[3,6,1],"threads":128,"params":[5120, 184, 384, 20480, 6],"buffers":["b30", "b9", "b9", "b31"]}
+{"name":"route","grid":[184,1,1],"threads":128,"params":[384, 6, 1, 1069547520],"buffers":["b31", "b32", "b33", "b34"]}
+{"name":"moe_map","grid":[384,1,1],"threads":256,"params":[1104, 384, 6],"buffers":["b33", "b35", "b36", "b37"]}
+{"name":"gather_half","grid":[20,1104,1],"threads":256,"params":[5120],"buffers":["b8", "b35", "b38"]}
+{"name":"gemm_id_pair_iq2xs","grid":[1,36,768],"threads":128,"params":[5120, 1104, 2304, 1480, 3409920, 384],"buffers":["b39", "b38", "b38", "b40", "b37", "b41", "b42"]}
+{"name":"swiglu_h","grid":[9936,1,1],"threads":256,"params":[2543616, 1092616192, 0],"buffers":["b40", "b42", "b43", "b40"]}
+{"name":"gemm_id_down_mxfp4","grid":[1,80,384],"threads":128,"params":[2304, 1104, 5120, 1224, 6266880, 384],"buffers":["b44", "b43", "b43", "b45", "b37", "b44", "b45"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_2304x5120","grid":[3,36,1],"threads":128,"params":[5120, 184, 2304, 5440, 36],"buffers":["b46", "b9", "b9", "b47"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_2304x5120","grid":[3,36,1],"threads":128,"params":[5120, 184, 2304, 5440, 36],"buffers":["b48", "b9", "b9", "b49"]}
+{"name":"swiglu_f","grid":[1656,1,1],"threads":256,"params":[423936, 1092616192, 1],"buffers":["b47", "b49", "b43", "b50"]}
+{"name":"to_half","grid":[9,184,1],"threads":256,"params":[2304, 184, 0, 2304, 0, 0],"buffers":["b50", "b9"]}
+{"name":"gemm_q8_5120x2304","grid":[3,80,1],"threads":128,"params":[2304, 184, 5120, 2448, 80],"buffers":["b51", "b9", "b9", "b52"]}
+{"name":"combine","grid":[20,184,1],"threads":256,"params":[5120, 6],"buffers":["b45", "b36", "b34", "b52", "b53"]}
+{"name":"hc_post_d","grid":[20,184,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 0],"buffers":["b26", "b53", "b28", "b54", "b55", "b2", "b27", "b3"]}
+{"name":"hc_dots_p","grid":[20,184,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 0, 1],"buffers":["b2", "b2", "b3", "b60", "b61", "b2", "b62", "b3"]}
+{"name":"hc_pre_norm","grid":[184,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b2", "b28", "b54", "b55", "b63", "b8"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_1280x5120","grid":[3,20,1],"threads":128,"params":[5120, 184, 1280, 5440, 20],"buffers":["b64", "b9", "b9", "b11"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_512x5120","grid":[3,8,1],"threads":128,"params":[5120, 184, 512, 5440, 8],"buffers":["b65", "b9", "b9", "b13"]}
+{"name":"qa_kv","grid":[2,184,1],"threads":256,"params":[1280, 507307272, 512, 64, 16, 1176256512, 1065353216, 0, 1065353216, 0, 1115422720, 64],"buffers":["b11", "b66", "b15", "b13", "b67", "b68"]}
+{"name":"to_half","grid":[5,184,1],"threads":256,"params":[1280, 184, 0, 1280, 0, 0],"buffers":["b15", "b9"]}
+{"name":"gemm_q8_32768x1280","grid":[3,512,1],"threads":128,"params":[1280, 184, 32768, 1360, 512],"buffers":["b69", "b9", "b9", "b19"]}
+{"name":"attn_mh","grid":[8,184,1],"threads":256,"params":[64, 16, 128, 0, 0, 512, 640, 1026884851, 1176256512, 1065353216, 0, 1065353216, 0, 1115422720, 64, 1, 0],"buffers":["b19", "b68", "b13", "b13", "b13", "b70", "b21"]}
+{"name":"to_half","grid":[128,184,1],"threads":256,"params":[32768, 184, 0, 32768, 0, 0],"buffers":["b21", "b9"]}
+{"name":"gemm_q8_8192x4096_grouped","grid":[3,128,1],"threads":128,"params":[4096, 184, 8192, 4352, 128, 32768, 1024, 4096],"buffers":["b71", "b9", "b9", "b23"]}
+{"name":"to_half","grid":[32,184,1],"threads":256,"params":[8192, 184, 0, 8192, 0, 0],"buffers":["b23", "b9"]}
+{"name":"gemm_q8_5120x8192","grid":[3,40,1],"threads":128,"params":[8192, 184, 5120, 8704, 40],"buffers":["b72", "b9", "b9", "b25"]}
+{"name":"hc_post_d","grid":[20,184,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b2", "b25", "b3", "b60", "b61", "b26", "b73", "b74"]}
+{"name":"hc_pre_norm","grid":[184,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b26", "b3", "b60", "b61", "b75", "b8"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_f32_384x5120","grid":[3,6,1],"threads":128,"params":[5120, 184, 384, 20480, 6],"buffers":["b76", "b9", "b9", "b31"]}
+{"name":"route","grid":[184,1,1],"threads":128,"params":[384, 6, 1, 1069547520],"buffers":["b31", "b77", "b33", "b34"]}
+{"name":"moe_map","grid":[384,1,1],"threads":256,"params":[1104, 384, 6],"buffers":["b33", "b35", "b36", "b37"]}
+{"name":"gather_half","grid":[20,1104,1],"threads":256,"params":[5120],"buffers":["b8", "b35", "b38"]}
+{"name":"gemm_id_pair_iq2xs","grid":[1,36,768],"threads":128,"params":[5120, 1104, 2304, 1480, 3409920, 384],"buffers":["b78", "b38", "b38", "b40", "b37", "b79", "b42"]}
+{"name":"swiglu_h","grid":[9936,1,1],"threads":256,"params":[2543616, 1092616192, 0],"buffers":["b40", "b42", "b43", "b40"]}
+{"name":"gemm_id_down_mxfp4","grid":[1,80,384],"threads":128,"params":[2304, 1104, 5120, 1224, 6266880, 384],"buffers":["b80", "b43", "b43", "b45", "b37", "b80", "b45"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_2304x5120","grid":[3,36,1],"threads":128,"params":[5120, 184, 2304, 5440, 36],"buffers":["b81", "b9", "b9", "b47"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_2304x5120","grid":[3,36,1],"threads":128,"params":[5120, 184, 2304, 5440, 36],"buffers":["b82", "b9", "b9", "b49"]}
+{"name":"swiglu_f","grid":[1656,1,1],"threads":256,"params":[423936, 1092616192, 1],"buffers":["b47", "b49", "b43", "b50"]}
+{"name":"to_half","grid":[9,184,1],"threads":256,"params":[2304, 184, 0, 2304, 0, 0],"buffers":["b50", "b9"]}
+{"name":"gemm_q8_5120x2304","grid":[3,80,1],"threads":128,"params":[2304, 184, 5120, 2448, 80],"buffers":["b83", "b9", "b9", "b52"]}
+{"name":"combine","grid":[20,184,1],"threads":256,"params":[5120, 6],"buffers":["b45", "b36", "b34", "b52", "b53"]}
+{"name":"hc_post_d","grid":[20,184,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b26", "b53", "b74", "b84", "b85", "b2", "b86", "b3"]}
+{"name":"hc_pre_norm","grid":[184,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b2", "b74", "b84", "b85", "b87", "b8"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_1280x5120","grid":[3,20,1],"threads":128,"params":[5120, 184, 1280, 5440, 20],"buffers":["b88", "b9", "b9", "b11"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_512x5120","grid":[3,8,1],"threads":128,"params":[5120, 184, 512, 5440, 8],"buffers":["b89", "b9", "b9", "b13"]}
+{"name":"qa_kv","grid":[2,184,1],"threads":256,"params":[1280, 507307272, 512, 64, 16, 1209810944, 1031798784, 1065353216, 1061711329, 1097859072, 1103626240, 64],"buffers":["b11", "b90", "b15", "b13", "b91", "b92"]}
+{"name":"to_half","grid":[5,184,1],"threads":256,"params":[1280, 184, 0, 1280, 0, 0],"buffers":["b15", "b9"]}
+{"name":"gemm_q8_32768x1280","grid":[3,512,1],"threads":128,"params":[1280, 184, 32768, 1360, 512],"buffers":["b93", "b9", "b9", "b19"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_f32_512x5120","grid":[3,8,1],"threads":128,"params":[5120, 184, 512, 10240, 8],"buffers":["b94", "b9", "b9", "b461"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_f32_512x5120","grid":[3,8,1],"threads":128,"params":[5120, 184, 512, 10240, 8],"buffers":["b96", "b9", "b9", "b462"]}
+{"name":"comp_finish","grid":[92,1,1],"threads":256,"params":[2, 507307272, 512, 128, 64, 640, 1209810944, 1031798784, 1065353216, 1061711329, 1097859072, 1103626240, 64],"buffers":["b95", "b97", "b98", "b99", "b100", "b101", "b102"]}
+{"name":"attn_mh","grid":[8,184,1],"threads":256,"params":[64, 16, 128, 2, 1, 512, 640, 1026884851, 1209810944, 1031798784, 1065353216, 1061711329, 1097859072, 1103626240, 64, 1, 0],"buffers":["b19", "b92", "b101", "b13", "b13", "b103", "b21"]}
+{"name":"to_half","grid":[128,184,1],"threads":256,"params":[32768, 184, 0, 32768, 0, 0],"buffers":["b21", "b9"]}
+{"name":"gemm_q8_8192x4096_grouped","grid":[3,128,1],"threads":128,"params":[4096, 184, 8192, 4352, 128, 32768, 1024, 4096],"buffers":["b104", "b9", "b9", "b23"]}
+{"name":"to_half","grid":[32,184,1],"threads":256,"params":[8192, 184, 0, 8192, 0, 0],"buffers":["b23", "b9"]}
+{"name":"gemm_q8_5120x8192","grid":[3,40,1],"threads":128,"params":[8192, 184, 5120, 8704, 40],"buffers":["b105", "b9", "b9", "b25"]}
+{"name":"hc_post_d","grid":[20,184,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b2", "b25", "b3", "b106", "b107", "b26", "b108", "b28"]}
+{"name":"hc_pre_norm","grid":[184,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b26", "b3", "b106", "b107", "b109", "b8"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_f32_384x5120","grid":[3,6,1],"threads":128,"params":[5120, 184, 384, 20480, 6],"buffers":["b110", "b9", "b9", "b31"]}
+{"name":"route","grid":[184,1,1],"threads":128,"params":[384, 6, 1, 1069547520],"buffers":["b31", "b111", "b33", "b34"]}
+{"name":"moe_map","grid":[384,1,1],"threads":256,"params":[1104, 384, 6],"buffers":["b33", "b35", "b36", "b37"]}
+{"name":"gather_half","grid":[20,1104,1],"threads":256,"params":[5120],"buffers":["b8", "b35", "b38"]}
+{"name":"gemm_id_pair_iq2xxs","grid":[1,36,768],"threads":128,"params":[5120, 1104, 2304, 1320, 3041280, 384],"buffers":["b112", "b38", "b38", "b40", "b37", "b113", "b42"]}
+{"name":"swiglu_h","grid":[9936,1,1],"threads":256,"params":[2543616, 1092616192, 0],"buffers":["b40", "b42", "b43", "b40"]}
+{"name":"gemm_id_down_mxfp4","grid":[1,80,384],"threads":128,"params":[2304, 1104, 5120, 1224, 6266880, 384],"buffers":["b114", "b43", "b43", "b45", "b37", "b114", "b45"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_2304x5120","grid":[3,36,1],"threads":128,"params":[5120, 184, 2304, 5440, 36],"buffers":["b115", "b9", "b9", "b47"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_2304x5120","grid":[3,36,1],"threads":128,"params":[5120, 184, 2304, 5440, 36],"buffers":["b116", "b9", "b9", "b49"]}
+{"name":"swiglu_f","grid":[1656,1,1],"threads":256,"params":[423936, 1092616192, 1],"buffers":["b47", "b49", "b43", "b50"]}
+{"name":"to_half","grid":[9,184,1],"threads":256,"params":[2304, 184, 0, 2304, 0, 0],"buffers":["b50", "b9"]}
+{"name":"gemm_q8_5120x2304","grid":[3,80,1],"threads":128,"params":[2304, 184, 5120, 2448, 80],"buffers":["b117", "b9", "b9", "b52"]}
+{"name":"combine","grid":[20,184,1],"threads":256,"params":[5120, 6],"buffers":["b45", "b36", "b34", "b52", "b53"]}
+{"name":"hc_post_d","grid":[20,184,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b26", "b53", "b28", "b118", "b119", "b2", "b120", "b3"]}
+{"name":"hc_pre_norm","grid":[184,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b2", "b28", "b118", "b119", "b121", "b8"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_1280x5120","grid":[3,20,1],"threads":128,"params":[5120, 184, 1280, 5440, 20],"buffers":["b122", "b9", "b9", "b11"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_512x5120","grid":[3,8,1],"threads":128,"params":[5120, 184, 512, 5440, 8],"buffers":["b123", "b9", "b9", "b13"]}
+{"name":"qa_kv","grid":[2,184,1],"threads":256,"params":[1280, 507307272, 512, 64, 16, 1209810944, 1031798784, 1065353216, 1061711329, 1097859072, 1103626240, 64],"buffers":["b11", "b124", "b15", "b13", "b125", "b126"]}
+{"name":"to_half","grid":[5,184,1],"threads":256,"params":[1280, 184, 0, 1280, 0, 0],"buffers":["b15", "b9"]}
+{"name":"gemm_q8_32768x1280","grid":[3,512,1],"threads":128,"params":[1280, 184, 32768, 1360, 512],"buffers":["b127", "b9", "b9", "b19"]}
+{"name":"attn_mh","grid":[8,184,1],"threads":256,"params":[64, 16, 128, 2, 1, 512, 640, 1026884851, 1209810944, 1031798784, 1065353216, 1061711329, 1097859072, 1103626240, 64, 1, 0],"buffers":["b19", "b126", "b101", "b13", "b13", "b128", "b21"]}
+{"name":"to_half","grid":[128,184,1],"threads":256,"params":[32768, 184, 0, 32768, 0, 0],"buffers":["b21", "b9"]}
+{"name":"gemm_q8_8192x4096_grouped","grid":[3,128,1],"threads":128,"params":[4096, 184, 8192, 4352, 128, 32768, 1024, 4096],"buffers":["b129", "b9", "b9", "b23"]}
+{"name":"to_half","grid":[32,184,1],"threads":256,"params":[8192, 184, 0, 8192, 0, 0],"buffers":["b23", "b9"]}
+{"name":"gemm_q8_5120x8192","grid":[3,40,1],"threads":128,"params":[8192, 184, 5120, 8704, 40],"buffers":["b130", "b9", "b9", "b25"]}
+{"name":"hc_post_d","grid":[20,184,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b2", "b25", "b3", "b131", "b132", "b26", "b133", "b74"]}
+{"name":"hc_pre_norm","grid":[184,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b26", "b3", "b131", "b132", "b134", "b8"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_f32_384x5120","grid":[3,6,1],"threads":128,"params":[5120, 184, 384, 20480, 6],"buffers":["b135", "b9", "b9", "b31"]}
+{"name":"route","grid":[184,1,1],"threads":128,"params":[384, 6, 1, 1069547520],"buffers":["b31", "b136", "b33", "b34"]}
+{"name":"moe_map","grid":[384,1,1],"threads":256,"params":[1104, 384, 6],"buffers":["b33", "b35", "b36", "b37"]}
+{"name":"gather_half","grid":[20,1104,1],"threads":256,"params":[5120],"buffers":["b8", "b35", "b38"]}
+{"name":"gemm_id_pair_iq2xxs","grid":[1,36,768],"threads":128,"params":[5120, 1104, 2304, 1320, 3041280, 384],"buffers":["b137", "b38", "b38", "b40", "b37", "b138", "b42"]}
+{"name":"swiglu_h","grid":[9936,1,1],"threads":256,"params":[2543616, 1092616192, 0],"buffers":["b40", "b42", "b43", "b40"]}
+{"name":"gemm_id_down_mxfp4","grid":[1,80,384],"threads":128,"params":[2304, 1104, 5120, 1224, 6266880, 384],"buffers":["b139", "b43", "b43", "b45", "b37", "b139", "b45"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_2304x5120","grid":[3,36,1],"threads":128,"params":[5120, 184, 2304, 5440, 36],"buffers":["b140", "b9", "b9", "b47"]}
+{"name":"to_half","grid":[20,184,1],"threads":256,"params":[5120, 184, 0, 5120, 0, 0],"buffers":["b8", "b9"]}
+{"name":"gemm_q8_2304x5120","grid":[3,36,1],"threads":128,"params":[5120, 184, 2304, 5440, 36],"buffers":["b141", "b9", "b9", "b49"]}
+{"name":"swiglu_f","grid":[1656,1,1],"threads":256,"params":[423936, 1092616192, 1],"buffers":["b47", "b49", "b43", "b50"]}
+{"name":"to_half","grid":[9,184,1],"threads":256,"params":[2304, 184, 0, 2304, 0, 0],"buffers":["b50", "b9"]}
+{"name":"gemm_q8_5120x2304","grid":[3,80,1],"threads":128,"params":[2304, 184, 5120, 2448, 80],"buffers":["b142", "b9", "b9", "b52"]}
+{"name":"combine","grid":[20,184,1],"threads":256,"params":[5120, 6],"buffers":["b45", "b36", "b34", "b52", "b53"]}
+{"name":"hc_post_d","grid":[20,184,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 0],"buffers":["b26", "b53", "b74", "b143", "b144", "b2", "b133", "b3"]}
+{"name":"hc_pre_norm","grid":[184,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b2", "b74", "b143", "b144", "b145", "b8"]}
+{"name":"gemv_q8_129280x5120","grid":[129280,1,1],"threads":128,"params":[5120, 129280, 5440, 5120, 129280, 0, 0],"buffers":["b146", "b463", "b148"]}
+{"name":"argmax","grid":[1,1,1],"threads":1024,"params":[129280],"buffers":["b148", "b149"]}
+{"call":"call","nt":3,"pos":0}
+{"call":"chunk","nt":1,"pos":200}
+{"name":"embed","grid":[20,1,1],"threads":256,"params":[5120, 5440, 4, 129280],"buffers":["b0", "b1", "b2"]}
+{"name":"hc_dots_p","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 0, 1],"buffers":["b2", "b2", "b3", "b4", "b5", "b2", "b6", "b3"]}
+{"name":"hc_pre_norm","grid":[1,1,1],"threads":1024,"params":[5120, 507307272, 0, 897988541],"buffers":["b2", "b3", "b4", "b5", "b7", "b8"]}
+{"name":"gemv2_q8_qa_kv","grid":[1792,1,1],"threads":128,"params":[5120, 1280, 512, 5440, 5440, 1280, 5120],"buffers":["b10", "b12", "b8", "b11", "b13"]}
+{"name":"qa_kv","grid":[2,1,1],"threads":256,"params":[1280, 507307272, 512, 64, 200, 1176256512, 1065353216, 0, 1065353216, 0, 1115422720, 64],"buffers":["b11", "b14", "b15", "b13", "b16", "b17"]}
+{"name":"gemv_q8_32768x1280","grid":[32768,1,1],"threads":128,"params":[1280, 32768, 1360, 1280, 32768, 0, 0],"buffers":["b18", "b15", "b19"]}
+{"name":"attn","grid":[64,1,1],"threads":256,"params":[64, 200, 128, 0, 0, 512, 640, 1026884851, 1176256512, 1065353216, 0, 1065353216, 0, 1115422720, 64, 1, 0],"buffers":["b19", "b17", "b13", "b13", "b13", "b20", "b21"]}
+{"name":"gemv_q8_8192x4096","grid":[8192,1,1],"threads":128,"params":[4096, 8192, 4352, 32768, 8192, 1024, 4096],"buffers":["b22", "b21", "b23"]}
+{"name":"gemv_q8_5120x8192","grid":[5120,1,1],"threads":128,"params":[8192, 5120, 8704, 8192, 5120, 0, 0],"buffers":["b24", "b23", "b25"]}
+{"name":"hc_post_d","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b2", "b25", "b3", "b4", "b5", "b26", "b27", "b28"]}
+{"name":"hc_pre_norm","grid":[1,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b26", "b3", "b4", "b5", "b29", "b8"]}
+{"name":"router_route","grid":[192,1,1],"threads":128,"params":[5120, 384, 20480, 6, 1, 1069547520],"buffers":["b30", "b8", "b31", "b32", "b33", "b34", "b464"]}
+{"name":"glu2_iq2xs","grid":[1152,1,7],"threads":64,"params":[5120, 2304, 1480, 1480, 3409920, 3409920, 6, 1092616192, 5440, 5440, 1092616192, 6],"buffers":["b39", "b41", "b8", "b33", "b465", "b46", "b48", "b50"]}
+{"name":"down_mxfp4","grid":[2560,1,1],"threads":64,"params":[2304, 5120, 1224, 6266880, 6, 2304, 2448, 0],"buffers":["b44", "b465", "b33", "b34", "b51", "b50", "b53"]}
+{"name":"hc_post_d","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 0],"buffers":["b26", "b53", "b28", "b54", "b55", "b2", "b27", "b3"]}
+{"name":"gemv_q6k_25600x6144","grid":[12800,1,1],"threads":64,"params":[6144, 25600, 5040, 6144, 25600, 0, 0],"buffers":["b57", "b56", "b58"]}
+{"name":"engram_gate","grid":[4,1,1],"threads":256,"params":[5120, 507307272, 4],"buffers":["b2", "b58", "b59"]}
+{"name":"hc_dots_p","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 0, 1],"buffers":["b2", "b2", "b3", "b60", "b61", "b2", "b62", "b3"]}
+{"name":"hc_pre_norm","grid":[1,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b2", "b28", "b54", "b55", "b63", "b8"]}
+{"name":"gemv2_q8_qa_kv","grid":[1792,1,1],"threads":128,"params":[5120, 1280, 512, 5440, 5440, 1280, 5120],"buffers":["b64", "b65", "b8", "b11", "b13"]}
+{"name":"qa_kv","grid":[2,1,1],"threads":256,"params":[1280, 507307272, 512, 64, 200, 1176256512, 1065353216, 0, 1065353216, 0, 1115422720, 64],"buffers":["b11", "b66", "b15", "b13", "b67", "b68"]}
+{"name":"gemv_q8_32768x1280","grid":[32768,1,1],"threads":128,"params":[1280, 32768, 1360, 1280, 32768, 0, 0],"buffers":["b69", "b15", "b19"]}
+{"name":"attn","grid":[64,1,1],"threads":256,"params":[64, 200, 128, 0, 0, 512, 640, 1026884851, 1176256512, 1065353216, 0, 1065353216, 0, 1115422720, 64, 1, 0],"buffers":["b19", "b68", "b13", "b13", "b13", "b70", "b21"]}
+{"name":"gemv_q8_8192x4096","grid":[8192,1,1],"threads":128,"params":[4096, 8192, 4352, 32768, 8192, 1024, 4096],"buffers":["b71", "b21", "b23"]}
+{"name":"gemv_q8_5120x8192","grid":[5120,1,1],"threads":128,"params":[8192, 5120, 8704, 8192, 5120, 0, 0],"buffers":["b72", "b23", "b25"]}
+{"name":"hc_post_d","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b2", "b25", "b3", "b60", "b61", "b26", "b73", "b74"]}
+{"name":"hc_pre_norm","grid":[1,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b26", "b3", "b60", "b61", "b75", "b8"]}
+{"name":"router_route","grid":[192,1,1],"threads":128,"params":[5120, 384, 20480, 6, 1, 1069547520],"buffers":["b76", "b8", "b31", "b77", "b33", "b34", "b464"]}
+{"name":"glu2_iq2xs","grid":[1152,1,7],"threads":64,"params":[5120, 2304, 1480, 1480, 3409920, 3409920, 6, 1092616192, 5440, 5440, 1092616192, 6],"buffers":["b78", "b79", "b8", "b33", "b465", "b81", "b82", "b50"]}
+{"name":"down_mxfp4","grid":[2560,1,1],"threads":64,"params":[2304, 5120, 1224, 6266880, 6, 2304, 2448, 0],"buffers":["b80", "b465", "b33", "b34", "b83", "b50", "b53"]}
+{"name":"hc_post_d","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b26", "b53", "b74", "b84", "b85", "b2", "b86", "b3"]}
+{"name":"hc_pre_norm","grid":[1,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b2", "b74", "b84", "b85", "b87", "b8"]}
+{"name":"gemv2_q8_qa_kv","grid":[1792,1,1],"threads":128,"params":[5120, 1280, 512, 5440, 5440, 1280, 5120],"buffers":["b88", "b89", "b8", "b11", "b13"]}
+{"name":"qa_kv","grid":[2,1,1],"threads":256,"params":[1280, 507307272, 512, 64, 200, 1209810944, 1031798784, 1065353216, 1061711329, 1097859072, 1103626240, 64],"buffers":["b11", "b90", "b15", "b13", "b91", "b92"]}
+{"name":"gemv_q8_32768x1280","grid":[32768,1,1],"threads":128,"params":[1280, 32768, 1360, 1280, 32768, 0, 0],"buffers":["b93", "b15", "b19"]}
+{"name":"gemv_bf16_512x5120","grid":[128,1,1],"threads":64,"params":[5120, 512, 10240, 5120, 512, 0, 0],"buffers":["b94", "b8", "b466"]}
+{"name":"gemv_bf16_512x5120","grid":[128,1,1],"threads":64,"params":[5120, 512, 10240, 5120, 512, 0, 0],"buffers":["b96", "b8", "b467"]}
+{"name":"attn","grid":[64,1,1],"threads":256,"params":[64, 200, 128, 2, 1, 512, 640, 1026884851, 1209810944, 1031798784, 1065353216, 1061711329, 1097859072, 1103626240, 64, 1, 0],"buffers":["b19", "b92", "b101", "b13", "b13", "b103", "b21"]}
+{"name":"gemv_q8_8192x4096","grid":[8192,1,1],"threads":128,"params":[4096, 8192, 4352, 32768, 8192, 1024, 4096],"buffers":["b104", "b21", "b23"]}
+{"name":"gemv_q8_5120x8192","grid":[5120,1,1],"threads":128,"params":[8192, 5120, 8704, 8192, 5120, 0, 0],"buffers":["b105", "b23", "b25"]}
+{"name":"hc_post_d","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b2", "b25", "b3", "b106", "b107", "b26", "b108", "b28"]}
+{"name":"hc_pre_norm","grid":[1,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b26", "b3", "b106", "b107", "b109", "b8"]}
+{"name":"router_route","grid":[192,1,1],"threads":128,"params":[5120, 384, 20480, 6, 1, 1069547520],"buffers":["b110", "b8", "b31", "b111", "b33", "b34", "b464"]}
+{"name":"glu2_iq2xxs","grid":[1152,1,7],"threads":64,"params":[5120, 2304, 1320, 1320, 3041280, 3041280, 6, 1092616192, 5440, 5440, 1092616192, 6],"buffers":["b112", "b113", "b8", "b33", "b465", "b115", "b116", "b50"]}
+{"name":"down_mxfp4","grid":[2560,1,1],"threads":64,"params":[2304, 5120, 1224, 6266880, 6, 2304, 2448, 0],"buffers":["b114", "b465", "b33", "b34", "b117", "b50", "b53"]}
+{"name":"hc_post_d","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b26", "b53", "b28", "b118", "b119", "b2", "b120", "b3"]}
+{"name":"hc_pre_norm","grid":[1,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b2", "b28", "b118", "b119", "b121", "b8"]}
+{"name":"gemv2_q8_qa_kv","grid":[1792,1,1],"threads":128,"params":[5120, 1280, 512, 5440, 5440, 1280, 5120],"buffers":["b122", "b123", "b8", "b11", "b13"]}
+{"name":"qa_kv","grid":[2,1,1],"threads":256,"params":[1280, 507307272, 512, 64, 200, 1209810944, 1031798784, 1065353216, 1061711329, 1097859072, 1103626240, 64],"buffers":["b11", "b124", "b15", "b13", "b125", "b126"]}
+{"name":"gemv_q8_32768x1280","grid":[32768,1,1],"threads":128,"params":[1280, 32768, 1360, 1280, 32768, 0, 0],"buffers":["b127", "b15", "b19"]}
+{"name":"attn","grid":[64,1,1],"threads":256,"params":[64, 200, 128, 2, 1, 512, 640, 1026884851, 1209810944, 1031798784, 1065353216, 1061711329, 1097859072, 1103626240, 64, 1, 0],"buffers":["b19", "b126", "b101", "b13", "b13", "b128", "b21"]}
+{"name":"gemv_q8_8192x4096","grid":[8192,1,1],"threads":128,"params":[4096, 8192, 4352, 32768, 8192, 1024, 4096],"buffers":["b129", "b21", "b23"]}
+{"name":"gemv_q8_5120x8192","grid":[5120,1,1],"threads":128,"params":[8192, 5120, 8704, 8192, 5120, 0, 0],"buffers":["b130", "b23", "b25"]}
+{"name":"hc_post_d","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b2", "b25", "b3", "b131", "b132", "b26", "b133", "b74"]}
+{"name":"hc_pre_norm","grid":[1,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b26", "b3", "b131", "b132", "b134", "b8"]}
+{"name":"router_route","grid":[192,1,1],"threads":128,"params":[5120, 384, 20480, 6, 1, 1069547520],"buffers":["b135", "b8", "b31", "b136", "b33", "b34", "b464"]}
+{"name":"glu2_iq2xxs","grid":[1152,1,7],"threads":64,"params":[5120, 2304, 1320, 1320, 3041280, 3041280, 6, 1092616192, 5440, 5440, 1092616192, 6],"buffers":["b137", "b138", "b8", "b33", "b465", "b140", "b141", "b50"]}
+{"name":"down_mxfp4","grid":[2560,1,1],"threads":64,"params":[2304, 5120, 1224, 6266880, 6, 2304, 2448, 0],"buffers":["b139", "b465", "b33", "b34", "b142", "b50", "b53"]}
+{"name":"hc_post_d","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 0],"buffers":["b26", "b53", "b74", "b143", "b144", "b2", "b133", "b3"]}
+{"name":"hc_pre_norm","grid":[1,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b2", "b74", "b143", "b144", "b145", "b8"]}
+{"name":"gemv_q8_129280x5120","grid":[129280,1,1],"threads":128,"params":[5120, 129280, 5440, 5120, 129280, 0, 0],"buffers":["b146", "b8", "b148"]}
+{"name":"argmax","grid":[1,1,1],"threads":1024,"params":[129280],"buffers":["b148", "b149"]}
+{"call":"call","nt":4,"pos":0}
+{"call":"chunk","nt":1,"pos":201}
+{"name":"embed","grid":[20,1,1],"threads":256,"params":[5120, 5440, 4, 129280],"buffers":["b0", "b1", "b2"]}
+{"name":"hc_dots_p","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 0, 1],"buffers":["b2", "b2", "b3", "b4", "b5", "b2", "b6", "b3"]}
+{"name":"hc_pre_norm","grid":[1,1,1],"threads":1024,"params":[5120, 507307272, 0, 897988541],"buffers":["b2", "b3", "b4", "b5", "b7", "b8"]}
+{"name":"gemv2_q8_qa_kv","grid":[1792,1,1],"threads":128,"params":[5120, 1280, 512, 5440, 5440, 1280, 5120],"buffers":["b10", "b12", "b8", "b11", "b13"]}
+{"name":"qa_kv","grid":[2,1,1],"threads":256,"params":[1280, 507307272, 512, 64, 201, 1176256512, 1065353216, 0, 1065353216, 0, 1115422720, 64],"buffers":["b11", "b14", "b15", "b13", "b16", "b17"]}
+{"name":"gemv_q8_32768x1280","grid":[32768,1,1],"threads":128,"params":[1280, 32768, 1360, 1280, 32768, 0, 0],"buffers":["b18", "b15", "b19"]}
+{"name":"attn","grid":[64,1,1],"threads":256,"params":[64, 201, 128, 0, 0, 512, 640, 1026884851, 1176256512, 1065353216, 0, 1065353216, 0, 1115422720, 64, 1, 0],"buffers":["b19", "b17", "b13", "b13", "b13", "b20", "b21"]}
+{"name":"gemv_q8_8192x4096","grid":[8192,1,1],"threads":128,"params":[4096, 8192, 4352, 32768, 8192, 1024, 4096],"buffers":["b22", "b21", "b23"]}
+{"name":"gemv_q8_5120x8192","grid":[5120,1,1],"threads":128,"params":[8192, 5120, 8704, 8192, 5120, 0, 0],"buffers":["b24", "b23", "b25"]}
+{"name":"hc_post_d","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b2", "b25", "b3", "b4", "b5", "b26", "b27", "b28"]}
+{"name":"hc_pre_norm","grid":[1,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b26", "b3", "b4", "b5", "b29", "b8"]}
+{"name":"router_route","grid":[192,1,1],"threads":128,"params":[5120, 384, 20480, 6, 1, 1069547520],"buffers":["b30", "b8", "b31", "b32", "b33", "b34", "b464"]}
+{"name":"glu2_iq2xs","grid":[1152,1,7],"threads":64,"params":[5120, 2304, 1480, 1480, 3409920, 3409920, 6, 1092616192, 5440, 5440, 1092616192, 6],"buffers":["b39", "b41", "b8", "b33", "b465", "b46", "b48", "b50"]}
+{"name":"down_mxfp4","grid":[2560,1,1],"threads":64,"params":[2304, 5120, 1224, 6266880, 6, 2304, 2448, 0],"buffers":["b44", "b465", "b33", "b34", "b51", "b50", "b53"]}
+{"name":"hc_post_d","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 0],"buffers":["b26", "b53", "b28", "b54", "b55", "b2", "b27", "b3"]}
+{"name":"gemv_q6k_25600x6144","grid":[12800,1,1],"threads":64,"params":[6144, 25600, 5040, 6144, 25600, 0, 0],"buffers":["b57", "b56", "b58"]}
+{"name":"engram_gate","grid":[4,1,1],"threads":256,"params":[5120, 507307272, 4],"buffers":["b2", "b58", "b59"]}
+{"name":"hc_dots_p","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 0, 1],"buffers":["b2", "b2", "b3", "b60", "b61", "b2", "b62", "b3"]}
+{"name":"hc_pre_norm","grid":[1,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b2", "b28", "b54", "b55", "b63", "b8"]}
+{"name":"gemv2_q8_qa_kv","grid":[1792,1,1],"threads":128,"params":[5120, 1280, 512, 5440, 5440, 1280, 5120],"buffers":["b64", "b65", "b8", "b11", "b13"]}
+{"name":"qa_kv","grid":[2,1,1],"threads":256,"params":[1280, 507307272, 512, 64, 201, 1176256512, 1065353216, 0, 1065353216, 0, 1115422720, 64],"buffers":["b11", "b66", "b15", "b13", "b67", "b68"]}
+{"name":"gemv_q8_32768x1280","grid":[32768,1,1],"threads":128,"params":[1280, 32768, 1360, 1280, 32768, 0, 0],"buffers":["b69", "b15", "b19"]}
+{"name":"attn","grid":[64,1,1],"threads":256,"params":[64, 201, 128, 0, 0, 512, 640, 1026884851, 1176256512, 1065353216, 0, 1065353216, 0, 1115422720, 64, 1, 0],"buffers":["b19", "b68", "b13", "b13", "b13", "b70", "b21"]}
+{"name":"gemv_q8_8192x4096","grid":[8192,1,1],"threads":128,"params":[4096, 8192, 4352, 32768, 8192, 1024, 4096],"buffers":["b71", "b21", "b23"]}
+{"name":"gemv_q8_5120x8192","grid":[5120,1,1],"threads":128,"params":[8192, 5120, 8704, 8192, 5120, 0, 0],"buffers":["b72", "b23", "b25"]}
+{"name":"hc_post_d","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b2", "b25", "b3", "b60", "b61", "b26", "b73", "b74"]}
+{"name":"hc_pre_norm","grid":[1,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b26", "b3", "b60", "b61", "b75", "b8"]}
+{"name":"router_route","grid":[192,1,1],"threads":128,"params":[5120, 384, 20480, 6, 1, 1069547520],"buffers":["b76", "b8", "b31", "b77", "b33", "b34", "b464"]}
+{"name":"glu2_iq2xs","grid":[1152,1,7],"threads":64,"params":[5120, 2304, 1480, 1480, 3409920, 3409920, 6, 1092616192, 5440, 5440, 1092616192, 6],"buffers":["b78", "b79", "b8", "b33", "b465", "b81", "b82", "b50"]}
+{"name":"down_mxfp4","grid":[2560,1,1],"threads":64,"params":[2304, 5120, 1224, 6266880, 6, 2304, 2448, 0],"buffers":["b80", "b465", "b33", "b34", "b83", "b50", "b53"]}
+{"name":"hc_post_d","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b26", "b53", "b74", "b84", "b85", "b2", "b86", "b3"]}
+{"name":"hc_pre_norm","grid":[1,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b2", "b74", "b84", "b85", "b87", "b8"]}
+{"name":"gemv2_q8_qa_kv","grid":[1792,1,1],"threads":128,"params":[5120, 1280, 512, 5440, 5440, 1280, 5120],"buffers":["b88", "b89", "b8", "b11", "b13"]}
+{"name":"qa_kv","grid":[2,1,1],"threads":256,"params":[1280, 507307272, 512, 64, 201, 1209810944, 1031798784, 1065353216, 1061711329, 1097859072, 1103626240, 64],"buffers":["b11", "b90", "b15", "b13", "b91", "b92"]}
+{"name":"gemv_q8_32768x1280","grid":[32768,1,1],"threads":128,"params":[1280, 32768, 1360, 1280, 32768, 0, 0],"buffers":["b93", "b15", "b19"]}
+{"name":"gemv_bf16_512x5120","grid":[128,1,1],"threads":64,"params":[5120, 512, 10240, 5120, 512, 0, 0],"buffers":["b94", "b8", "b468"]}
+{"name":"gemv_bf16_512x5120","grid":[128,1,1],"threads":64,"params":[5120, 512, 10240, 5120, 512, 0, 0],"buffers":["b96", "b8", "b469"]}
+{"name":"comp_finish","grid":[1,1,1],"threads":256,"params":[2, 507307272, 512, 128, 64, 640, 1209810944, 1031798784, 1065353216, 1061711329, 1097859072, 1103626240, 64],"buffers":["b95", "b97", "b98", "b99", "b100", "b101", "b470"]}
+{"name":"attn","grid":[64,1,1],"threads":256,"params":[64, 201, 128, 2, 1, 512, 640, 1026884851, 1209810944, 1031798784, 1065353216, 1061711329, 1097859072, 1103626240, 64, 1, 0],"buffers":["b19", "b92", "b101", "b13", "b13", "b103", "b21"]}
+{"name":"gemv_q8_8192x4096","grid":[8192,1,1],"threads":128,"params":[4096, 8192, 4352, 32768, 8192, 1024, 4096],"buffers":["b104", "b21", "b23"]}
+{"name":"gemv_q8_5120x8192","grid":[5120,1,1],"threads":128,"params":[8192, 5120, 8704, 8192, 5120, 0, 0],"buffers":["b105", "b23", "b25"]}
+{"name":"hc_post_d","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b2", "b25", "b3", "b106", "b107", "b26", "b108", "b28"]}
+{"name":"hc_pre_norm","grid":[1,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b26", "b3", "b106", "b107", "b109", "b8"]}
+{"name":"router_route","grid":[192,1,1],"threads":128,"params":[5120, 384, 20480, 6, 1, 1069547520],"buffers":["b110", "b8", "b31", "b111", "b33", "b34", "b464"]}
+{"name":"glu2_iq2xxs","grid":[1152,1,7],"threads":64,"params":[5120, 2304, 1320, 1320, 3041280, 3041280, 6, 1092616192, 5440, 5440, 1092616192, 6],"buffers":["b112", "b113", "b8", "b33", "b465", "b115", "b116", "b50"]}
+{"name":"down_mxfp4","grid":[2560,1,1],"threads":64,"params":[2304, 5120, 1224, 6266880, 6, 2304, 2448, 0],"buffers":["b114", "b465", "b33", "b34", "b117", "b50", "b53"]}
+{"name":"hc_post_d","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b26", "b53", "b28", "b118", "b119", "b2", "b120", "b3"]}
+{"name":"hc_pre_norm","grid":[1,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b2", "b28", "b118", "b119", "b121", "b8"]}
+{"name":"gemv2_q8_qa_kv","grid":[1792,1,1],"threads":128,"params":[5120, 1280, 512, 5440, 5440, 1280, 5120],"buffers":["b122", "b123", "b8", "b11", "b13"]}
+{"name":"qa_kv","grid":[2,1,1],"threads":256,"params":[1280, 507307272, 512, 64, 201, 1209810944, 1031798784, 1065353216, 1061711329, 1097859072, 1103626240, 64],"buffers":["b11", "b124", "b15", "b13", "b125", "b126"]}
+{"name":"gemv_q8_32768x1280","grid":[32768,1,1],"threads":128,"params":[1280, 32768, 1360, 1280, 32768, 0, 0],"buffers":["b127", "b15", "b19"]}
+{"name":"attn","grid":[64,1,1],"threads":256,"params":[64, 201, 128, 2, 1, 512, 640, 1026884851, 1209810944, 1031798784, 1065353216, 1061711329, 1097859072, 1103626240, 64, 1, 0],"buffers":["b19", "b126", "b101", "b13", "b13", "b128", "b21"]}
+{"name":"gemv_q8_8192x4096","grid":[8192,1,1],"threads":128,"params":[4096, 8192, 4352, 32768, 8192, 1024, 4096],"buffers":["b129", "b21", "b23"]}
+{"name":"gemv_q8_5120x8192","grid":[5120,1,1],"threads":128,"params":[8192, 5120, 8704, 8192, 5120, 0, 0],"buffers":["b130", "b23", "b25"]}
+{"name":"hc_post_d","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 1],"buffers":["b2", "b25", "b3", "b131", "b132", "b26", "b133", "b74"]}
+{"name":"hc_pre_norm","grid":[1,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b26", "b3", "b131", "b132", "b134", "b8"]}
+{"name":"router_route","grid":[192,1,1],"threads":128,"params":[5120, 384, 20480, 6, 1, 1069547520],"buffers":["b135", "b8", "b31", "b136", "b33", "b34", "b464"]}
+{"name":"glu2_iq2xxs","grid":[1152,1,7],"threads":64,"params":[5120, 2304, 1320, 1320, 3041280, 3041280, 6, 1092616192, 5440, 5440, 1092616192, 6],"buffers":["b137", "b138", "b8", "b33", "b465", "b140", "b141", "b50"]}
+{"name":"down_mxfp4","grid":[2560,1,1],"threads":64,"params":[2304, 5120, 1224, 6266880, 6, 2304, 2448, 0],"buffers":["b139", "b465", "b33", "b34", "b142", "b50", "b53"]}
+{"name":"hc_post_d","grid":[20,1,4],"threads":256,"params":[5120, 507307272, 897988541, 20, 1, 0],"buffers":["b26", "b53", "b74", "b143", "b144", "b2", "b133", "b3"]}
+{"name":"hc_pre_norm","grid":[1,1,1],"threads":1024,"params":[5120, 507307272, 1, 897988541],"buffers":["b2", "b74", "b143", "b144", "b145", "b8"]}
+{"name":"gemv_q8_129280x5120","grid":[129280,1,1],"threads":128,"params":[5120, 129280, 5440, 5120, 129280, 0, 0],"buffers":["b146", "b8", "b148"]}
+{"name":"argmax","grid":[1,1,1],"threads":1024,"params":[129280],"buffers":["b148", "b149"]}

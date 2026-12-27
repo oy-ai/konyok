@@ -1,0 +1,5 @@
+{"id": "en-history", "text": "The printing press, developed by Johannes Gutenberg around 1440 in Mainz, changed how knowledge moved through Europe. Before it, books were copied by hand, which made them"}
+{"id": "en-science", "text": "Photosynthesis happens in two linked stages. In the light-dependent reactions, chlorophyll absorbs photons and uses their energy to split water molecules, releasing"}
+{"id": "chat", "text": "<|im_start|>system\nYou are a concise assistant.<|im_end|>\n<|im_start|>user\nWhy does a dishwasher leave a white film on glasses, and how do I fix it?<|im_end|>\n<|im_start|>assistant\n<think></think>"}
+{"id": "code-py", "text": "def merge_intervals(intervals):\n    \"\"\"Merge overlapping [start, end] intervals and return them sorted.\"\"\"\n    intervals = sorted(intervals)\n    out = []\n    for s, e in intervals:\n"}
+{"id": "json", "text": "Return the order as JSON with keys item, quantity and price_eur: two large pizzas at 12.50 each and one lemonade at 3.20.\n{\"items\": ["}

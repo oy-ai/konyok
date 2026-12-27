@@ -1,0 +1,113 @@
+# deepseek41v: the DeepSeek-V4.1 vision encoder (mmproj, clip projector type `deepseek41v`), attached
+# to `deepseek41` as `attach.vision` (kind vision). llama.cpp 0.9.0 mtmd `clip_graph_deepseek4v`:
+# conv 14x14 patches + bias, 32 pre-norm blocks (RMSNorm, fused QKV + bias, 2D RoPE on the patch
+# row / column, softmax attention over all patches, out-proj + bias, SwiGLU), post RMSNorm,
+# 3x3 unfold merge (zero pad), Linear + bias, erf-GELU, Linear + bias -> projection_dim rows.
+# Sources (4c1df10): plugins/konyok-model-deepseek41/src/vision/mod.rs:35–96 (`VisionHp::from_gguf`:
+# keys, the head size 64 limit, max_tokens 1024, rope theta 10000), vision/mod.rs:189–221
+# (`plan_grid`) and 371–422 (`preprocess`: pad 127, x/255, (x-mean)/std, bf16) for `preprocess`,
+# vision/metal.rs:99–185 (`VisionEncoder::load`: tensor names and shapes), 247–287 (`encode`: order).
+#
+# The marker rows (`v.token_embd.img_start`, `v.token_embd.img_end`, `v.image_newline`) and the
+# `[START] ([IMAGE]*w [NEWLINE])*h [END]` block (vision/mod.rs `block_layout`) belong to `inject`
+# in the language model's graph (deepseek41.mdf.yaml), which binds them from this source.
+# The graph input is the reserved vision input `image` (pix[T,T,3]); the output is `rows`.
+mdf: 1
+opset: 1
+id: deepseek41v
+rev: 1
+family: vision
+match: {gguf_architecture: [clip], metadata_equals: {clip.projector_type: deepseek41v}}
+hparams:
+  patch: {key: clip.vision.patch_size, type: uint, min: 1, max: 64}
+  n_embd: {key: clip.vision.embedding_length, type: uint}
+  n_ff: {key: clip.vision.feed_forward_length, type: uint}
+  n_layer: {key: clip.vision.block_count, type: uint, max: 4096}
+  n_head: {key: clip.vision.attention.head_count, type: uint, max: 1024}
+  eps: {key: clip.vision.attention.layer_norm_epsilon, type: float, min: 1.0e-12, max: 1}
+  merge: {key: clip.vision.projector.scale_factor, type: uint, min: 1, max: 8}
+  n_out: {key: clip.vision.projection_dim, type: uint}
+  min_pixels: {key: clip.vision.image_min_pixels, type: uint, default: 0}
+  img_mean: {key: clip.vision.image_mean, type: [float], len: [3, 3]}
+  img_std: {key: clip.vision.image_std, type: [float], len: [3, 3]}
+  rope_theta: {value: 10000.0}
+derive: {head_dim: "n_embd / n_head"}
+require:
+  - "n_embd % n_head == 0"
+  - "n_embd / n_head == 64"   # the v_rope / v_attn kernels (vision/mod.rs:84–86)
+kinds: {count: n_layer, of: {uniform: vit}}
+preprocess:
+  patch: patch
+  merge: merge
+  plan: pad_grid
+  min_pixels: min_pixels
+  max_tokens: 1024             # clip.cpp vision_max_n_token; attach opts max_tokens lowers it
+  resize: {filter: pillow_bicubic, pad: [127, 127, 127]}
+  normalize: {mean: img_mean, std: img_std, round: bf16}
+blocks:
+  vit:
+    in: [x, pos]
+    out: [x]
+    state:
+      kv: {kind: kv, heads: n_head, dim: head_dim}
+    body:
+      - {op: rms_norm, id: ln1, in: x, out: h, w: {g: "v.blk.{i}.ln1.weight"}, attrs: {eps: eps}}
+      # fused QKV rows [q | k | v]: three row-range views of attn_qkv (split axis 0, no copy)
+      - op: linear
+        id: wq
+        in: h
+        out: q
+        w:
+          w: {name: "v.blk.{i}.attn_qkv.weight", via: [{split: {axis: 0, sizes: [n_embd, n_embd, n_embd], take: 0}}]}
+          b: {name: "v.blk.{i}.attn_qkv.bias", via: [{split: {axis: 0, sizes: [n_embd, n_embd, n_embd], take: 0}}]}
+        attrs: {out: n_embd}
+      - op: linear
+        id: wk
+        in: h
+        out: k
+        w:
+          w: {name: "v.blk.{i}.attn_qkv.weight", via: [{split: {axis: 0, sizes: [n_embd, n_embd, n_embd], take: 1}}]}
+          b: {name: "v.blk.{i}.attn_qkv.bias", via: [{split: {axis: 0, sizes: [n_embd, n_embd, n_embd], take: 1}}]}
+        attrs: {out: n_embd}
+      - op: linear
+        id: wv
+        in: h
+        out: v
+        w:
+          w: {name: "v.blk.{i}.attn_qkv.weight", via: [{split: {axis: 0, sizes: [n_embd, n_embd, n_embd], take: 2}}]}
+          b: {name: "v.blk.{i}.attn_qkv.bias", via: [{split: {axis: 0, sizes: [n_embd, n_embd, n_embd], take: 2}}]}
+        attrs: {out: n_embd}
+      - {op: view, id: q_view, in: q, out: q3, attrs: {heads: n_head, stride: head_dim, off: 0, width: head_dim}}
+      - {op: view, id: k_view, in: k, out: k3, attrs: {heads: n_head, stride: head_dim, off: 0, width: head_dim}}
+      - {op: view, id: v_view, in: v, out: v3, attrs: {heads: n_head, stride: head_dim, off: 0, width: head_dim}}
+      # 2D RoPE (ggml GGML_ROPE_TYPE_VISION, msl v_rope): pairs (j, j+32); pairs 0..15 rotate by the
+      # patch row, 16..31 by the column, each half with its own frequency index 0..15 over 32 dims.
+      - {op: rope, id: rope_q, in: [q3, pos], out: qr, attrs: {kind: grid, n_rot: head_dim, theta: rope_theta, sections: [0, 16, 16]}}
+      - {op: rope, id: rope_k, in: [k3, pos], out: kr, attrs: {kind: grid, n_rot: head_dim, theta: rope_theta, sections: [0, 16, 16]}}
+      - {op: kv_append, id: kv_append, in: [kr, v3], state: kv}
+      - {op: attend, id: attn, in: qr, out: a, attrs: {mask: none}, state: kv}
+      - {op: linear, id: wo, in: a, out: o, w: {w: "v.blk.{i}.attn_out.weight", b: "v.blk.{i}.attn_out.bias"}, attrs: {out: n_embd}}
+      - {op: add, id: add_attn, in: [x, o], out: x}
+      - {op: rms_norm, id: ln2, in: x, out: h2, w: {g: "v.blk.{i}.ln2.weight"}, attrs: {eps: eps}}
+      - {op: linear, id: ffn_gate, in: h2, out: g, w: {w: "v.blk.{i}.ffn_gate.weight"}, attrs: {out: n_ff}}
+      - {op: linear, id: ffn_up, in: h2, out: u, w: {w: "v.blk.{i}.ffn_up.weight"}, attrs: {out: n_ff}}
+      - {op: glu, id: glu, in: [g, u], out: m, attrs: {fn: swiglu}}
+      - {op: linear, id: ffn_down, in: m, out: d, w: {w: "v.blk.{i}.ffn_down.weight"}, attrs: {out: n_embd}}
+      - {op: add, id: add_ffn, in: [x, d], out: x}
+graph:
+  # v.patch_embd.weight is ne [p, p, 3, E] = w[E, 3, p, p] (w_layout conv): the c·p²+ky·p+kx order of v_im2col
+  - op: patch_embed
+    id: patch_embd
+    in: image
+    out: [x, pos]
+    w:
+      w: v.patch_embd.weight
+      b: v.patch_embd.bias
+    attrs: {patch: patch, dim: n_embd, pos: none, w_layout: conv}
+  - layers:
+      - {use: vit, in: [x, pos], out: [x]}
+  - {op: rms_norm, id: post_ln, in: x, out: xn, w: {g: v.post_ln.weight}, attrs: {eps: eps}}
+  - {op: pixel_merge, id: merge, in: [xn, pos], out: [xm, pm], attrs: {r: merge, mode: unfold}}
+  - {op: linear, id: mm_1, in: xm, out: h1, w: {w: mm.1.weight, b: mm.1.bias}, attrs: {out: n_out}}
+  - {op: act, id: mm_gelu, in: h1, out: h1g, attrs: {fn: gelu}}
+  - {op: linear, id: mm_2, in: h1g, out: rows, w: {w: mm.2.weight, b: mm.2.bias}, attrs: {out: n_out}}

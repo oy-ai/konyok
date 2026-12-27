@@ -1,0 +1,356 @@
+[
+ {
+  "id": "user",
+  "messages": [
+   {
+    "role": "user",
+    "content": "Привет! Как дела?"
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to high.<|im_end|>\n<|im_start|>user\nПривет! Как дела?<|im_end|>\n<|im_start|>assistant\n<think>"
+ },
+ {
+  "id": "sys-xhigh",
+  "reasoning_effort": "xhigh",
+  "messages": [
+   {
+    "role": "system",
+    "content": "You are terse."
+   },
+   {
+    "role": "user",
+    "content": "2+2?"
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to xhigh.<|im_end|>\n<|im_start|>system\nYou are terse.<|im_end|>\n<|im_start|>user\n2+2?<|im_end|>\n<|im_start|>assistant\n<think>"
+ },
+ {
+  "id": "high",
+  "reasoning_effort": "high",
+  "messages": [
+   {
+    "role": "user",
+    "content": "Explain QSA."
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to high.<|im_end|>\n<|im_start|>user\nExplain QSA.<|im_end|>\n<|im_start|>assistant\n<think>"
+ },
+ {
+  "id": "low",
+  "reasoning_effort": "low",
+  "messages": [
+   {
+    "role": "user",
+    "content": "hi"
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to low.<|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>"
+ },
+ {
+  "id": "off",
+  "reasoning_effort": "off",
+  "messages": [
+   {
+    "role": "user",
+    "content": "hi"
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to off.<|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think></think>"
+ },
+ {
+  "id": "kw-nothink",
+  "chat_template_kwargs": {
+   "enable_thinking": false
+  },
+  "messages": [
+   {
+    "role": "user",
+    "content": "hi"
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to off.<|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think></think>"
+ },
+ {
+  "id": "kw-low",
+  "chat_template_kwargs": {
+   "reasoning_effort": "low"
+  },
+  "messages": [
+   {
+    "role": "user",
+    "content": "hi"
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to low.<|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n<think>"
+ },
+ {
+  "id": "multiturn",
+  "messages": [
+   {
+    "role": "user",
+    "content": "Name a prime."
+   },
+   {
+    "role": "assistant",
+    "reasoning_content": "Small primes: 2, 3.",
+    "content": "2"
+   },
+   {
+    "role": "user",
+    "content": "Another?"
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to high.<|im_end|>\n<|im_start|>user\nName a prime.<|im_end|>\n<|im_start|>assistant\n<think>Small primes: 2, 3.</think>2<|im_end|>\n<|im_start|>user\nAnother?<|im_end|>\n<|im_start|>assistant\n<think>"
+ },
+ {
+  "id": "multiturn-nopreserve",
+  "chat_template_kwargs": {
+   "preserve_thinking": false
+  },
+  "messages": [
+   {
+    "role": "user",
+    "content": "Name a prime."
+   },
+   {
+    "role": "assistant",
+    "reasoning_content": "Small primes: 2, 3.",
+    "content": "2"
+   },
+   {
+    "role": "user",
+    "content": "Another?"
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to high.<|im_end|>\n<|im_start|>user\nName a prime.<|im_end|>\n<|im_start|>assistant\n<think></think>2<|im_end|>\n<|im_start|>user\nAnother?<|im_end|>\n<|im_start|>assistant\n<think>"
+ },
+ {
+  "id": "multiturn-off",
+  "reasoning_effort": "off",
+  "messages": [
+   {
+    "role": "user",
+    "content": "Name a prime."
+   },
+   {
+    "role": "assistant",
+    "reasoning_content": "Small primes: 2, 3.",
+    "content": "2"
+   },
+   {
+    "role": "user",
+    "content": "Another?"
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to off.<|im_end|>\n<|im_start|>user\nName a prime.<|im_end|>\n<|im_start|>assistant\n<think>Small primes: 2, 3.</think>2<|im_end|>\n<|im_start|>user\nAnother?<|im_end|>\n<|im_start|>assistant\n<think></think>"
+ },
+ {
+  "id": "tools",
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_weather",
+     "description": "Weather for a city",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "city": {
+        "type": "string",
+        "description": "City name"
+       },
+       "days": {
+        "type": "integer"
+       },
+       "where": {
+        "type": "object"
+       }
+      },
+      "required": [
+       "city"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "now",
+     "description": "Current time",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "messages": [
+   {
+    "role": "system",
+    "content": "Use tools."
+   },
+   {
+    "role": "user",
+    "content": "Weather in Vienna for 3 days, and the time?"
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to high.\n\n# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools> XML tags:\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_weather\", \"description\": \"Weather for a city\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\", \"description\": \"City name\"}, \"days\": {\"type\": \"integer\"}, \"where\": {\"type\": \"object\"}}, \"required\": [\"city\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"now\", \"description\": \"Current time\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function, use exactly this format:\n<tool_call>\n<function={function-name}>\n<parameter={parameter-name}>\n{parameter-value}\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>system\nUse tools.<|im_end|>\n<|im_start|>user\nWeather in Vienna for 3 days, and the time?<|im_end|>\n<|im_start|>assistant\n<think>"
+ },
+ {
+  "id": "tools-result",
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_weather",
+     "description": "Weather for a city",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "city": {
+        "type": "string",
+        "description": "City name"
+       },
+       "days": {
+        "type": "integer"
+       },
+       "where": {
+        "type": "object"
+       }
+      },
+      "required": [
+       "city"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "now",
+     "description": "Current time",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "messages": [
+   {
+    "role": "user",
+    "content": "Weather in Vienna?"
+   },
+   {
+    "role": "assistant",
+    "content": "Checking.",
+    "reasoning_content": "Need the tool.",
+    "tool_calls": [
+     {
+      "id": "c1",
+      "type": "function",
+      "function": {
+       "name": "get_weather",
+       "arguments": "{\"city\": \"Vienna\", \"days\": 3, \"where\": {\"lat\": 49.2}}"
+      }
+     },
+     {
+      "id": "c2",
+      "type": "function",
+      "function": {
+       "name": "now",
+       "arguments": "{}"
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "tool_call_id": "c1",
+    "content": "{\"t\": 4}"
+   },
+   {
+    "role": "tool",
+    "tool_call_id": "c2",
+    "content": "12:00"
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to high.\n\n# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools> XML tags:\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_weather\", \"description\": \"Weather for a city\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\", \"description\": \"City name\"}, \"days\": {\"type\": \"integer\"}, \"where\": {\"type\": \"object\"}}, \"required\": [\"city\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"now\", \"description\": \"Current time\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function, use exactly this format:\n<tool_call>\n<function={function-name}>\n<parameter={parameter-name}>\n{parameter-value}\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\nWeather in Vienna?<|im_end|>\n<|im_start|>assistant\n<think>Need the tool.</think>Checking.<tool_call>\n<function=get_weather>\n<parameter=city>\nVienna\n</parameter>\n<parameter=days>\n3\n</parameter>\n<parameter=where>\n{\"lat\": 49.2}\n</parameter>\n</function>\n</tool_call><tool_call>\n<function=now>\n</function>\n</tool_call><|im_end|>\n<|im_start|>tool\n{\"t\": 4}\n<|im_end|>\n<|im_start|>tool\n12:00\n<|im_end|>\n<|im_start|>assistant\n<think>"
+ },
+ {
+  "id": "tools-nocontent",
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_weather",
+     "description": "Weather for a city",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "city": {
+        "type": "string",
+        "description": "City name"
+       },
+       "days": {
+        "type": "integer"
+       },
+       "where": {
+        "type": "object"
+       }
+      },
+      "required": [
+       "city"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "now",
+     "description": "Current time",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "reasoning_effort": "low",
+  "messages": [
+   {
+    "role": "user",
+    "content": "time?"
+   },
+   {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+     {
+      "id": "c2",
+      "type": "function",
+      "function": {
+       "name": "now",
+       "arguments": "{}"
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "tool_call_id": "c2",
+    "content": "12:00"
+   },
+   {
+    "role": "assistant",
+    "content": "It is noon."
+   },
+   {
+    "role": "user",
+    "content": "thanks"
+   }
+  ],
+  "expect": "<|im_start|>system\nReasoning effort is set to low.\n\n# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools> XML tags:\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_weather\", \"description\": \"Weather for a city\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\", \"description\": \"City name\"}, \"days\": {\"type\": \"integer\"}, \"where\": {\"type\": \"object\"}}, \"required\": [\"city\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"now\", \"description\": \"Current time\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function, use exactly this format:\n<tool_call>\n<function={function-name}>\n<parameter={parameter-name}>\n{parameter-value}\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\ntime?<|im_end|>\n<|im_start|>assistant\n<think></think><tool_call>\n<function=now>\n</function>\n</tool_call><|im_end|>\n<|im_start|>tool\n12:00\n<|im_end|>\n<|im_start|>assistant\n<think></think>It is noon.<|im_end|>\n<|im_start|>user\nthanks<|im_end|>\n<|im_start|>assistant\n<think>"
+ }
+]

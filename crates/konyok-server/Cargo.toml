@@ -1,0 +1,67 @@
+[package]
+name = "konyok-server"
+description = "OpenAI-compatible HTTP server for local LLM inference: chat completions with SSE streaming, tool calls, health and status endpoints, admin load/unload, TLS/mTLS and bearer auth."
+readme = "README.md"
+keywords = ["inference", "llm", "http", "api", "server"]
+categories = ["web-programming::http-server", "api-bindings"]
+documentation = "https://docs.rs/konyok-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = true
+
+[dependencies]
+konyok-core.workspace = true
+konyok-config.workspace = true
+konyok-backend.workspace = true
+konyok-loader.workspace = true
+konyok-graph.workspace = true
+konyok-cache.workspace = true
+konyok-runtime.workspace = true
+konyok-memguard.workspace = true
+konyok-decode.workspace = true
+konyok-mdf.workspace = true
+konyok-train.workspace = true
+konyok-tokenizer.workspace = true
+toml.workspace = true
+axum.workspace = true
+tower.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rustls.workspace = true
+rustls-pki-types.workspace = true
+tokio-rustls.workspace = true
+http-body.workspace = true
+hyper-util.workspace = true
+futures-util.workspace = true
+tokio-stream.workspace = true
+subtle.workspace = true
+tracing.workspace = true
+# image_url downloads (llama-server's handle_media)
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+base64.workspace = true
+workspace-hack.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+# the limit of open files (`limits.rs`)
+rustix.workspace = true
+
+[dev-dependencies]
+libc.workspace = true
+# M3 W5-08/09 tests: a mock DeviceDecode (konyok_media::Rows) and a stub VisionEncoder
+konyok-media.workspace = true
+tower = { workspace = true, features = ["util"] }
+burn.workspace = true
+jsonschema.workspace = true
+# supervised-upstream tests re-execute the test binary as a fake llama.cpp server
+konyok-testkit.workspace = true
+# M2a X01: a switched model id served by the graph executor, its tiny MDF checkpoint
+konyok-exec.workspace = true
+
+[lints]
+workspace = true

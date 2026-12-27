@@ -1,0 +1,361 @@
+[workspace]
+resolver = "3"
+# vendor/: patched third-party crates ([patch.crates-io] below), not workspace members
+exclude = ["vendor"]
+members = [
+    # L0 foundation
+    "crates/konyok-core",
+    "crates/konyok-backend",
+    # the system memory guard (admission, cross-process ledger, pressure)
+    "crates/konyok-memguard",
+    # the engine config (EngineConfig, #[derive(Knobs)] sections): the only crate that reads the environment
+    "crates/konyok-config",
+    # konyok's configuration of vendor/cubecl-wgpu's native Metal encoder + per-dispatch timestamps
+    "crates/konyok-wgpu-ext",
+    # L1 kernels / ops / quant formats
+    "crates/konyok-ops",
+    "crates/konyok-quant",
+    "crates/konyok-attn",
+    "crates/konyok-gdn",
+    # L2 storage / loaders / tokenizers
+    "crates/konyok-loader",
+    # the model definition format (MDF): models as data
+    "crates/konyok-mdf",
+    # the compiled-in models/*.mdf.yaml (build.rs registers each file)
+    "crates/konyok-models",
+    "crates/konyok-pull",
+    "crates/konyok-tokenizer",
+    # L3 model graph
+    "crates/konyok-graph",
+    # the typed IR (bricks, patterns, kernels) and the planner (tile, plans per call class)
+    "crates/konyok-ir",
+    "crates/konyok-bricks",
+    "crates/konyok-plan",
+    # media input (images): decode, plan, resize, preprocess; the VisionEncoder seam
+    "crates/konyok-media",
+    "crates/konyok-exec",
+    # L4 runtime
+    "crates/konyok-cache",
+    "crates/konyok-runtime",
+    # L5 decoding
+    "crates/konyok-decode",
+    # L6 training
+    "crates/konyok-train",
+    # L6 sleep-time tuning: sleep modes, capture datasets, tune jobs, gates (docs/rfc/sleep-tune.md)
+    "crates/konyok-tune",
+    # L7 server / API
+    "crates/konyok-server",
+    # composition root (binary) and test kit
+    "crates/konyok",
+    "crates/konyok-testkit",
+    # golden-data tools
+    "tools/laya-golden",
+    # bench support (dev-dependency of the crates with `cargo bench` targets)
+    "crates/konyok-bench",
+    # #[konyok_kernel]: kernel declarations that generate their tests, bench registration and knobs
+    "crates/konyok-kernel-macros",
+    "crates/konyok-kernel",
+    # plugins (first-class: core crates never depend on these)
+    "plugins/konyok-backend-cuda",
+    "plugins/konyok-format-prism",
+    "plugins/konyok-model-laya",
+    "plugins/konyok-format-kquant",
+    # the plugin set: the one list of linked plugin crates (engine + conformance)
+    "plugins/konyok-plugins",
+    # test-only architecture (DoD L5 proof; linked only by tests)
+    # feature unification for every selection (cargo-hakari, docs/CI.md)
+    "crates/workspace-hack",
+]
+default-members = [
+    "crates/konyok-core",
+    "crates/konyok-backend",
+    "crates/konyok-memguard",
+    "crates/konyok-config",
+    "crates/konyok-wgpu-ext",
+    "crates/konyok-ops",
+    "crates/konyok-quant",
+    "crates/konyok-attn",
+    "crates/konyok-gdn",
+    "crates/konyok-loader",
+    "crates/konyok-mdf",
+    "crates/konyok-models",
+    "crates/konyok-pull",
+    "crates/konyok-tokenizer",
+    "crates/konyok-graph",
+    "crates/konyok-ir",
+    "crates/konyok-plan",
+    "crates/konyok-media",
+    "crates/konyok-exec",
+    "crates/konyok-cache",
+    "crates/konyok-runtime",
+    "crates/konyok-decode",
+    "crates/konyok-train",
+    "crates/konyok-tune",
+    "crates/konyok-server",
+    "crates/konyok",
+    "crates/konyok-testkit",
+    "crates/konyok-kernel-macros",
+    "crates/konyok-kernel",
+    "tools/laya-golden",
+    "plugins/konyok-backend-cuda",
+    "plugins/konyok-format-prism",
+    "plugins/konyok-model-laya",
+    "plugins/konyok-format-kquant",
+    "plugins/konyok-plugins",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "Apache-2.0"
+repository = "https://github.com/oy-ai/konyok"
+homepage = "https://github.com/oy-ai/konyok"
+authors = ["The konyok contributors"]
+readme = "README.md"
+keywords = ["llm", "inference", "gguf", "metal", "gpu"]
+categories = ["science", "command-line-utilities"]
+publish = false
+
+[workspace.dependencies]
+# internal crates
+konyok-core = { path = "crates/konyok-core", version = "0.1.0" }
+konyok-backend = { path = "crates/konyok-backend", version = "0.1.0" }
+konyok-memguard = { path = "crates/konyok-memguard", version = "0.1.0" }
+konyok-config = { path = "crates/konyok-config", version = "0.1.0" }
+konyok-wgpu-ext = { path = "crates/konyok-wgpu-ext", version = "0.1.0" }
+konyok-ops = { path = "crates/konyok-ops", version = "0.1.0" }
+konyok-quant = { path = "crates/konyok-quant", version = "0.1.0" }
+konyok-attn = { path = "crates/konyok-attn", version = "0.1.0" }
+konyok-gdn = { path = "crates/konyok-gdn", version = "0.1.0" }
+konyok-loader = { path = "crates/konyok-loader", version = "0.1.0" }
+konyok-mdf = { path = "crates/konyok-mdf", version = "0.1.0" }
+konyok-models = { path = "crates/konyok-models", version = "0.1.0" }
+konyok-ir = { path = "crates/konyok-ir", version = "0.1.0" }
+konyok-bricks = { path = "crates/konyok-bricks", version = "0.1.0" }
+konyok-plan = { path = "crates/konyok-plan", version = "0.1.0" }
+konyok-media = { path = "crates/konyok-media", version = "0.1.0" }
+konyok-exec = { path = "crates/konyok-exec", version = "0.1.0" }
+konyok-pull = { path = "crates/konyok-pull", version = "0.1.0" }
+konyok-tokenizer = { path = "crates/konyok-tokenizer", version = "0.1.0" }
+konyok-graph = { path = "crates/konyok-graph", version = "0.1.0" }
+konyok-cache = { path = "crates/konyok-cache", version = "0.1.0" }
+konyok-runtime = { path = "crates/konyok-runtime", version = "0.1.0" }
+konyok-decode = { path = "crates/konyok-decode", version = "0.1.0" }
+konyok-train = { path = "crates/konyok-train", version = "0.1.0" }
+konyok-tune = { path = "crates/konyok-tune", version = "0.1.0" }
+konyok-server = { path = "crates/konyok-server", version = "0.1.0" }
+konyok-testkit = { path = "crates/konyok-testkit", version = "0.1.0" }
+konyok-laya-golden = { path = "tools/laya-golden", version = "0.1.0" }
+konyok-bench = { path = "crates/konyok-bench", version = "0.1.0" }
+konyok-kernel-macros = { path = "crates/konyok-kernel-macros", version = "0.1.0" }
+konyok-kernel = { path = "crates/konyok-kernel", version = "0.1.0" }
+konyok-backend-cuda = { path = "plugins/konyok-backend-cuda", version = "0.1.0", default-features = false }
+konyok-format-prism = { path = "plugins/konyok-format-prism", version = "0.1.0" }
+konyok-model-laya = { path = "plugins/konyok-model-laya", version = "0.1.0" }
+konyok-plugins = { path = "plugins/konyok-plugins", version = "0.1.0" }
+konyok-format-kquant = { path = "plugins/konyok-format-kquant", version = "0.1.0" }
+# the cargo-hakari-managed feature-unification crate (docs/CI.md); members carry
+# `workspace-hack.workspace = true`, regenerated by `cargo hakari generate` / `manage-deps`
+workspace-hack = { path = "crates/workspace-hack", version = "0.1.0" }
+
+# tensor library (owner decision 11-04: burn + CubeCL). Backend features are switched on
+# ONLY by konyok-backend / plugins/konyok-backend-* features, never by a core crate.
+# Features (review 11-04, P0-2): `rayon` + `simd` give flex its threaded SIMD CPU path (without them
+# flex is single-threaded scalar); `extension` enables `#[backend_extension]` for our CubeCL kernels.
+# `fusion` stays OFF in M1 (selectors are `Autodiff, Cube`, see ARCHITECTURE.md §5.1); `autotune`
+# is switched on with the cube runtimes in konyok-backend; `capture` / `persistence` arrive with M3.
+burn = { version = "0.22.1", default-features = false, features = ["std", "rayon", "simd", "extension"] }
+cubecl = { version = "0.11.3", default-features = false, features = ["std"] }
+burn-cubecl = { version = "0.22.1", default-features = false }
+# the memory-layout policies of the CubeCL runtimes (konyok-backend tests CUDA/ROCm's pitched policy on the host)
+cubecl-server = { version = "0.11.3", default-features = false }
+cubecl-common = { version = "0.11.3", default-features = false }
+cubecl-environment = { version = "0.11.3", default-features = false }
+# the wgpu runtime itself, with the native encoder and stamps konyok-wgpu-ext installs (vendor/cubecl-wgpu/HH-PATCH.md)
+cubecl-wgpu = { version = "0.11.3", default-features = false }
+cubecl-cpp = { version = "0.11.3", default-features = false }
+
+# CPU parallelism / maths (the fast ggml-CPU-emulating kernels; libm = bit-stable erf/expf refs)
+rayon = "1.12"
+# macOS host memory (sysctl hw.memsize, host_statistics64) in konyok-backend only; already in the graph
+libc = "0.2.191"
+libm = "0.2.16"
+# host f32 GEMM (the crate burn-flex multiplies with) for the fused host attention kernel
+gemm = { version = "0.19", default-features = false, features = ["std", "rayon"] }
+
+# CUDA driver queries (cuMemGetInfo) ONLY in plugins/konyok-backend-cuda; same features as cubecl-cuda,
+# dynamic loading so non-CUDA hosts still build and run.
+cudarc = { version = "0.19.10", default-features = false, features = ["std", "driver", "fallback-dynamic-loading", "cuda-version-from-build-system", "fallback-latest"] }
+
+# plugin registration
+inventory = "0.3.25"
+
+# errors / serde / config
+thiserror = "2.0.21"
+serde = { version = "1.0.230", features = ["derive"] }
+# preserve_order: JSON objects keep insertion order end to end (request -> chat template `tojson`),
+# as llama.cpp-hh does; tool schemas must render in the order the client sent them.
+serde_json = { version = "1", features = ["preserve_order"] }
+toml = "1"
+# MDF text (decision A3): a pure-Rust YAML 1.2 event parser, no unsafe, no_std; konyok-mdf/src/yaml.rs
+# builds its own tree from the events under the strict profile of docs/mdf.md (no anchors, aliases, tags)
+saphyr-parser = "=0.4.1"
+# konyok-ir value dims (already in Cargo.lock through burn)
+smallvec = "1"
+
+# storage
+memmap2 = "0.9.12"
+rustix = { version = "1.1", default-features = false, features = ["std", "fs", "mm", "process", "param", "system", "time"] }
+safetensors = "0.8.0"
+half = { version = "2.7.1", features = ["bytemuck"] }
+bytemuck = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+# konyok-pull: the model download client (HF Hub, Ollama registry, plain URLs). Already in Cargo.lock
+# (a build dependency of the wgpu tool chain pulls ureq 3.5.1 with exactly these TLS features);
+# `socks-proxy` adds no crate. Blocking I/O: downloads run on plain threads, never on tokio.
+ureq = { version = "3.5.1", default-features = false, features = ["rustls", "socks-proxy"] }
+
+# tokenizers / templates / grammar (pinned here so every builder uses the same versions)
+tokenizers = { version = "0.23.2", default-features = false, features = ["onig"] }
+# DeepSeek-V3 / V4 pre-tokenizer regexes (llama.cpp runs them through std::regex; one has a lookahead)
+fancy-regex = "0.16.2"
+# "fuel" + vendor/minijinja's konyok_limits patch: chat templates come from model files (docs/security.md)
+minijinja = { version = "3.0.5", features = ["json", "loop_controls", "builtins", "fuel"] }
+llguidance = "1.9.1"
+
+# server
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "sync", "time", "signal"] }
+axum = "0.8.9"
+tower = "0.5.3"
+rustls = { version = "0.23.46", default-features = false, features = ["std", "ring", "tls12"] }
+# PEM parsing via rustls-pki-types (`PemObject`; rustls-pemfile is unmaintained): PKCS#8, SEC1, PKCS#1 keys
+rustls-pki-types = { version = "1.15.1", features = ["std"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+http-body = "1.1.0"
+hyper-util = { version = "0.1.21", features = ["tokio", "server", "server-auto", "service", "http1"] }
+futures-util = "0.3.34"
+tokio-stream = "0.1"
+# constant-time bearer comparison
+subtle = "2.6.1"
+sha1 = "0.10"
+base64 = "0.22"
+httparse = "1.10"
+webpki-roots = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+# cli
+clap = { version = "4", features = ["derive"] }
+
+# benches (`cargo bench`, crates/konyok-bench): custom measurements via `iter_custom` (GPU device time).
+# divan has no custom timer. No default features: no plotters/rayon; vendored in vendor/bench
+# ([patch.crates-io] below) so bench builds stay offline.
+criterion = { version = "0.8.2", default-features = false }
+# the bench filter (criterion's own syntax) to skip the setup of filtered-out cases
+regex = { version = "1", default-features = false, features = ["std"] }
+rand = "0.9"
+proptest = "1"
+# validates json_schema-constrained outputs in tests (never used to constrain)
+jsonschema = { version = "0.33", default-features = false }
+
+[workspace.lints.rust]
+# Kani proofs (tools/gates/kani.sh) are behind #[cfg(kani)]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
+unsafe_op_in_unsafe_fn = "deny"
+missing_debug_implementations = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+# L7: no unwrap/expect in library code paths that can fail on input (allowed in tests, clippy.toml)
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+# L7: every unsafe block carries a SAFETY comment
+undocumented_unsafe_blocks = "deny"
+multiple_unsafe_ops_per_block = "deny"
+dbg_macro = "deny"
+print_stdout = "warn"
+# Naming and doc rules clippy expresses natively; tools/lint/style_gate.py keeps only what clippy cannot
+# (the comment ban outside rustdoc/SAFETY, dictionary words, lab-name leaks)
+min_ident_chars = "warn"
+many_single_char_names = "warn"
+disallowed_names = "warn"
+doc_markdown = "warn"
+missing_safety_doc = "warn"
+chunks_exact_to_as_chunks = "allow"
+single_element_loop = "allow"
+
+# panic = "unwind" is load-bearing: burn panics on shape/device/dtype mismatches and on unlisted
+# backend_extension backends; the server turns a panic in one request into a 500 with
+# `konyok_core::guard::catch` instead of dying (ARCHITECTURE.md §4). Never set panic = "abort".
+[profile.dev]
+panic = "unwind"
+# numerics-heavy tests are unbearably slow at opt-level 0
+opt-level = 1
+# disk is the scarce resource on the build box (one target dir per worktree): keep debuginfo minimal
+debug = "line-tables-only"
+split-debuginfo = "unpacked"
+
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
+[profile.test]
+inherits = "dev"
+
+[profile.release]
+panic = "unwind"
+debug = "line-tables-only"
+lto = "thin"
+codegen-units = 16
+
+# The GGUF/safetensors readers do arithmetic on untrusted file contents: fail closed (panic, caught
+# by guard::catch) on any overflow the explicit checks missed instead of wrapping (docs/security.md).
+[profile.release.package.konyok-loader]
+overflow-checks = true
+
+# cubecl-wgpu 0.11.3 plus the native Metal encoder (feature `native`) and per-dispatch timestamps,
+# installed through its hooks (vendor/cubecl-wgpu/HH-PATCH.md lists every hunk). Nothing installed:
+# the crate's own launch path.
+# cubecl-cpp 0.11.3 plus Metal 4 tensor-op lowering of `cmma` (vendor/cubecl-cpp/METAL4.md): plane
+# fragments larger than 8x8x8 become cooperative tensors + `mpp::tensor_ops::matmul2d`.
+# cubecl-server 0.11.3 plus exclusive-page buckets for the adaptive memory's small allocations
+# (vendor/cubecl-server/HH-PATCH.md): its sliced small pool bound CUDA decode on the host.
+# cubecl-llvm 0.11.3 plus the hardware dp4a on NVPTX (vendor/cubecl-llvm/HH-PATCH.md): upstream
+# lowers `dp4a` to a byte polyfill on every LLVM target.
+[patch.crates-io]
+# minijinja 3.0.5 plus resource limits for untrusted templates (vendor/minijinja/HH-PATCH.md)
+minijinja = { path = "vendor/minijinja" }
+cubecl-wgpu = { path = "vendor/cubecl-wgpu" }
+cubecl-cpp = { path = "vendor/cubecl-cpp" }
+cubecl-server = { path = "vendor/cubecl-server" }
+# cubecl-cpu 0.11.3: bounded spin, yield, then park in the worker and stream waits; Linux
+# workers keep the process nice value (vendor/cubecl-cpu/HH-PATCH.md)
+cubecl-cpu = { path = "vendor/cubecl-cpu" }
+# cubecl-cuda 0.11.3: graph captures in THREAD_LOCAL mode + capture status in the end-capture error
+# (R03-why); elastic buffers over CUDA virtual memory (vendor/cubecl-cuda/HH-PATCH.md)
+cubecl-cuda = { path = "vendor/cubecl-cuda" }
+# burn-dispatch 0.22.1: the optional burn-tch dependency is dropped so the libtorch chain
+# (tch, torch-sys, zip) leaves the lock (vendor/burn-dispatch/HH-PATCH.md)
+burn-dispatch = { path = "vendor/burn-dispatch" }
+# criterion 0.8.2 and the crates it adds to the graph (dev-only: `cargo bench`), verbatim from
+# crates.io (checksums of Cargo.lock at vendoring time), so bench builds need no registry access
+# (vendor/bench/README.md).
+alloca = { path = "vendor/bench/alloca-0.4.0" }
+anes = { path = "vendor/bench/anes-0.1.6" }
+cast = { path = "vendor/bench/cast-0.3.0" }
+criterion = { path = "vendor/bench/criterion-0.8.2" }
+criterion-plot = { path = "vendor/bench/criterion-plot-0.8.2" }
+itertools = { path = "vendor/bench/itertools-0.13.0" }
+oorandom = { path = "vendor/bench/oorandom-11.1.5" }
+page_size = { path = "vendor/bench/page_size-0.6.0" }
+tinytemplate = { path = "vendor/bench/tinytemplate-1.2.1" }
+cubecl-llvm = { path = "vendor/cubecl-llvm" }
+
+# cargo-hakari's feature-unification crate: a dependency of every member by design
+[workspace.metadata.cargo-machete]
+ignored = ["workspace-hack"]

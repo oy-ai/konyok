@@ -1,0 +1,4 @@
+{"oracle": "llama.cpp-hh", "commit": "90a8a3dab57ebf5d3212992a35b447b7533c875d", "dirty_files": 0, "gguf": "Ternary-Bonsai-2-27B-PQ2_0.gguf",
+ "build": "CPU, GGML_NATIVE=OFF AVX2 FMA F16C BMI2, LLAMAFILE=OFF, OPENMP=OFF, Release, gcc gnu++17 (fp-contract=fast)",
+ "threads": 8, "n_prefill": 192, "n_ubatch": 64, "n_decode": 64, "layers": "0,1,2,20,41,62",
+ "image": "localhost/llamahh-build:cuda13.3.1", "date": "2026-11-04T18:10:52+01:00"}

@@ -1,0 +1,7 @@
+# path	legacy	unset	"0"	"1"	garbage (TOML text, - = none; konyok_config::testing::check_tsv)
+kernel.test.devices	KONYOK_KERNEL_DEVICES	-	"0"	"1"	"garbage"
+tune.reps	KONYOK_TUNE_REPS	-	0	1	-
+tune.cold_mb	KONYOK_TUNE_COLD_MB	-	0	1	-
+tune.flush_mb	KONYOK_TUNE_FLUSH_MB	-	0	1	-
+tune.cache	KONYOK_TUNE_CACHE	-	"0"	"1"	"garbage"
+tune.debug	KONYOK_TUNE_DEBUG	-	true	true	true

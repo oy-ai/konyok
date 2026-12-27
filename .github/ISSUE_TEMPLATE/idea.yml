@@ -1,0 +1,10 @@
+name: Idea or model request
+description: A feature, a model or a format you are missing
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do?
+    validations:
+      required: true

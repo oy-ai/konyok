@@ -1,0 +1,49 @@
+# device	case	digest (common::golden: FNV-1a 64 of the output bits). Recorded 2026-12-14 at bf3f725c from the graph model while
+# tiny_diff / tiny_diff_b / train_diff_b held it bit-equal to the plugins (frozen at tag plugin-ref-v0). Re-record: KONYOK_TINY_GOLDEN=record ... -- --nocapture
+flex	dory batch GgmlCpu	821ef69f504fb99c
+flex	dory sites	eedae37b5dc21cfe
+flex	dory steps q8=false F32	74729f0cd4187fca
+flex	dory steps q8=false F32 loops=1	94aa2a89fd37c102
+flex	dory steps q8=false F32 loops=3	8ed4c6da5e165aeb
+flex	dory steps q8=false GgmlCpu	396d37fb073f5910
+flex	dory steps q8=false GgmlCpu loops=1	bc3328433986ae9e
+flex	dory steps q8=false GgmlCpu loops=3	2592c6217babd7a5
+flex	dory steps q8=true F32	db7edce6396664ce
+flex	dory taps F32	bc0d906e69708774
+flex	dory train grads init	99f7070f142f5ed0
+flex	dory train grads step 3	a8b782efe9fd80f5
+flex	dory train served	8b3a912b3d75239e
+flex	dory train sites	5e66976a41e5360b
+flex	dory train trained	58681cea89a32166
+flex	dory train trajectory	1067c1acac98e2c7
+flex	dory verify F32	ec9edcd796e69e7b
+flex	gemma4 batch F32	4e6ebbb5cea8b084
+flex	gemma4 sites	65ab6157b51b264d
+flex	gemma4 steps q8=false F32	b87cdb822e143335
+flex	gemma4 steps q8=false GgmlCpu	3fc5872e536392f7
+flex	gemma4 steps q8=true F32	fbec7ad93510ed44
+flex	gemma4 taps F32	b893e9eb373731fe
+flex	gemma4 verify F32	c841e627ee866344
+flex	qwen3 batch GgmlCpu	0cc06c7d5cbe76e6
+flex	qwen3 sites	435d4b2085e942b4
+flex	qwen3 steps q8=false F32	9180048fb3b4b2aa
+flex	qwen3 steps q8=false GgmlCpu	be19802c0ff39916
+flex	qwen3 steps q8=true GgmlCpu	034cb73fefa87015
+flex	qwen35 batch GgmlCpu	78835c4ea587b9a0
+flex	qwen35 sites	5a9ca13c88202d97
+flex	qwen35 steps q8=false F32	ecd643affb5e7e07
+flex	qwen35 steps q8=false GgmlCpu	0ad264abecc627fc
+flex	qwen35 steps q8=true GgmlCpu	d81511e596a73bed
+flex	qwen35 taps GgmlCpu	632632c713614b55
+flex	qwen35 verify GgmlCpu	d34ce16237645c30
+flex	qwen35moe batch GgmlCpu	2c96f846fffbc5fe
+flex	qwen35moe sites	900ccc0613fc4e8d
+flex	qwen35moe steps q8=false F32	2c774b6b3b06a50f
+flex	qwen35moe steps q8=false GgmlCpu	d029667a8392bdb3
+flex	qwen35moe steps q8=true GgmlCpu	fe360e698383fc42
+flex	qwen35moe taps GgmlCpu	73d1f02539e0cd41
+flex	qwen35moe verify GgmlCpu	c37559dbdb0fed98
+flex	toyllama batch F32	9cc6f84043c3ec2d
+flex	toyllama sites	435d4b2085e942b4
+flex	toyllama steps q8=false F32	3df7cfe06e2e581e
+flex	toyllama steps q8=false GgmlCpu	116238bfd456f347

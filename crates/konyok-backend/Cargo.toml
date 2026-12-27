@@ -1,0 +1,65 @@
+[package]
+name = "konyok-backend"
+description = "L0: device/backend plugin trait over burn's runtime Device; built-in CPU (flex, cube-cpu) and generic CubeCL GPU runtimes. Vendor-specific code lives in plugins/konyok-backend-*."
+readme = "README.md"
+keywords = ["device", "backend", "gpu", "cpu"]
+categories = ["hardware-support", "science"]
+documentation = "https://docs.rs/konyok-backend"
+repository.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+default = ["flex"]
+# pure-Rust eager CPU backend (fast to build; the default correctness backend)
+flex = ["burn/flex"]
+# CubeCL CPU runtime (LLVM, bundled by cubecl at build time): runs the SAME CubeCL kernels as the GPUs
+cube-cpu = ["burn/cpu", "burn/autotune", "dep:burn-cubecl", "dep:cubecl", "dep:cubecl-server", "dep:cubecl-common", "dep:cubecl-environment"]
+# GPU runtimes that need no vendor-specific code of ours (compile targets by design)
+metal = ["burn/metal", "burn/autotune", "dep:cubecl-cpp", "dep:konyok-wgpu-ext", "dep:burn-cubecl", "dep:cubecl", "dep:cubecl-server", "dep:cubecl-common", "dep:cubecl-environment"]
+# metal + the native Metal encoder (vendor/cubecl-wgpu/NATIVE.md)
+metal-native = ["metal", "konyok-wgpu-ext/native"]
+vulkan = ["burn/vulkan", "burn/autotune", "dep:konyok-wgpu-ext", "dep:burn-cubecl", "dep:cubecl", "dep:cubecl-server", "dep:cubecl-common", "dep:cubecl-environment"]
+rocm = ["burn/rocm", "burn/autotune", "dep:burn-cubecl", "dep:cubecl", "dep:cubecl-server", "dep:cubecl-common", "dep:cubecl-environment"]
+# CUDA runtime: the device constructor only; CUDA specifics live in plugins/konyok-backend-cuda
+cuda = ["burn/cuda", "burn/autotune", "dep:burn-cubecl", "dep:cubecl", "dep:cubecl-server", "dep:cubecl-common", "dep:cubecl-environment"]
+autodiff = ["burn/autodiff"]
+
+[dependencies]
+rustix.workspace = true
+konyok-core.workspace = true
+konyok-config.workspace = true
+# the system memory guard: the Metal working-set probe is installed at device open
+konyok-memguard.workspace = true
+burn.workspace = true
+serde.workspace = true
+# re-exported (with a cube runtime only) so L1 kernel crates write CubeCL kernels without their own
+# runtime features: see `with_cube!`
+burn-cubecl = { workspace = true, optional = true }
+# the wgpu runtime's extensions (stamps, native Metal encoder), installed by `configure_wgpu`
+konyok-wgpu-ext = { workspace = true, optional = true }
+# Metal codegen hooks of the vendored cubecl-cpp (constant buffers: vendor/cubecl-cpp/METAL4.md)
+cubecl-cpp = { workspace = true, optional = true, features = ["metal", "std"] }
+# only for the kernel-output layout test against CUDA/ROCm's pitched policy (src/kernel_out.rs);
+# all three are already in the graph of every cube runtime
+cubecl-server = { workspace = true, optional = true }
+cubecl-common = { workspace = true, optional = true }
+cubecl-environment = { workspace = true, optional = true }
+cubecl = { workspace = true, optional = true }
+
+# macOS host memory (hw.memsize + host_statistics64): Metal is unified memory, so metal:0 reports it;
+# probe.rs pid_alive / exit_now on every unix
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[dev-dependencies]
+# konyok M4: tests/devcaps.rs (the caps fixtures)
+serde_json.workspace = true
+
+[lints]
+workspace = true

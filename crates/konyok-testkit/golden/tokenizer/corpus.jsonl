@@ -1,0 +1,1121 @@
+{"i": 0, "text": "Hello world"}
+{"i": 1, "text": "The quick brown fox jumps over the lazy dog."}
+{"i": 2, "text": "It's a test, isn't it?"}
+{"i": 3, "text": "We'll see what they've done — and what you'd say."}
+{"i": 4, "text": "I'LL BE THERE AT 5 O'CLOCK!"}
+{"i": 5, "text": "Don't stop believing."}
+{"i": 6, "text": "Mr. Smith's car costs $12,345.67 (incl. 21% VAT)."}
+{"i": 7, "text": "Please book a table for two at 7:30pm tomorrow."}
+{"i": 8, "text": "Turn off the lights in the living room."}
+{"i": 9, "text": "What's the weather like in Prague this weekend?"}
+{"i": 10, "text": "Remind me to call mom at 6."}
+{"i": 11, "text": "Summarize this e-mail thread in three bullet points."}
+{"i": 12, "text": "Is this invoice overdue?"}
+{"i": 13, "text": "Set the thermostat to 21.5 degrees Celsius."}
+{"i": 14, "text": "How many km is it from Brno to Ostrava?"}
+{"i": 15, "text": "The meeting was moved from Monday to Wednesday, 10:00-11:30 CET."}
+{"i": 16, "text": "Error: connection refused (errno=111) at 127.0.0.1:8001"}
+{"i": 17, "text": "OK"}
+{"i": 18, "text": "yes"}
+{"i": 19, "text": "No."}
+{"i": 20, "text": "Can you translate 'good morning' into Czech and Russian?"}
+{"i": 21, "text": "choice question: Which room should the robot vacuum clean first?"}
+{"i": 22, "text": "score question: Rate the urgency of this message from 1 to 5."}
+{"i": 23, "text": "Visit https://example.com/path?q=1&lang=en#top or mail info@example.org."}
+{"i": 24, "text": "The variable `max_len` must be ≤ 512 and ≥ 1."}
+{"i": 25, "text": "e.g. i.e. etc. vs. a.m. p.m."}
+{"i": 26, "text": "café naïve résumé coöperate façade jalapeño"}
+{"i": 27, "text": "Ünïcödé ïs fün"}
+{"i": 28, "text": "Ⅻ ⅷ ① ② ③"}
+{"i": 29, "text": "U.S.A. 1990s 2nd 3rd 4th 21st"}
+{"i": 30, "text": "‘single’ “double” «guillemets» „Czech“"}
+{"i": 31, "text": "Tab\tseparated\tvalues"}
+{"i": 32, "text": "line one\nline two\nline three"}
+{"i": 33, "text": "trailing spaces   "}
+{"i": 34, "text": "   leading spaces"}
+{"i": 35, "text": "multiple    inner     spaces"}
+{"i": 36, "text": "CRLF line\r\nnext line\r\n"}
+{"i": 37, "text": "Привет, мир!"}
+{"i": 38, "text": "Съешь же ещё этих мягких французских булок, да выпей чаю."}
+{"i": 39, "text": "Включи свет на кухне."}
+{"i": 40, "text": "Какая погода будет завтра в Москве?"}
+{"i": 41, "text": "Напомни мне позвонить маме в 18:00."}
+{"i": 42, "text": "Сколько стоит доставка в Санкт-Петербург?"}
+{"i": 43, "text": "Это срочно? Ответь «да» или «нет»."}
+{"i": 44, "text": "Ёлка, ёжик, объём, подъезд, съёмка."}
+{"i": 45, "text": "ПРИВЕТ ВСЕМ! КАК ДЕЛА?"}
+{"i": 46, "text": "Москва — столица России."}
+{"i": 47, "text": "Мы встретимся в понедельник в 10:30 по Праге."}
+{"i": 48, "text": "Ошибка: файл не найден (код 404)."}
+{"i": 49, "text": "Переведи «good morning» на чешский."}
+{"i": 50, "text": "вопрос с выбором: какую комнату убрать первой?"}
+{"i": 51, "text": "Сумма: 1 234,56 ₽ (включая НДС 20 %)."}
+{"i": 52, "text": "Здравствуйте! Чем могу помочь?"}
+{"i": 53, "text": "Он сказал: \"Я приду завтра\", — и ушёл."}
+{"i": 54, "text": "й ё ъ ь щ ы э ю я"}
+{"i": 55, "text": "Іван та Їжак (укр.)"}
+{"i": 56, "text": "Список покупок:\n- молоко\n- хлеб\n- яйца"}
+{"i": 57, "text": "Пожалуйста, выключи телевизор в гостиной."}
+{"i": 58, "text": "Dobrý den, jak se máte?"}
+{"i": 59, "text": "Příliš žluťoučký kůň úpěl ďábelské ódy."}
+{"i": 60, "text": "Zapni světlo v obýváku."}
+{"i": 61, "text": "Jaké bude zítra počasí v Brně?"}
+{"i": 62, "text": "Připomeň mi zavolat mamince v 18:00."}
+{"i": 63, "text": "Kolik stojí jízdenka z Prahy do Ostravy?"}
+{"i": 64, "text": "Řeřicha, čtvrť, scvrnkls, zmrzl, prst."}
+{"i": 65, "text": "ŠKODA AUTO a.s., Tř. Václava Klementa 869, Mladá Boleslav"}
+{"i": 66, "text": "Ď Ť Ň Ů Ě Ř Ž Š Č ď ť ň ů ě ř ž š č"}
+{"i": 67, "text": "Schůzka se přesouvá na středu 10:00–11:30."}
+{"i": 68, "text": "Chyba: soubor nebyl nalezen."}
+{"i": 69, "text": "otázka s výběrem: kterou místnost uklidit jako první?"}
+{"i": 70, "text": "Cena: 1 299,90 Kč vč. DPH 21 %."}
+{"i": 71, "text": "„Uvidíme se zítra,“ řekl a odešel."}
+{"i": 72, "text": "Nákupní seznam:\n- mléko\n- chléb\n- vejce"}
+{"i": 73, "text": "Vypni prosím televizi v obývacím pokoji."}
+{"i": 74, "text": "Ano. Ne. Možná."}
+{"i": 75, "text": "Děkuji mnohokrát!"}
+{"i": 76, "text": "你好，世界！今天天气怎么样？"}
+{"i": 77, "text": "日本語のテキストとカタカナ、ひらがな。"}
+{"i": 78, "text": "한국어 문장입니다."}
+{"i": 79, "text": "مرحبا بالعالم"}
+{"i": 80, "text": "שלום עולם"}
+{"i": 81, "text": "नमस्ते दुनिया"}
+{"i": 82, "text": "สวัสดีชาวโลก"}
+{"i": 83, "text": "Γειά σου Κόσμε"}
+{"i": 84, "text": "Բարեւ աշխարհ"}
+{"i": 85, "text": "ქართული ენა"}
+{"i": 86, "text": "Merhaba dünya, İstanbul’da ılık bir gün."}
+{"i": 87, "text": "Straße Maß Fuß ẞ"}
+{"i": 88, "text": "ÆØÅ æøå"}
+{"i": 89, "text": "Ελληνικά και English mixed с русским и češtinou."}
+{"i": 90, "text": "Tiếng Việt có dấu: Hà Nội, Đà Nẵng."}
+{"i": 91, "text": "∀x∈ℝ: x²≥0, ∑ᵢ aᵢ = ∫₀¹ f(x) dx ≈ π/4"}
+{"i": 92, "text": "→ ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷"}
+{"i": 93, "text": "© ® ™ § ¶ † ‡ • … ‰"}
+{"i": 94, "text": "🙂"}
+{"i": 95, "text": "👍🏽"}
+{"i": 96, "text": "👨‍👩‍👧‍👦"}
+{"i": 97, "text": "🇨🇿🇷🇺🇺🇸"}
+{"i": 98, "text": "❤️"}
+{"i": 99, "text": "1️⃣2️⃣#️⃣"}
+{"i": 100, "text": "🏳️‍🌈"}
+{"i": 101, "text": "😀😃😄😁😆😅😂🤣"}
+{"i": 102, "text": "🤖 beep"}
+{"i": 103, "text": "Great job! 🎉🎉🎉"}
+{"i": 104, "text": "Привет 👋 мир"}
+{"i": 105, "text": "Ahoj 🇨🇿!"}
+{"i": 106, "text": "🧑‍💻 coding at 3am ☕"}
+{"i": 107, "text": "👩🏾‍🚀 to the 🌕"}
+{"i": 108, "text": "​ zero​width‍ joiner﻿ bom"}
+{"i": 109, "text": " line sep para sep"}
+{"i": 110, "text": "x̀́̂"}
+{"i": 111, "text": "def add(a, b):\n    return a + b\n"}
+{"i": 112, "text": "fn main() {\n    println!(\"Hello, {}!\", name);\n}\n"}
+{"i": 113, "text": "const x = await fetch(`/api/v1/items?id=${id}`);"}
+{"i": 114, "text": "SELECT id, name FROM users WHERE age >= 18 ORDER BY name DESC;"}
+{"i": 115, "text": "for i in $(seq 1 10); do echo \"$i\"; done"}
+{"i": 116, "text": "#include <stdio.h>\nint main(void) { printf(\"%d\\n\", 42); return 0; }"}
+{"i": 117, "text": "if (a != b && c <= d || !e) { x += 1; y -= 2; z *= 3; }"}
+{"i": 118, "text": "    indented\n\tmixed tabs\n        deeper"}
+{"i": 119, "text": "class Foo(Bar):\n    \"\"\"Docstring.\"\"\"\n    def __init__(self): pass"}
+{"i": 120, "text": "let v: Vec<u8> = vec![0x00, 0xFF, 0b1010];"}
+{"i": 121, "text": "<div class=\"a\" id='b'><p>Hi &amp; bye</p></div>"}
+{"i": 122, "text": "x = [1, 2, 3]; y = {\"k\": (4, 5)}; z = lambda q: q**2"}
+{"i": 123, "text": "git commit -m \"fix: handle \\\"quotes\\\"\" && git push origin main"}
+{"i": 124, "text": "// comment\n/* block\n   comment */\n# hash comment"}
+{"i": 125, "text": "a=1;b=2;c=a+b;print(c)"}
+{"i": 126, "text": "====== ------ ****** ######"}
+{"i": 127, "text": "..............."}
+{"i": 128, "text": "!!!???"}
+{"i": 129, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}"}
+{"i": 130, "text": "{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}"}
+{"i": 131, "text": "[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]"}
+{"i": 132, "text": "{\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}"}
+{"i": 133, "text": "{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}"}
+{"i": 134, "text": "{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}"}
+{"i": 135, "text": "<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n"}
+{"i": 136, "text": "<think>\nreasoning\n</think>\n\nanswer"}
+{"i": 137, "text": "<tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call>"}
+{"i": 138, "text": "<|endoftext|>"}
+{"i": 139, "text": "<|im_end|><|im_end|>"}
+{"i": 140, "text": "text<|im_start|>text"}
+{"i": 141, "text": "<|im_sta"}
+{"i": 142, "text": "|im_start|>"}
+{"i": 143, "text": "<|<|im_end|>|>"}
+{"i": 144, "text": "[CLS] hello [SEP] world [SEP]"}
+{"i": 145, "text": "[MASK] is a [MASK]."}
+{"i": 146, "text": "[PAD][UNK]"}
+{"i": 147, "text": "<mask> token <mask>"}
+{"i": 148, "text": "<bos>start<eos>"}
+{"i": 149, "text": "<start_of_turn>user\nhi<end_of_turn>"}
+{"i": 150, "text": "<pad><unk>"}
+{"i": 151, "text": "<|vision_start|><|image_pad|><|vision_end|>"}
+{"i": 152, "text": "<tool_response>\nok\n</tool_response>"}
+{"i": 153, "text": "<|fim_prefix|>a<|fim_suffix|>b<|fim_middle|>"}
+{"i": 154, "text": "0"}
+{"i": 155, "text": "7"}
+{"i": 156, "text": "42"}
+{"i": 157, "text": "123456789"}
+{"i": 158, "text": "3.14159"}
+{"i": 159, "text": "-0.001"}
+{"i": 160, "text": "1e-10"}
+{"i": 161, "text": "1,000,000"}
+{"i": 162, "text": "1 000 000"}
+{"i": 163, "text": "2026-11-04"}
+{"i": 164, "text": "12:34:56"}
+{"i": 165, "text": "+420 777 123 456"}
+{"i": 166, "text": "0x1F 0o17 0b101"}
+{"i": 167, "text": "١٢٣٤٥٦٧٨٩"}
+{"i": 168, "text": "一二三"}
+{"i": 169, "text": "½ ¾ ⅓"}
+{"i": 170, "text": "10%"}
+{"i": 171, "text": "№5"}
+{"i": 172, "text": ""}
+{"i": 173, "text": " "}
+{"i": 174, "text": "  "}
+{"i": 175, "text": "\n"}
+{"i": 176, "text": "\n\n"}
+{"i": 177, "text": "\t"}
+{"i": 178, "text": "\r"}
+{"i": 179, "text": "\r\n"}
+{"i": 180, "text": " \n "}
+{"i": 181, "text": "a"}
+{"i": 182, "text": "'"}
+{"i": 183, "text": "''"}
+{"i": 184, "text": "'s"}
+{"i": 185, "text": "'S"}
+{"i": 186, "text": "'ll"}
+{"i": 187, "text": "x'"}
+{"i": 188, "text": "'''re"}
+{"i": 189, "text": " "}
+{"i": 190, "text": "　"}
+{"i": 191, "text": " em space"}
+{"i": 192, "text": "a b"}
+{"i": 193, "text": "\u0000"}
+{"i": 194, "text": "\u0001\u0002"}
+{"i": 195, "text": "�"}
+{"i": 196, "text": "😀"}
+{"i": 197, "text": "é"}
+{"i": 198, "text": "ñö"}
+{"i": 199, "text": "́alone"}
+{"i": 200, "text": "ﬁ ﬂ ﬃ"}
+{"i": 201, "text": "Ｆｕｌｌｗｉｄｔｈ"}
+{"i": 202, "text": "ｶﾀｶﾅ"}
+{"i": 203, "text": "x y"}
+{"i": 204, "text": " z"}
+{"i": 205, "text": "w "}
+{"i": 206, "text": "x  y"}
+{"i": 207, "text": "  z"}
+{"i": 208, "text": "w  "}
+{"i": 209, "text": "x   y"}
+{"i": 210, "text": "   z"}
+{"i": 211, "text": "w   "}
+{"i": 212, "text": "x     y"}
+{"i": 213, "text": "     z"}
+{"i": 214, "text": "w     "}
+{"i": 215, "text": "x        y"}
+{"i": 216, "text": "        z"}
+{"i": 217, "text": "w        "}
+{"i": 218, "text": "x                y"}
+{"i": 219, "text": "                z"}
+{"i": 220, "text": "w                "}
+{"i": 221, "text": "x\ty"}
+{"i": 222, "text": "\tz"}
+{"i": 223, "text": "w\t"}
+{"i": 224, "text": "x\t\ty"}
+{"i": 225, "text": "\t\tz"}
+{"i": 226, "text": "w\t\t"}
+{"i": 227, "text": "x\t\t\ty"}
+{"i": 228, "text": "\t\t\tz"}
+{"i": 229, "text": "w\t\t\t"}
+{"i": 230, "text": "x\t\t\t\t\ty"}
+{"i": 231, "text": "\t\t\t\t\tz"}
+{"i": 232, "text": "w\t\t\t\t\t"}
+{"i": 233, "text": "x\t\t\t\t\t\t\t\ty"}
+{"i": 234, "text": "\t\t\t\t\t\t\t\tz"}
+{"i": 235, "text": "w\t\t\t\t\t\t\t\t"}
+{"i": 236, "text": "x\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\ty"}
+{"i": 237, "text": "\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\tz"}
+{"i": 238, "text": "w\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t"}
+{"i": 239, "text": "x\ny"}
+{"i": 240, "text": "\nz"}
+{"i": 241, "text": "w\n"}
+{"i": 242, "text": "x\n\ny"}
+{"i": 243, "text": "\n\nz"}
+{"i": 244, "text": "w\n\n"}
+{"i": 245, "text": "x\n\n\ny"}
+{"i": 246, "text": "\n\n\nz"}
+{"i": 247, "text": "w\n\n\n"}
+{"i": 248, "text": "x\n\n\n\n\ny"}
+{"i": 249, "text": "\n\n\n\n\nz"}
+{"i": 250, "text": "w\n\n\n\n\n"}
+{"i": 251, "text": "x\n\n\n\n\n\n\n\ny"}
+{"i": 252, "text": "\n\n\n\n\n\n\n\nz"}
+{"i": 253, "text": "w\n\n\n\n\n\n\n\n"}
+{"i": 254, "text": "x\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\ny"}
+{"i": 255, "text": "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nz"}
+{"i": 256, "text": "w\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"}
+{"i": 257, "text": "x\r\ny"}
+{"i": 258, "text": "\r\nz"}
+{"i": 259, "text": "w\r\n"}
+{"i": 260, "text": "x\r\n\r\ny"}
+{"i": 261, "text": "\r\n\r\nz"}
+{"i": 262, "text": "w\r\n\r\n"}
+{"i": 263, "text": "x\r\n\r\n\r\ny"}
+{"i": 264, "text": "\r\n\r\n\r\nz"}
+{"i": 265, "text": "w\r\n\r\n\r\n"}
+{"i": 266, "text": "x\r\n\r\n\r\n\r\n\r\ny"}
+{"i": 267, "text": "\r\n\r\n\r\n\r\n\r\nz"}
+{"i": 268, "text": "w\r\n\r\n\r\n\r\n\r\n"}
+{"i": 269, "text": "x\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\ny"}
+{"i": 270, "text": "\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\nz"}
+{"i": 271, "text": "w\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n"}
+{"i": 272, "text": "x\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\ny"}
+{"i": 273, "text": "\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\nz"}
+{"i": 274, "text": "w\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n"}
+{"i": 275, "text": "x y"}
+{"i": 276, "text": " z"}
+{"i": 277, "text": "w "}
+{"i": 278, "text": "x  y"}
+{"i": 279, "text": "  z"}
+{"i": 280, "text": "w  "}
+{"i": 281, "text": "x   y"}
+{"i": 282, "text": "   z"}
+{"i": 283, "text": "w   "}
+{"i": 284, "text": "x     y"}
+{"i": 285, "text": "     z"}
+{"i": 286, "text": "w     "}
+{"i": 287, "text": "x        y"}
+{"i": 288, "text": "        z"}
+{"i": 289, "text": "w        "}
+{"i": 290, "text": "x                y"}
+{"i": 291, "text": "                z"}
+{"i": 292, "text": "w                "}
+{"i": 293, "text": "x　y"}
+{"i": 294, "text": "　z"}
+{"i": 295, "text": "w　"}
+{"i": 296, "text": "x　　y"}
+{"i": 297, "text": "　　z"}
+{"i": 298, "text": "w　　"}
+{"i": 299, "text": "x　　　y"}
+{"i": 300, "text": "　　　z"}
+{"i": 301, "text": "w　　　"}
+{"i": 302, "text": "x　　　　　y"}
+{"i": 303, "text": "　　　　　z"}
+{"i": 304, "text": "w　　　　　"}
+{"i": 305, "text": "x　　　　　　　　y"}
+{"i": 306, "text": "　　　　　　　　z"}
+{"i": 307, "text": "w　　　　　　　　"}
+{"i": 308, "text": "x　　　　　　　　　　　　　　　　y"}
+{"i": 309, "text": "　　　　　　　　　　　　　　　　z"}
+{"i": 310, "text": "w　　　　　　　　　　　　　　　　"}
+{"i": 311, "text": "HELLO WORLD"}
+{"i": 312, "text": "hello world"}
+{"i": 313, "text": "THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG."}
+{"i": 314, "text": "the quick brown fox jumps over the lazy dog."}
+{"i": 315, "text": "IT'S A TEST, ISN'T IT?"}
+{"i": 316, "text": "it's a test, isn't it?"}
+{"i": 317, "text": "WE'LL SEE WHAT THEY'VE DONE — AND WHAT YOU'D SAY."}
+{"i": 318, "text": "we'll see what they've done — and what you'd say."}
+{"i": 319, "text": "i'll be there at 5 o'clock!"}
+{"i": 320, "text": "DON'T STOP BELIEVING."}
+{"i": 321, "text": "don't stop believing."}
+{"i": 322, "text": "MR. SMITH'S CAR COSTS $12,345.67 (INCL. 21% VAT)."}
+{"i": 323, "text": "mr. smith's car costs $12,345.67 (incl. 21% vat)."}
+{"i": 324, "text": "PLEASE BOOK A TABLE FOR TWO AT 7:30PM TOMORROW."}
+{"i": 325, "text": "please book a table for two at 7:30pm tomorrow."}
+{"i": 326, "text": "TURN OFF THE LIGHTS IN THE LIVING ROOM."}
+{"i": 327, "text": "turn off the lights in the living room."}
+{"i": 328, "text": "WHAT'S THE WEATHER LIKE IN PRAGUE THIS WEEKEND?"}
+{"i": 329, "text": "what's the weather like in prague this weekend?"}
+{"i": 330, "text": "REMIND ME TO CALL MOM AT 6."}
+{"i": 331, "text": "remind me to call mom at 6."}
+{"i": 332, "text": "SUMMARIZE THIS E-MAIL THREAD IN THREE BULLET POINTS."}
+{"i": 333, "text": "summarize this e-mail thread in three bullet points."}
+{"i": 334, "text": "IS THIS INVOICE OVERDUE?"}
+{"i": 335, "text": "is this invoice overdue?"}
+{"i": 336, "text": "SET THE THERMOSTAT TO 21.5 DEGREES CELSIUS."}
+{"i": 337, "text": "set the thermostat to 21.5 degrees celsius."}
+{"i": 338, "text": "HOW MANY KM IS IT FROM BRNO TO OSTRAVA?"}
+{"i": 339, "text": "how many km is it from brno to ostrava?"}
+{"i": 340, "text": "THE MEETING WAS MOVED FROM MONDAY TO WEDNESDAY, 10:00-11:30 CET."}
+{"i": 341, "text": "the meeting was moved from monday to wednesday, 10:00-11:30 cet."}
+{"i": 342, "text": "ERROR: CONNECTION REFUSED (ERRNO=111) AT 127.0.0.1:8001"}
+{"i": 343, "text": "error: connection refused (errno=111) at 127.0.0.1:8001"}
+{"i": 344, "text": "ok"}
+{"i": 345, "text": "YES"}
+{"i": 346, "text": "NO."}
+{"i": 347, "text": "no."}
+{"i": 348, "text": "ПРИВЕТ, МИР!"}
+{"i": 349, "text": "привет, мир!"}
+{"i": 350, "text": "СЪЕШЬ ЖЕ ЕЩЁ ЭТИХ МЯГКИХ ФРАНЦУЗСКИХ БУЛОК, ДА ВЫПЕЙ ЧАЮ."}
+{"i": 351, "text": "съешь же ещё этих мягких французских булок, да выпей чаю."}
+{"i": 352, "text": "Съешь же ещё этих мягких французских булок, да выпей чаю."}
+{"i": 353, "text": "ВКЛЮЧИ СВЕТ НА КУХНЕ."}
+{"i": 354, "text": "включи свет на кухне."}
+{"i": 355, "text": "КАКАЯ ПОГОДА БУДЕТ ЗАВТРА В МОСКВЕ?"}
+{"i": 356, "text": "какая погода будет завтра в москве?"}
+{"i": 357, "text": "НАПОМНИ МНЕ ПОЗВОНИТЬ МАМЕ В 18:00."}
+{"i": 358, "text": "напомни мне позвонить маме в 18:00."}
+{"i": 359, "text": "СКОЛЬКО СТОИТ ДОСТАВКА В САНКТ-ПЕТЕРБУРГ?"}
+{"i": 360, "text": "сколько стоит доставка в санкт-петербург?"}
+{"i": 361, "text": "ЭТО СРОЧНО? ОТВЕТЬ «ДА» ИЛИ «НЕТ»."}
+{"i": 362, "text": "это срочно? ответь «да» или «нет»."}
+{"i": 363, "text": "ЁЛКА, ЁЖИК, ОБЪЁМ, ПОДЪЕЗД, СЪЁМКА."}
+{"i": 364, "text": "ёлка, ёжик, объём, подъезд, съёмка."}
+{"i": 365, "text": "Ёлка, ёжик, объём, подъезд, съёмка."}
+{"i": 366, "text": "привет всем! как дела?"}
+{"i": 367, "text": "МОСКВА — СТОЛИЦА РОССИИ."}
+{"i": 368, "text": "москва — столица россии."}
+{"i": 369, "text": "МЫ ВСТРЕТИМСЯ В ПОНЕДЕЛЬНИК В 10:30 ПО ПРАГЕ."}
+{"i": 370, "text": "мы встретимся в понедельник в 10:30 по праге."}
+{"i": 371, "text": "ОШИБКА: ФАЙЛ НЕ НАЙДЕН (КОД 404)."}
+{"i": 372, "text": "ошибка: файл не найден (код 404)."}
+{"i": 373, "text": "Ошибка: файл не найден (код 404)."}
+{"i": 374, "text": "DOBRÝ DEN, JAK SE MÁTE?"}
+{"i": 375, "text": "dobrý den, jak se máte?"}
+{"i": 376, "text": "Dobrý den, jak se máte?"}
+{"i": 377, "text": "PŘÍLIŠ ŽLUŤOUČKÝ KŮŇ ÚPĚL ĎÁBELSKÉ ÓDY."}
+{"i": 378, "text": "příliš žluťoučký kůň úpěl ďábelské ódy."}
+{"i": 379, "text": "Příliš žluťoučký kůň úpěl ďábelské ódy."}
+{"i": 380, "text": "ZAPNI SVĚTLO V OBÝVÁKU."}
+{"i": 381, "text": "zapni světlo v obýváku."}
+{"i": 382, "text": "Zapni světlo v obýváku."}
+{"i": 383, "text": "JAKÉ BUDE ZÍTRA POČASÍ V BRNĚ?"}
+{"i": 384, "text": "jaké bude zítra počasí v brně?"}
+{"i": 385, "text": "Jaké bude zítra počasí v Brně?"}
+{"i": 386, "text": "PŘIPOMEŇ MI ZAVOLAT MAMINCE V 18:00."}
+{"i": 387, "text": "připomeň mi zavolat mamince v 18:00."}
+{"i": 388, "text": "Připomeň mi zavolat mamince v 18:00."}
+{"i": 389, "text": "KOLIK STOJÍ JÍZDENKA Z PRAHY DO OSTRAVY?"}
+{"i": 390, "text": "kolik stojí jízdenka z prahy do ostravy?"}
+{"i": 391, "text": "Kolik stojí jízdenka z Prahy do Ostravy?"}
+{"i": 392, "text": "ŘEŘICHA, ČTVRŤ, SCVRNKLS, ZMRZL, PRST."}
+{"i": 393, "text": "řeřicha, čtvrť, scvrnkls, zmrzl, prst."}
+{"i": 394, "text": "Řeřicha, čtvrť, scvrnkls, zmrzl, prst."}
+{"i": 395, "text": "ŠKODA AUTO A.S., TŘ. VÁCLAVA KLEMENTA 869, MLADÁ BOLESLAV"}
+{"i": 396, "text": "škoda auto a.s., tř. václava klementa 869, mladá boleslav"}
+{"i": 397, "text": "ŠKODA AUTO a.s., Tř. Václava Klementa 869, Mladá Boleslav"}
+{"i": 398, "text": "Ď Ť Ň Ů Ě Ř Ž Š Č Ď Ť Ň Ů Ě Ř Ž Š Č"}
+{"i": 399, "text": "ď ť ň ů ě ř ž š č ď ť ň ů ě ř ž š č"}
+{"i": 400, "text": "Ď Ť Ň Ů Ě Ř Ž Š Č ď ť ň ů ě ř ž š č"}
+{"i": 401, "text": "SCHŮZKA SE PŘESOUVÁ NA STŘEDU 10:00–11:30."}
+{"i": 402, "text": "schůzka se přesouvá na středu 10:00–11:30."}
+{"i": 403, "text": "Schůzka se přesouvá na středu 10:00–11:30."}
+{"i": 404, "text": "CHYBA: SOUBOR NEBYL NALEZEN."}
+{"i": 405, "text": "chyba: soubor nebyl nalezen."}
+{"i": 406, "text": "OTÁZKA S VÝBĚREM: KTEROU MÍSTNOST UKLIDIT JAKO PRVNÍ?"}
+{"i": 407, "text": "otázka s výběrem: kterou místnost uklidit jako první?"}
+{"i": 408, "text": "Merhaba dünya, İstanbul’da ılık bir gün. ====== ------ ****** ######  ÆØÅ æøå"}
+{"i": 409, "text": "42 — <mask> token <mask> — Ⅻ ⅷ ① ② ③ — Děkuji mnohokrát!"}
+{"i": 410, "text": "مرحبا بالعالم, Great job! 🎉🎉🎉, مرحبا بالعالم, !!!???"}
+{"i": 411, "text": "½ ¾ ⅓{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}[MASK] is a [MASK]."}
+{"i": 412, "text": "{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}\nשלום עולם\n\r\n\n   leading spaces"}
+{"i": 413, "text": "<|vision_start|><|image_pad|><|vision_end|>line one\nline two\nline three====== ------ ****** ######{\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}"}
+{"i": 414, "text": "0, 一二三"}
+{"i": 415, "text": "2026-11-04 {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}"}
+{"i": 416, "text": "123456789// comment\n/* block\n   comment */\n# hash comment"}
+{"i": 417, "text": "0\nAhoj 🇨🇿!\nСколько стоит доставка в Санкт-Петербург?\nОшибка: файл не найден (код 404)."}
+{"i": 418, "text": "{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}\t|im_start|>\tJaké bude zítra počasí v Brně?\t😀😃😄😁😆😅😂🤣"}
+{"i": 419, "text": "Список покупок:\n- молоко\n- хлеб\n- яйца, '''re, Список покупок:\n- молоко\n- хлеб\n- яйца"}
+{"i": 420, "text": "Іван та Їжак (укр.)\t1 000 000\tвопрос с выбором: какую комнату убрать первой?"}
+{"i": 421, "text": "a\t\u0000"}
+{"i": 422, "text": "🏳️‍🌈, a=1;b=2;c=a+b;print(c)"}
+{"i": 423, "text": "Don't stop believing.Dobrý den, jak se máte?aTab\tseparated\tvalues"}
+{"i": 424, "text": "[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}] 1️⃣2️⃣#️⃣"}
+{"i": 425, "text": "🙂, OK"}
+{"i": 426, "text": "<|<|im_end|>|> — <|im_end|><|im_end|> — Сумма: 1 234,56 ₽ (включая НДС 20 %)."}
+{"i": 427, "text": "Schůzka se přesouvá na středu 10:00–11:30.{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}yes"}
+{"i": 428, "text": "Բարեւ աշխարհ [PAD][UNK] Γειά σου Κόσμε"}
+{"i": 429, "text": "<div class=\"a\" id='b'><p>Hi &amp; bye</p></div>def add(a, b):\n    return a + b\n"}
+{"i": 430, "text": "Это срочно? Ответь «да» или «нет». — class Foo(Bar):\n    \"\"\"Docstring.\"\"\"\n    def __init__(self): pass"}
+{"i": 431, "text": "a b — 한국어 문장입니다."}
+{"i": 432, "text": "a=1;b=2;c=a+b;print(c) {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}"}
+{"i": 433, "text": "    indented\n\tmixed tabs\n        deeper{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}42© ® ™ § ¶ † ‡ • … ‰"}
+{"i": 434, "text": "日本語のテキストとカタカナ、ひらがな。  <|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n  Dobrý den, jak se máte?  Ď Ť Ň Ů Ě Ř Ž Š Č ď ť ň ů ě ř ž š č"}
+{"i": 435, "text": "🧑‍💻 coding at 3am ☕, score question: Rate the urgency of this message from 1 to 5., Dobrý den, jak se máte?"}
+{"i": 436, "text": "What's the weather like in Prague this weekend? — class Foo(Bar):\n    \"\"\"Docstring.\"\"\"\n    def __init__(self): pass"}
+{"i": 437, "text": "We'll see what they've done — and what you'd say. — ŠKODA AUTO a.s., Tř. Václava Klementa 869, Mladá Boleslav — Nákupní seznam:\n- mléko\n- chléb\n- vejce — choice question: Which room should the robot vacuum clean first?"}
+{"i": 438, "text": "Ёлка, ёжик, объём, подъезд, съёмка.\n|im_start|>"}
+{"i": 439, "text": "<think>\nreasoning\n</think>\n\nanswer\n[CLS] hello [SEP] world [SEP]\n    indented\n\tmixed tabs\n        deeper\nﬁ ﬂ ﬃ"}
+{"i": 440, "text": "<mask> token <mask>\t<think>\nreasoning\n</think>\n\nanswer\t🏳️‍🌈\t你好，世界！今天天气怎么样？"}
+{"i": 441, "text": "日本語のテキストとカタカナ、ひらがな。 Сколько стоит доставка в Санкт-Петербург?"}
+{"i": 442, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}  1,000,000  ‘single’ “double” «guillemets» „Czech“"}
+{"i": 443, "text": "Напомни мне позвонить маме в 18:00.Is this invoice overdue?a=1;b=2;c=a+b;print(c)"}
+{"i": 444, "text": "<|vision_start|><|image_pad|><|vision_end|>\tԲարեւ աշխարհ\tΓειά σου Κόσμε"}
+{"i": 445, "text": "Включи свет на кухне.<bos>start<eos>"}
+{"i": 446, "text": "+420 777 123 456a{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}"}
+{"i": 447, "text": "Děkuji mnohokrát!, \n\n, Ď Ť Ň Ů Ě Ř Ž Š Č ď ť ň ů ě ř ž š č, -0.001"}
+{"i": 448, "text": "'s, ПРИВЕТ ВСЕМ! КАК ДЕЛА?"}
+{"i": 449, "text": "🤖 beepSummarize this e-mail thread in three bullet points.Can you translate 'good morning' into Czech and Russian?"}
+{"i": 450, "text": "U.S.A. 1990s 2nd 3rd 4th 21st  I'LL BE THERE AT 5 O'CLOCK!  Vypni prosím televizi v obývacím pokoji."}
+{"i": 451, "text": "вопрос с выбором: какую комнату убрать первой?ПРИВЕТ ВСЕМ! КАК ДЕЛА? em space<mask> token <mask>"}
+{"i": 452, "text": "Ⅻ ⅷ ① ② ③\tŘeřicha, čtvrť, scvrnkls, zmrzl, prst."}
+{"i": 453, "text": "<div class=\"a\" id='b'><p>Hi &amp; bye</p></div>, 　, if (a != b && c <= d || !e) { x += 1; y -= 2; z *= 3; }, 🇨🇿🇷🇺🇺🇸"}
+{"i": 454, "text": "Schůzka se přesouvá na středu 10:00–11:30.\n日本語のテキストとカタカナ、ひらがな。\n|im_start|>\nПРИВЕТ ВСЕМ! КАК ДЕЛА?"}
+{"i": 455, "text": "''\tSELECT id, name FROM users WHERE age >= 18 ORDER BY name DESC;\tAno. Ne. Možná.\t🤖 beep"}
+{"i": 456, "text": "The variable `max_len` must be ≤ 512 and ≥ 1.\nx = [1, 2, 3]; y = {\"k\": (4, 5)}; z = lambda q: q**2"}
+{"i": 457, "text": "ქართული ენა Какая погода будет завтра в Москве? <tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call>"}
+{"i": 458, "text": "{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}  \n  Включи свет на кухне.  yes"}
+{"i": 459, "text": "fn main() {\n    println!(\"Hello, {}!\", name);\n}\n====== ------ ****** ######"}
+{"i": 460, "text": "Γειά σου Κόσμε  Ünïcödé ïs fün      indented\n\tmixed tabs\n        deeper  10%"}
+{"i": 461, "text": "{\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}\t{\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}"}
+{"i": 462, "text": "Cena: 1 299,90 Kč vč. DPH 21 %.\nTiếng Việt có dấu: Hà Nội, Đà Nẵng.\n<tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call>\nﬁ ﬂ ﬃ"}
+{"i": 463, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null} — Ahoj 🇨🇿!"}
+{"i": 464, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null} — 0 — {\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"} — |im_start|>"}
+{"i": 465, "text": "ｶﾀｶﾅ42→ ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷\n"}
+{"i": 466, "text": "Set the thermostat to 21.5 degrees Celsius.  {\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}  <|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n  ñö"}
+{"i": 467, "text": "\n — 🧑‍💻 coding at 3am ☕ — 👍🏽 —  \n "}
+{"i": 468, "text": "otázka s výběrem: kterou místnost uklidit jako první?\n\n\nОн сказал: \"Я приду завтра\", — и ушёл.\n❤️"}
+{"i": 469, "text": "0x1F 0o17 0b101 2026-11-04 I'LL BE THERE AT 5 O'CLOCK! {\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}"}
+{"i": 470, "text": "The meeting was moved from Monday to Wednesday, 10:00-11:30 CET.\n{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}\n2026-11-04\n{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}"}
+{"i": 471, "text": "Сумма: 1 234,56 ₽ (включая НДС 20 %).  Připomeň mi zavolat mamince v 18:00.  Great job! 🎉🎉🎉  for i in $(seq 1 10); do echo \"$i\"; done"}
+{"i": 472, "text": "if (a != b && c <= d || !e) { x += 1; y -= 2; z *= 3; }, 👨‍👩‍👧‍👦, Это срочно? Ответь «да» или «нет»."}
+{"i": 473, "text": "[MASK] is a [MASK].  0"}
+{"i": 474, "text": "if (a != b && c <= d || !e) { x += 1; y -= 2; z *= 3; } Список покупок:\n- молоко\n- хлеб\n- яйца Включи свет на кухне."}
+{"i": 475, "text": " Здравствуйте! Чем могу помочь?\r"}
+{"i": 476, "text": "<|vision_start|><|image_pad|><|vision_end|> {\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"} नमस्ते दुनिया"}
+{"i": 477, "text": "Příliš žluťoučký kůň úpěl ďábelské ódy. {\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}} 🏳️‍🌈 -0.001"}
+{"i": 478, "text": "Tab\tseparated\tvalues — Пожалуйста, выключи телевизор в гостиной. — ====== ------ ****** ###### — café naïve résumé coöperate façade jalapeño"}
+{"i": 479, "text": "[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}] — text<|im_start|>text — 　 — ŠKODA AUTO a.s., Tř. Václava Klementa 869, Mladá Boleslav"}
+{"i": 480, "text": "It's a test, isn't it?  <tool_response>\nok\n</tool_response>  ====== ------ ****** ######  Mr. Smith's car costs $12,345.67 (incl. 21% VAT)."}
+{"i": 481, "text": "Error: connection refused (errno=111) at 127.0.0.1:8001, 1️⃣2️⃣#️⃣, Пожалуйста, выключи телевизор в гостиной., ŠKODA AUTO a.s., Tř. Václava Klementa 869, Mladá Boleslav"}
+{"i": 482, "text": "a=1;b=2;c=a+b;print(c)  3.14159"}
+{"i": 483, "text": "Dobrý den, jak se máte?\n2026-11-04\n{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}\n{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}"}
+{"i": 484, "text": "x = [1, 2, 3]; y = {\"k\": (4, 5)}; z = lambda q: q**2 12:34:56 #include <stdio.h>\nint main(void) { printf(\"%d\\n\", 42); return 0; } Vypni prosím televizi v obývacím pokoji."}
+{"i": 485, "text": "🇨🇿🇷🇺🇺🇸 — x = [1, 2, 3]; y = {\"k\": (4, 5)}; z = lambda q: q**2 — <bos>start<eos>"}
+{"i": 486, "text": "ÆØÅ æøå[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]"}
+{"i": 487, "text": "שלום עולם  Kolik stojí jízdenka z Prahy do Ostravy?  for i in $(seq 1 10); do echo \"$i\"; done"}
+{"i": 488, "text": "Nákupní seznam:\n- mléko\n- chléb\n- vejce\n\u0001\u0002\nx'"}
+{"i": 489, "text": "{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}} 👍🏽   "}
+{"i": 490, "text": "2026-11-04 — ﬁ ﬂ ﬃ — Какая погода будет завтра в Москве? — \n"}
+{"i": 491, "text": "�0x1F 0o17 0b101for i in $(seq 1 10); do echo \"$i\"; doneЭто срочно? Ответь «да» или «нет»."}
+{"i": 492, "text": "<tool_response>\nok\n</tool_response>\nĎ Ť Ň Ů Ě Ř Ž Š Č ď ť ň ů ě ř ž š č"}
+{"i": 493, "text": "​ zero​width‍ joiner﻿ bom  <|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n  <|fim_prefix|>a<|fim_suffix|>b<|fim_middle|>"}
+{"i": 494, "text": "text<|im_start|>text, x̀́̂, Great job! 🎉🎉🎉"}
+{"i": 495, "text": "[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]\nÆØÅ æøå"}
+{"i": 496, "text": "Nákupní seznam:\n- mléko\n- chléb\n- vejce  ​ zero​width‍ joiner﻿ bom"}
+{"i": 497, "text": "for i in $(seq 1 10); do echo \"$i\"; done\t<pad><unk>\t12:34:56\tОн сказал: \"Я приду завтра\", — и ушёл."}
+{"i": 498, "text": "Příliš žluťoučký kůň úpěl ďábelské ódy., Set the thermostat to 21.5 degrees Celsius., choice question: Which room should the robot vacuum clean first?"}
+{"i": 499, "text": "const x = await fetch(`/api/v1/items?id=${id}`); — <tool_response>\nok\n</tool_response>"}
+{"i": 500, "text": "Ano. Ne. Možná.\tTurn off the lights in the living room."}
+{"i": 501, "text": "1e-10  <|endoftext|>"}
+{"i": 502, "text": "0 Merhaba dünya, İstanbul’da ılık bir gün. 3.14159 ‘single’ “double” «guillemets» „Czech“"}
+{"i": 503, "text": "Příliš žluťoučký kůň úpěl ďábelské ódy.  Ⅻ ⅷ ① ② ③  \r"}
+{"i": 504, "text": "Příliš žluťoučký kůň úpěl ďábelské ódy.\na\nTiếng Việt có dấu: Hà Nội, Đà Nẵng."}
+{"i": 505, "text": "Ano. Ne. Možná.\nNákupní seznam:\n- mléko\n- chléb\n- vejce\n∀x∈ℝ: x²≥0, ∑ᵢ aᵢ = ∫₀¹ f(x) dx ≈ π/4\nStraße Maß Fuß ẞ"}
+{"i": 506, "text": "नमस्ते दुनिया  नमस्ते दुनिया"}
+{"i": 507, "text": "x̀́̂\t<bos>start<eos>\t123456789"}
+{"i": 508, "text": "Kolik stojí jízdenka z Prahy do Ostravy? 1e-10 Ёлка, ёжик, объём, подъезд, съёмка. 🙂"}
+{"i": 509, "text": "[CLS] hello [SEP] world [SEP]\tHow many km is it from Brno to Ostrava?\t→ ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷\t<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n"}
+{"i": 510, "text": "🇨🇿🇷🇺🇺🇸\t‘single’ “double” «guillemets» „Czech“\tDěkuji mnohokrát!\t1️⃣2️⃣#️⃣"}
+{"i": 511, "text": "\r\n [{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]"}
+{"i": 512, "text": "{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"} yes"}
+{"i": 513, "text": "  \t[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]\t3.14159\t!!!???"}
+{"i": 514, "text": "Ahoj 🇨🇿!\n日本語のテキストとカタカナ、ひらがな。\n line sep para sep"}
+{"i": 515, "text": "ÆØÅ æøå\tNákupní seznam:\n- mléko\n- chléb\n- vejce\t\u0000"}
+{"i": 516, "text": "OK{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}"}
+{"i": 517, "text": "🧑‍💻 coding at 3am ☕\t\t"}
+{"i": 518, "text": "{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}0नमस्ते दुनिया"}
+{"i": 519, "text": "<|vision_start|><|image_pad|><|vision_end|>\n!!!???"}
+{"i": 520, "text": " \n , [{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}], Он сказал: \"Я приду завтра\", — и ушёл."}
+{"i": 521, "text": "7\t😀\t🏳️‍🌈"}
+{"i": 522, "text": "ÆØÅ æøå\nChyba: soubor nebyl nalezen."}
+{"i": 523, "text": "trailing spaces    ‘single’ “double” «guillemets» „Czech“ 你好，世界！今天天气怎么样？ {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}"}
+{"i": 524, "text": "let v: Vec<u8> = vec![0x00, 0xFF, 0b1010];\n{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}"}
+{"i": 525, "text": "............... — 한국어 문장입니다. — x = [1, 2, 3]; y = {\"k\": (4, 5)}; z = lambda q: q**2"}
+{"i": 526, "text": "{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}\tDěkuji mnohokrát!"}
+{"i": 527, "text": "yes\tx̀́̂\tSELECT id, name FROM users WHERE age >= 18 ORDER BY name DESC;\tmultiple    inner     spaces"}
+{"i": 528, "text": "yes — 123456789"}
+{"i": 529, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null} \r\n  "}
+{"i": 530, "text": "if (a != b && c <= d || !e) { x += 1; y -= 2; z *= 3; }\t  \tSELECT id, name FROM users WHERE age >= 18 ORDER BY name DESC;"}
+{"i": 531, "text": "<|<|im_end|>|> — {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}"}
+{"i": 532, "text": "otázka s výběrem: kterou místnost uklidit jako první?otázka s výběrem: kterou místnost uklidit jako první?"}
+{"i": 533, "text": " Напомни мне позвонить маме в 18:00. U.S.A. 1990s 2nd 3rd 4th 21st text<|im_start|>text"}
+{"i": 534, "text": " \t© ® ™ § ¶ † ‡ • … ‰\t{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}\tЁлка, ёжик, объём, подъезд, съёмка."}
+{"i": 535, "text": "<tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call><|im_sta"}
+{"i": 536, "text": "Is this invoice overdue? {\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"} 1e-10 👨‍👩‍👧‍👦"}
+{"i": 537, "text": "<|fim_prefix|>a<|fim_suffix|>b<|fim_middle|>  Jaké bude zítra počasí v Brně?  你好，世界！今天天气怎么样？      indented\n\tmixed tabs\n        deeper"}
+{"i": 538, "text": "<tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call>\t    indented\n\tmixed tabs\n        deeper\t​ zero​width‍ joiner﻿ bom"}
+{"i": 539, "text": "Съешь же ещё этих мягких французских булок, да выпей чаю.\n<mask> token <mask>"}
+{"i": 540, "text": "Іван та Їжак (укр.)\n+420 777 123 456"}
+{"i": 541, "text": "   <think>\nreasoning\n</think>\n\nanswer"}
+{"i": 542, "text": "Ahoj 🇨🇿!, for i in $(seq 1 10); do echo \"$i\"; done, Řeřicha, čtvrť, scvrnkls, zmrzl, prst."}
+{"i": 543, "text": "​ zero​width‍ joiner﻿ bom — вопрос с выбором: какую комнату убрать первой? — Какая погода будет завтра в Москве?"}
+{"i": 544, "text": "   I'LL BE THERE AT 5 O'CLOCK!"}
+{"i": 545, "text": "\n\n  Сколько стоит доставка в Санкт-Петербург?  вопрос с выбором: какую комнату убрать первой?  Γειά σου Κόσμε"}
+{"i": 546, "text": "🧑‍💻 coding at 3am ☕ — '' — {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}"}
+{"i": 547, "text": "Please book a table for two at 7:30pm tomorrow.  🤖 beep"}
+{"i": 548, "text": "Schůzka se přesouvá na středu 10:00–11:30.      indented\n\tmixed tabs\n        deeper  x = [1, 2, 3]; y = {\"k\": (4, 5)}; z = lambda q: q**2"}
+{"i": 549, "text": "Какая погода будет завтра в Москве?Is this invoice overdue?10%"}
+{"i": 550, "text": "The meeting was moved from Monday to Wednesday, 10:00-11:30 CET.10%[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]"}
+{"i": 551, "text": " {\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}"}
+{"i": 552, "text": "一二三 — й ё ъ ь щ ы э ю я"}
+{"i": 553, "text": "Nákupní seznam:\n- mléko\n- chléb\n- vejce, „Uvidíme se zítra,“ řekl a odešel., {\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}, |im_start|>"}
+{"i": 554, "text": "12:34:56 Merhaba dünya, İstanbul’da ılık bir gün. for i in $(seq 1 10); do echo \"$i\"; done let v: Vec<u8> = vec![0x00, 0xFF, 0b1010];"}
+{"i": 555, "text": "Zapni světlo v obýváku., „Uvidíme se zítra,“ řekl a odešel., #include <stdio.h>\nint main(void) { printf(\"%d\\n\", 42); return 0; }"}
+{"i": 556, "text": "for i in $(seq 1 10); do echo \"$i\"; done, สวัสดีชาวโลก, \n\n"}
+{"i": 557, "text": "Please book a table for two at 7:30pm tomorrow.  line sep para sep 😀😃😄😁😆😅😂🤣"}
+{"i": 558, "text": "123456789score question: Rate the urgency of this message from 1 to 5."}
+{"i": 559, "text": "{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}नमस्ते दुनियाclass Foo(Bar):\n    \"\"\"Docstring.\"\"\"\n    def __init__(self): pass'S"}
+{"i": 560, "text": "Remind me to call mom at 6. — fn main() {\n    println!(\"Hello, {}!\", name);\n}\n — ქართული ენა"}
+{"i": 561, "text": "'s, 1,000,000"}
+{"i": 562, "text": "class Foo(Bar):\n    \"\"\"Docstring.\"\"\"\n    def __init__(self): passОшибка: файл не найден (код 404).0x1F 0o17 0b101�"}
+{"i": 563, "text": "let v: Vec<u8> = vec![0x00, 0xFF, 0b1010];, Schůzka se přesouvá na středu 10:00–11:30.,  em space, #include <stdio.h>\nint main(void) { printf(\"%d\\n\", 42); return 0; }"}
+{"i": 564, "text": "'S{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}🧑‍💻 coding at 3am ☕"}
+{"i": 565, "text": "CRLF line\r\nnext line\r\n  �  We'll see what they've done — and what you'd say."}
+{"i": 566, "text": "👍🏽  {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}  {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}"}
+{"i": 567, "text": "{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}} Straße Maß Fuß ẞ Připomeň mi zavolat mamince v 18:00. 10%"}
+{"i": 568, "text": "<|fim_prefix|>a<|fim_suffix|>b<|fim_middle|> U.S.A. 1990s 2nd 3rd 4th 21st <start_of_turn>user\nhi<end_of_turn>"}
+{"i": 569, "text": "\r\t0\t<div class=\"a\" id='b'><p>Hi &amp; bye</p></div>\t{\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}"}
+{"i": 570, "text": "{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}  otázka s výběrem: kterou místnost uklidit jako první?  🏳️‍🌈  {\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}"}
+{"i": 571, "text": "U.S.A. 1990s 2nd 3rd 4th 21st\n123456789"}
+{"i": 572, "text": "Γειά σου Κόσμε❤️12:34:56Іван та Їжак (укр.)"}
+{"i": 573, "text": "SELECT id, name FROM users WHERE age >= 18 ORDER BY name DESC;[CLS] hello [SEP] world [SEP]#include <stdio.h>\nint main(void) { printf(\"%d\\n\", 42); return 0; }"}
+{"i": 574, "text": "\n\n{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}"}
+{"i": 575, "text": "'''re<think>\nreasoning\n</think>\n\nanswer"}
+{"i": 576, "text": "fn main() {\n    println!(\"Hello, {}!\", name);\n}\n\n{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}\nПРИВЕТ ВСЕМ! КАК ДЕЛА?"}
+{"i": 577, "text": "\n\n, {\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}"}
+{"i": 578, "text": "Připomeň mi zavolat mamince v 18:00.{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}<|fim_prefix|>a<|fim_suffix|>b<|fim_middle|><|endoftext|>"}
+{"i": 579, "text": "..............., OK"}
+{"i": 580, "text": "{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}12:34:56Set the thermostat to 21.5 degrees Celsius."}
+{"i": 581, "text": "12:34:56, Москва — столица России., Vypni prosím televizi v obývacím pokoji., <|im_sta"}
+{"i": 582, "text": "ｶﾀｶﾅ  ПРИВЕТ ВСЕМ! КАК ДЕЛА?  [{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]"}
+{"i": 583, "text": "Jaké bude zítra počasí v Brně?, {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}, a=1;b=2;c=a+b;print(c), 한국어 문장입니다."}
+{"i": 584, "text": "ñö Nákupní seznam:\n- mléko\n- chléb\n- vejce"}
+{"i": 585, "text": "[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]\n<|endoftext|>\nŘeřicha, čtvrť, scvrnkls, zmrzl, prst."}
+{"i": 586, "text": "日本語のテキストとカタカナ、ひらがな。, <start_of_turn>user\nhi<end_of_turn>, <|im_end|><|im_end|>, Tiếng Việt có dấu: Hà Nội, Đà Nẵng."}
+{"i": 587, "text": "text<|im_start|>text, fn main() {\n    println!(\"Hello, {}!\", name);\n}\n"}
+{"i": 588, "text": "{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}  <|endoftext|>"}
+{"i": 589, "text": "if (a != b && c <= d || !e) { x += 1; y -= 2; z *= 3; }  x'  [CLS] hello [SEP] world [SEP]"}
+{"i": 590, "text": "x̀́̂\tⅫ ⅷ ① ② ③"}
+{"i": 591, "text": "Съешь же ещё этих мягких французских булок, да выпей чаю.\n{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}\n🧑‍💻 coding at 3am ☕"}
+{"i": 592, "text": "<bos>start<eos>, U.S.A. 1990s 2nd 3rd 4th 21st"}
+{"i": 593, "text": "Příliš žluťoučký kůň úpěl ďábelské ódy. — 😀😃😄😁😆😅😂🤣 — 😀😃😄😁😆😅😂🤣"}
+{"i": 594, "text": "Ⅻ ⅷ ① ② ③\t<|im_end|><|im_end|>\tclass Foo(Bar):\n    \"\"\"Docstring.\"\"\"\n    def __init__(self): pass"}
+{"i": 595, "text": "<tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call>\n<start_of_turn>user\nhi<end_of_turn>"}
+{"i": 596, "text": "مرحبا بالعالم\n<|<|im_end|>|>"}
+{"i": 597, "text": "<|vision_start|><|image_pad|><|vision_end|>  1️⃣2️⃣#️⃣  {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}  Schůzka se přesouvá na středu 10:00–11:30."}
+{"i": 598, "text": "Visit https://example.com/path?q=1&lang=en#top or mail info@example.org.  ====== ------ ****** ######  '  ქართული ენა"}
+{"i": 599, "text": "Он сказал: \"Я приду завтра\", — и ушёл.     indented\n\tmixed tabs\n        deeper Ď Ť Ň Ů Ě Ř Ž Š Č ď ť ň ů ě ř ž š č ПРИВЕТ ВСЕМ! КАК ДЕЛА?"}
+{"i": 600, "text": "مرحبا بالعالم\n🤖 beep\n<tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call>\nconst x = await fetch(`/api/v1/items?id=${id}`);"}
+{"i": 601, "text": "Zapni světlo v obýváku.\n🤖 beep\nJaké bude zítra počasí v Brně?\n\r\n"}
+{"i": 602, "text": "[CLS] hello [SEP] world [SEP] — <div class=\"a\" id='b'><p>Hi &amp; bye</p></div>"}
+{"i": 603, "text": "Ünïcödé ïs fün Բարեւ աշխարհ ❤️"}
+{"i": 604, "text": "1e-10 {\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"} const x = await fetch(`/api/v1/items?id=${id}`);"}
+{"i": 605, "text": "{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}  مرحبا بالعالم  const x = await fetch(`/api/v1/items?id=${id}`);  Мы встретимся в понедельник в 10:30 по Праге."}
+{"i": 606, "text": "🤖 beep #include <stdio.h>\nint main(void) { printf(\"%d\\n\", 42); return 0; } {\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}"}
+{"i": 607, "text": "Visit https://example.com/path?q=1&lang=en#top or mail info@example.org. — ​ zero​width‍ joiner﻿ bom"}
+{"i": 608, "text": "สวัสดีชาวโลก  <tool_response>\nok\n</tool_response>  {\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}  Ошибка: файл не найден (код 404)."}
+{"i": 609, "text": "<|fim_prefix|>a<|fim_suffix|>b<|fim_middle|>  {\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}  No."}
+{"i": 610, "text": "Ď Ť Ň Ů Ě Ř Ž Š Č ď ť ň ů ě ř ž š č{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}OK[PAD][UNK]"}
+{"i": 611, "text": "[CLS] hello [SEP] world [SEP] if (a != b && c <= d || !e) { x += 1; y -= 2; z *= 3; }"}
+{"i": 612, "text": "42, Děkuji mnohokrát!"}
+{"i": 613, "text": "\n\n  й ё ъ ь щ ы э ю я"}
+{"i": 614, "text": "Привет 👋 мир\tTiếng Việt có dấu: Hà Nội, Đà Nẵng.\tThe quick brown fox jumps over the lazy dog."}
+{"i": 615, "text": "<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n — Ünïcödé ïs fün — <tool_response>\nok\n</tool_response>"}
+{"i": 616, "text": "🇨🇿🇷🇺🇺🇸\t<start_of_turn>user\nhi<end_of_turn>\tŘeřicha, čtvrť, scvrnkls, zmrzl, prst."}
+{"i": 617, "text": "Set the thermostat to 21.5 degrees Celsius.Ď Ť Ň Ů Ě Ř Ž Š Č ď ť ň ů ě ř ž š č"}
+{"i": 618, "text": "line one\nline two\nline three\n    indented\n\tmixed tabs\n        deeper\n<tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call>\n<div class=\"a\" id='b'><p>Hi &amp; bye</p></div>"}
+{"i": 619, "text": "if (a != b && c <= d || !e) { x += 1; y -= 2; z *= 3; } 👩🏾‍🚀 to the 🌕"}
+{"i": 620, "text": "let v: Vec<u8> = vec![0x00, 0xFF, 0b1010]; ñö"}
+{"i": 621, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null} [PAD][UNK] !!!??? How many km is it from Brno to Ostrava?"}
+{"i": 622, "text": "Іван та Їжак (укр.)  日本語のテキストとカタカナ、ひらがな。"}
+{"i": 623, "text": "0, ..............., const x = await fetch(`/api/v1/items?id=${id}`);, 0"}
+{"i": 624, "text": "Привет 👋 мир — // comment\n/* block\n   comment */\n# hash comment — Děkuji mnohokrát!"}
+{"i": 625, "text": "text<|im_start|>text\n🧑‍💻 coding at 3am ☕\n[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]"}
+{"i": 626, "text": "№5\tԲարեւ աշխարհ"}
+{"i": 627, "text": "!!!???[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]"}
+{"i": 628, "text": "[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}], {\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}, Summarize this e-mail thread in three bullet points."}
+{"i": 629, "text": "{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}<|im_end|><|im_end|>"}
+{"i": 630, "text": "Здравствуйте! Чем могу помочь?\n'\n👍🏽"}
+{"i": 631, "text": "Список покупок:\n- молоко\n- хлеб\n- яйца{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}x'"}
+{"i": 632, "text": "Ahoj 🇨🇿!\tWe'll see what they've done — and what you'd say."}
+{"i": 633, "text": "\r\n for i in $(seq 1 10); do echo \"$i\"; done Jaké bude zítra počasí v Brně? <mask> token <mask>"}
+{"i": 634, "text": "[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]\t'''re\tСписок покупок:\n- молоко\n- хлеб\n- яйца\tAhoj 🇨🇿!"}
+{"i": 635, "text": "Remind me to call mom at 6.  line sep para sep สวัสดีชาวโลก"}
+{"i": 636, "text": "Hello world — 日本語のテキストとカタカナ、ひらがな。 — 's — 一二三"}
+{"i": 637, "text": "Schůzka se přesouvá na středu 10:00–11:30. — 👍🏽"}
+{"i": 638, "text": "Straße Maß Fuß ẞ, ÆØÅ æøå, [{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}], [MASK] is a [MASK]."}
+{"i": 639, "text": "สวัสดีชาวโลก 123456789"}
+{"i": 640, "text": "  \tDon't stop believing.\t\tNo."}
+{"i": 641, "text": "Включи свет на кухне.  Ano. Ne. Možná.  <think>\nreasoning\n</think>\n\nanswer  otázka s výběrem: kterou místnost uklidit jako první?"}
+{"i": 642, "text": "Какая погода будет завтра в Москве?\ngit commit -m \"fix: handle \\\"quotes\\\"\" && git push origin main\n<|<|im_end|>|>\n\n"}
+{"i": 643, "text": "7  „Uvidíme se zítra,“ řekl a odešel.  😀😃😄😁😆😅😂🤣  for i in $(seq 1 10); do echo \"$i\"; done"}
+{"i": 644, "text": "→ ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷ — score question: Rate the urgency of this message from 1 to 5."}
+{"i": 645, "text": "<tool_response>\nok\n</tool_response>  \n\n"}
+{"i": 646, "text": "{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}, {\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}, © ® ™ § ¶ † ‡ • … ‰, 你好，世界！今天天气怎么样？"}
+{"i": 647, "text": " line sep para sep  Съешь же ещё этих мягких французских булок, да выпей чаю.  �"}
+{"i": 648, "text": "„Uvidíme se zítra,“ řekl a odešel.  Ünïcödé ïs fün  你好，世界！今天天气怎么样？"}
+{"i": 649, "text": "!!!???, ½ ¾ ⅓"}
+{"i": 650, "text": "© ® ™ § ¶ † ‡ • … ‰ ​ zero​width‍ joiner﻿ bom for i in $(seq 1 10); do echo \"$i\"; done <think>\nreasoning\n</think>\n\nanswer"}
+{"i": 651, "text": "👨‍👩‍👧‍👦  Vypni prosím televizi v obývacím pokoji.  Ελληνικά και English mixed с русским и češtinou.  Jaké bude zítra počasí v Brně?"}
+{"i": 652, "text": "Připomeň mi zavolat mamince v 18:00.\tПривет 👋 мир"}
+{"i": 653, "text": "'ll\nDobrý den, jak se máte?"}
+{"i": 654, "text": "U.S.A. 1990s 2nd 3rd 4th 21st123456789OK"}
+{"i": 655, "text": "{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}\tمرحبا بالعالم\tmultiple    inner     spaces"}
+{"i": 656, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null} ПРИВЕТ ВСЕМ! КАК ДЕЛА? 's"}
+{"i": 657, "text": "नमस्ते दुनिया\t10%"}
+{"i": 658, "text": "Tiếng Việt có dấu: Hà Nội, Đà Nẵng.  'S  <pad><unk>  😀"}
+{"i": 659, "text": "<think>\nreasoning\n</think>\n\nanswerPřipomeň mi zavolat mamince v 18:00.Напомни мне позвонить маме в 18:00.🤖 beep"}
+{"i": 660, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}\t[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]"}
+{"i": 661, "text": "Ünïcödé ïs fün  Москва — столица России.  Напомни мне позвонить маме в 18:00.  한국어 문장입니다."}
+{"i": 662, "text": "{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"} — Ελληνικά και English mixed с русским и češtinou."}
+{"i": 663, "text": "{\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}, Vypni prosím televizi v obývacím pokoji., ❤️, ∀x∈ℝ: x²≥0, ∑ᵢ aᵢ = ∫₀¹ f(x) dx ≈ π/4"}
+{"i": 664, "text": "Great job! 🎉🎉🎉1 000 000ｶﾀｶﾅ½ ¾ ⅓"}
+{"i": 665, "text": "{\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}\t1e-10\t// comment\n/* block\n   comment */\n# hash comment\t👩🏾‍🚀 to the 🌕"}
+{"i": 666, "text": "ПРИВЕТ ВСЕМ! КАК ДЕЛА?     The meeting was moved from Monday to Wednesday, 10:00-11:30 CET."}
+{"i": 667, "text": "What's the weather like in Prague this weekend?  Բարեւ աշխարհ  ❤️  otázka s výběrem: kterou místnost uklidit jako první?"}
+{"i": 668, "text": "Hello world     indented\n\tmixed tabs\n        deeper"}
+{"i": 669, "text": "<|vision_start|><|image_pad|><|vision_end|>\n<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n"}
+{"i": 670, "text": "∀x∈ℝ: x²≥0, ∑ᵢ aᵢ = ∫₀¹ f(x) dx ≈ π/4\tgit commit -m \"fix: handle \\\"quotes\\\"\" && git push origin main\tZapni světlo v obýváku.\tВключи свет на кухне."}
+{"i": 671, "text": "<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n\tЁлка, ёжик, объём, подъезд, съёмка."}
+{"i": 672, "text": "{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]} 🧑‍💻 coding at 3am ☕"}
+{"i": 673, "text": "👩🏾‍🚀 to the 🌕 — й ё ъ ь щ ы э ю я"}
+{"i": 674, "text": "    indented\n\tmixed tabs\n        deeper\tKolik stojí jízdenka z Prahy do Ostravy?"}
+{"i": 675, "text": "10%  {\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}  1 000 000  {\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}"}
+{"i": 676, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null} 👍🏽 def add(a, b):\n    return a + b\n fn main() {\n    println!(\"Hello, {}!\", name);\n}\n"}
+{"i": 677, "text": "multiple    inner     spaces\t<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n\tDěkuji mnohokrát!\t{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}"}
+{"i": 678, "text": "Напомни мне позвонить маме в 18:00., 'll, ..............., {\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}"}
+{"i": 679, "text": "\u0000  fn main() {\n    println!(\"Hello, {}!\", name);\n}\n"}
+{"i": 680, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}\n[CLS] hello [SEP] world [SEP]"}
+{"i": 681, "text": "<start_of_turn>user\nhi<end_of_turn>\n12:34:56"}
+{"i": 682, "text": "Straße Maß Fuß ẞ — Ano. Ne. Možná."}
+{"i": 683, "text": "Schůzka se přesouvá na středu 10:00–11:30.  Chyba: soubor nebyl nalezen."}
+{"i": 684, "text": "+420 777 123 456  <start_of_turn>user\nhi<end_of_turn>  {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}"}
+{"i": 685, "text": "Іван та Їжак (укр.)\t<|im_sta"}
+{"i": 686, "text": "{\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}  🇨🇿🇷🇺🇺🇸  {\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}"}
+{"i": 687, "text": "Сколько стоит доставка в Санкт-Петербург? — 🧑‍💻 coding at 3am ☕"}
+{"i": 688, "text": "[PAD][UNK]\n!!!???"}
+{"i": 689, "text": "١٢٣٤٥٦٧٨٩\n<|im_sta\n© ® ™ § ¶ † ‡ • … ‰"}
+{"i": 690, "text": "ñö <|endoftext|> <pad><unk>"}
+{"i": 691, "text": "Great job! 🎉🎉🎉  <pad><unk>  [MASK] is a [MASK]."}
+{"i": 692, "text": "x = [1, 2, 3]; y = {\"k\": (4, 5)}; z = lambda q: q**2  مرحبا بالعالم  2026-11-04  <bos>start<eos>"}
+{"i": 693, "text": "Ελληνικά και English mixed с русским и češtinou.\n😀\n　\n{\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}"}
+{"i": 694, "text": "Error: connection refused (errno=111) at 127.0.0.1:8001, fn main() {\n    println!(\"Hello, {}!\", name);\n}\n, ====== ------ ****** ######"}
+{"i": 695, "text": "Tab\tseparated\tvalues\t{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}"}
+{"i": 696, "text": "#include <stdio.h>\nint main(void) { printf(\"%d\\n\", 42); return 0; } — Merhaba dünya, İstanbul’da ılık bir gün. — def add(a, b):\n    return a + b\n"}
+{"i": 697, "text": "<bos>start<eos> — Straße Maß Fuß ẞ — Съешь же ещё этих мягких французских булок, да выпей чаю."}
+{"i": 698, "text": "[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}] — fn main() {\n    println!(\"Hello, {}!\", name);\n}\n"}
+{"i": 699, "text": "a=1;b=2;c=a+b;print(c)  й ё ъ ь щ ы э ю я  x = [1, 2, 3]; y = {\"k\": (4, 5)}; z = lambda q: q**2"}
+{"i": 700, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}\t<start_of_turn>user\nhi<end_of_turn>"}
+{"i": 701, "text": "+420 777 123 456\t❤️"}
+{"i": 702, "text": "Ano. Ne. Možná. — Напомни мне позвонить маме в 18:00. — Ｆｕｌｌｗｉｄｔｈ —    leading spaces"}
+{"i": 703, "text": "Great job! 🎉🎉🎉\t🤖 beep"}
+{"i": 704, "text": "→ ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷\tNo."}
+{"i": 705, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}  日本語のテキストとカタカナ、ひらがな。"}
+{"i": 706, "text": "{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}, © ® ™ § ¶ † ‡ • … ‰"}
+{"i": 707, "text": "SELECT id, name FROM users WHERE age >= 18 ORDER BY name DESC; — Список покупок:\n- молоко\n- хлеб\n- яйца — Vypni prosím televizi v obývacím pokoji. — <tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call>"}
+{"i": 708, "text": "∀x∈ℝ: x²≥0, ∑ᵢ aᵢ = ∫₀¹ f(x) dx ≈ π/4\n10%\n<tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call>"}
+{"i": 709, "text": "{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}  вопрос с выбором: какую комнату убрать первой?  Пожалуйста, выключи телевизор в гостиной.  Список покупок:\n- молоко\n- хлеб\n- яйца"}
+{"i": 710, "text": "Сколько стоит доставка в Санкт-Петербург? 12:34:56 Řeřicha, čtvrť, scvrnkls, zmrzl, prst. Jaké bude zítra počasí v Brně?"}
+{"i": 711, "text": "😀😃😄😁😆😅😂🤣 ' Tab\tseparated\tvalues"}
+{"i": 712, "text": "<bos>start<eos>\t{\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}\t👩🏾‍🚀 to the 🌕"}
+{"i": 713, "text": "[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]  Please book a table for two at 7:30pm tomorrow."}
+{"i": 714, "text": "   leading spaces\nΓειά σου Κόσμε"}
+{"i": 715, "text": "{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}<mask> token <mask>"}
+{"i": 716, "text": "ｶﾀｶﾅ  Jaké bude zítra počasí v Brně?  Привет, мир!  1,000,000"}
+{"i": 717, "text": "a b\t<|im_sta\te.g. i.e. etc. vs. a.m. p.m.\tdef add(a, b):\n    return a + b\n"}
+{"i": 718, "text": "<|endoftext|> — Ｆｕｌｌｗｉｄｔｈ — '"}
+{"i": 719, "text": "[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]Zapni světlo v obýváku."}
+{"i": 720, "text": "42́alone"}
+{"i": 721, "text": "Řeřicha, čtvrť, scvrnkls, zmrzl, prst.\tŠKODA AUTO a.s., Tř. Václava Klementa 869, Mladá Boleslav"}
+{"i": 722, "text": "<mask> token <mask>, 🏳️‍🌈"}
+{"i": 723, "text": "a=1;b=2;c=a+b;print(c)    indented\n\tmixed tabs\n        deeperDobrý den, jak se máte?"}
+{"i": 724, "text": "\r\tСумма: 1 234,56 ₽ (включая НДС 20 %).\t..............."}
+{"i": 725, "text": "Zapni světlo v obýváku.  Děkuji mnohokrát!"}
+{"i": 726, "text": "مرحبا بالعالم  Can you translate 'good morning' into Czech and Russian?"}
+{"i": 727, "text": "Москва — столица России., Здравствуйте! Чем могу помочь?, Jaké bude zítra počasí v Brně?, <pad><unk>"}
+{"i": 728, "text": "-0.001\tΓειά σου Κόσμε\t🇨🇿🇷🇺🇺🇸\t<tool_response>\nok\n</tool_response>"}
+{"i": 729, "text": "Сколько стоит доставка в Санкт-Петербург?Ď Ť Ň Ů Ě Ř Ž Š Č ď ť ň ů ě ř ž š čThe quick brown fox jumps over the lazy dog."}
+{"i": 730, "text": "What's the weather like in Prague this weekend?\tй ё ъ ь щ ы э ю я\ttext<|im_start|>text"}
+{"i": 731, "text": " line sep para sep \n x̀́̂ Ano. Ne. Možná."}
+{"i": 732, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null} — Включи свет на кухне."}
+{"i": 733, "text": "{\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n} — a b — ١٢٣٤٥٦٧٨٩ — Can you translate 'good morning' into Czech and Russian?"}
+{"i": 734, "text": "1e-10, {\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}"}
+{"i": 735, "text": "a=1;b=2;c=a+b;print(c) 你好，世界！今天天气怎么样？"}
+{"i": 736, "text": "\u0000, [{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}], 🇨🇿🇷🇺🇺🇸, git commit -m \"fix: handle \\\"quotes\\\"\" && git push origin main"}
+{"i": 737, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}  fn main() {\n    println!(\"Hello, {}!\", name);\n}\n  {\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}  한국어 문장입니다."}
+{"i": 738, "text": "ÆØÅ æøå otázka s výběrem: kterou místnost uklidit jako první?"}
+{"i": 739, "text": "สวัสดีชาวโลกОшибка: файл не найден (код 404)."}
+{"i": 740, "text": "text<|im_start|>text, Ｆｕｌｌｗｉｄｔｈ, ÆØÅ æøå, Tiếng Việt có dấu: Hà Nội, Đà Nẵng."}
+{"i": 741, "text": "How many km is it from Brno to Ostrava?, x̀́̂, 一二三"}
+{"i": 742, "text": "Ano. Ne. Možná.\ngit commit -m \"fix: handle \\\"quotes\\\"\" && git push origin main\n½ ¾ ⅓\nError: connection refused (errno=111) at 127.0.0.1:8001"}
+{"i": 743, "text": "fn main() {\n    println!(\"Hello, {}!\", name);\n}\n, 1 000 000"}
+{"i": 744, "text": "© ® ™ § ¶ † ‡ • … ‰👩🏾‍🚀 to the 🌕😀"}
+{"i": 745, "text": "<div class=\"a\" id='b'><p>Hi &amp; bye</p></div> — <mask> token <mask> — 3.14159"}
+{"i": 746, "text": "😀\nThe quick brown fox jumps over the lazy dog."}
+{"i": 747, "text": "🙂  's  Привет 👋 мир"}
+{"i": 748, "text": "score question: Rate the urgency of this message from 1 to 5. <|<|im_end|>|> 한국어 문장입니다."}
+{"i": 749, "text": "[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}] [{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]"}
+{"i": 750, "text": "1 000 000 → ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷ Schůzka se přesouvá na středu 10:00–11:30. <|im_sta"}
+{"i": 751, "text": "Straße Maß Fuß ẞ\tनमस्ते दुनिया"}
+{"i": 752, "text": "2026-11-04Vypni prosím televizi v obývacím pokoji."}
+{"i": 753, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}\t{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}"}
+{"i": 754, "text": "नमस्ते दुनिया\tmultiple    inner     spaces\tx = [1, 2, 3]; y = {\"k\": (4, 5)}; z = lambda q: q**2\t1 000 000"}
+{"i": 755, "text": "{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}let v: Vec<u8> = vec![0x00, 0xFF, 0b1010];"}
+{"i": 756, "text": "שלום עולם 👩🏾‍🚀 to the 🌕 😀😃😄😁😆😅😂🤣"}
+{"i": 757, "text": "Řeřicha, čtvrť, scvrnkls, zmrzl, prst. — 3.14159 — <|im_end|><|im_end|> — {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}"}
+{"i": 758, "text": "👍🏽  Сколько стоит доставка в Санкт-Петербург?  {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}  Сумма: 1 234,56 ₽ (включая НДС 20 %)."}
+{"i": 759, "text": "fn main() {\n    println!(\"Hello, {}!\", name);\n}\n\t🤖 beep\t    indented\n\tmixed tabs\n        deeper\t{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}"}
+{"i": 760, "text": "Turn off the lights in the living room., 1 000 000, 7"}
+{"i": 761, "text": "Summarize this e-mail thread in three bullet points.\nΕλληνικά και English mixed с русским и češtinou.\n🏳️‍🌈"}
+{"i": 762, "text": "مرحبا بالعالم Jaké bude zítra počasí v Brně?"}
+{"i": 763, "text": "❤️, 一二三"}
+{"i": 764, "text": "!!!???\ncafé naïve résumé coöperate façade jalapeño\nĎ Ť Ň Ů Ě Ř Ž Š Č ď ť ň ů ě ř ž š č"}
+{"i": 765, "text": "<bos>start<eos>\tHow many km is it from Brno to Ostrava?\tМы встретимся в понедельник в 10:30 по Праге."}
+{"i": 766, "text": "Переведи «good morning» на чешский., score question: Rate the urgency of this message from 1 to 5., [{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]"}
+{"i": 767, "text": "'ll🧑‍💻 coding at 3am ☕Напомни мне позвонить маме в 18:00."}
+{"i": 768, "text": "👨‍👩‍👧‍👦\n一二三\nSELECT id, name FROM users WHERE age >= 18 ORDER BY name DESC;"}
+{"i": 769, "text": "<pad><unk>\nSELECT id, name FROM users WHERE age >= 18 ORDER BY name DESC;\n你好，世界！今天天气怎么样？\n1e-10"}
+{"i": 770, "text": "Řeřicha, čtvrť, scvrnkls, zmrzl, prst.\t{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}"}
+{"i": 771, "text": "مرحبا بالعالم\t{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}\t''\t<think>\nreasoning\n</think>\n\nanswer"}
+{"i": 772, "text": "　\tTurn off the lights in the living room."}
+{"i": 773, "text": "ñö\tThe meeting was moved from Monday to Wednesday, 10:00-11:30 CET.\t<tool_response>\nok\n</tool_response>"}
+{"i": 774, "text": "a b — \n — 🏳️‍🌈 — �"}
+{"i": 775, "text": "� — Здравствуйте! Чем могу помочь? — 42"}
+{"i": 776, "text": "[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]class Foo(Bar):\n    \"\"\"Docstring.\"\"\"\n    def __init__(self): passKolik stojí jízdenka z Prahy do Ostravy?"}
+{"i": 777, "text": "1️⃣2️⃣#️⃣Ünïcödé ïs fün{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}"}
+{"i": 778, "text": "'Он сказал: \"Я приду завтра\", — и ушёл."}
+{"i": 779, "text": "👍🏽\t1 000 000"}
+{"i": 780, "text": "ｶﾀｶﾅ, Ano. Ne. Možná., def add(a, b):\n    return a + b\n"}
+{"i": 781, "text": "你好，世界！今天天气怎么样？ — #include <stdio.h>\nint main(void) { printf(\"%d\\n\", 42); return 0; } — def add(a, b):\n    return a + b\n"}
+{"i": 782, "text": "'  2026-11-04"}
+{"i": 783, "text": "  for i in $(seq 1 10); do echo \"$i\"; done½ ¾ ⅓"}
+{"i": 784, "text": "7, Ёлка, ёжик, объём, подъезд, съёмка."}
+{"i": 785, "text": "Zapni světlo v obýváku.\t<|endoftext|>\tสวัสดีชาวโลก\tGreat job! 🎉🎉🎉"}
+{"i": 786, "text": "Привет, мир!  <mask> token <mask>  Переведи «good morning» на чешский.  '''re"}
+{"i": 787, "text": " U.S.A. 1990s 2nd 3rd 4th 21st"}
+{"i": 788, "text": "日本語のテキストとカタカナ、ひらがな。 — Can you translate 'good morning' into Czech and Russian? — <div class=\"a\" id='b'><p>Hi &amp; bye</p></div> — {\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}"}
+{"i": 789, "text": "Мы встретимся в понедельник в 10:30 по Праге., ﬁ ﬂ ﬃ, 🙂,     indented\n\tmixed tabs\n        deeper"}
+{"i": 790, "text": "Zapni světlo v obýváku.[PAD][UNK]"}
+{"i": 791, "text": "[PAD][UNK] Děkuji mnohokrát! Включи свет на кухне.  line sep para sep"}
+{"i": 792, "text": "🤖 beep\n em space\n<|fim_prefix|>a<|fim_suffix|>b<|fim_middle|>\n{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}"}
+{"i": 793, "text": "😀😃😄😁😆😅😂🤣 let v: Vec<u8> = vec![0x00, 0xFF, 0b1010]; Включи свет на кухне."}
+{"i": 794, "text": "Tab\tseparated\tvalues\nСколько стоит доставка в Санкт-Петербург?\nAno. Ne. Možná."}
+{"i": 795, "text": "<|vision_start|><|image_pad|><|vision_end|>\nСъешь же ещё этих мягких французских булок, да выпей чаю.\nconst x = await fetch(`/api/v1/items?id=${id}`);\n{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}"}
+{"i": 796, "text": "-0.001 ====== ------ ****** ###### <|im_sta"}
+{"i": 797, "text": "3.14159 a 0"}
+{"i": 798, "text": "�, 　"}
+{"i": 799, "text": "Москва — столица России., สวัสดีชาวโลก, {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}, a"}
+{"i": 800, "text": "{\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}  日本語のテキストとカタカナ、ひらがな。  [{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]"}
+{"i": 801, "text": "一二三 مرحبا بالعالم Summarize this e-mail thread in three bullet points. ქართული ენა"}
+{"i": 802, "text": "a b\n[PAD][UNK]\n{\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}\nStraße Maß Fuß ẞ"}
+{"i": 803, "text": "مرحبا بالعالم 🏳️‍🌈"}
+{"i": 804, "text": "{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}\t line sep para sep"}
+{"i": 805, "text": "Пожалуйста, выключи телевизор в гостиной.→ ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷​ zero​width‍ joiner﻿ bom<|im_sta"}
+{"i": 806, "text": "<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n, Zapni světlo v obýváku."}
+{"i": 807, "text": "{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"} Привет, мир!"}
+{"i": 808, "text": "ŠKODA AUTO a.s., Tř. Václava Klementa 869, Mladá Boleslav, Dobrý den, jak se máte?, Připomeň mi zavolat mamince v 18:00."}
+{"i": 809, "text": "{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}// comment\n/* block\n   comment */\n# hash comment"}
+{"i": 810, "text": "Kolik stojí jízdenka z Prahy do Ostravy? Բարեւ աշխարհ +420 777 123 456"}
+{"i": 811, "text": "    indented\n\tmixed tabs\n        deeper — trailing spaces    — {\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}"}
+{"i": 812, "text": "Připomeň mi zavolat mamince v 18:00. {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}"}
+{"i": 813, "text": "<|endoftext|>, <tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call>"}
+{"i": 814, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null} 一二三"}
+{"i": 815, "text": "Děkuji mnohokrát!  ÆØÅ æøå  ｶﾀｶﾅ  <mask> token <mask>"}
+{"i": 816, "text": "Hello world — \r\n — -0.001 — 0x1F 0o17 0b101"}
+{"i": 817, "text": "<|vision_start|><|image_pad|><|vision_end|>\t..............."}
+{"i": 818, "text": "Error: connection refused (errno=111) at 127.0.0.1:8001e.g. i.e. etc. vs. a.m. p.m."}
+{"i": 819, "text": "Straße Maß Fuß ẞ, <tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call>, Ｆｕｌｌｗｉｄｔｈ"}
+{"i": 820, "text": "   leading spacesשלום עולםÜnïcödé ïs fün[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]"}
+{"i": 821, "text": "<|<|im_end|>|>, How many km is it from Brno to Ostrava?, e.g. i.e. etc. vs. a.m. p.m., <|im_sta"}
+{"i": 822, "text": " \nfor i in $(seq 1 10); do echo \"$i\"; done"}
+{"i": 823, "text": "[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]🏳️‍🌈"}
+{"i": 824, "text": "<div class=\"a\" id='b'><p>Hi &amp; bye</p></div>\tThe variable `max_len` must be ≤ 512 and ≥ 1."}
+{"i": 825, "text": "Іван та Їжак (укр.)Это срочно? Ответь «да» или «нет»."}
+{"i": 826, "text": "ПРИВЕТ ВСЕМ! КАК ДЕЛА? x = [1, 2, 3]; y = {\"k\": (4, 5)}; z = lambda q: q**2 नमस्ते दुनिया Zapni světlo v obýváku."}
+{"i": 827, "text": "你好，世界！今天天气怎么样？ 🇨🇿🇷🇺🇺🇸"}
+{"i": 828, "text": "CRLF line\r\nnext line\r\n Great job! 🎉🎉🎉 \r"}
+{"i": 829, "text": "x = [1, 2, 3]; y = {\"k\": (4, 5)}; z = lambda q: q**2, \r, Какая погода будет завтра в Москве?"}
+{"i": 830, "text": "{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}, class Foo(Bar):\n    \"\"\"Docstring.\"\"\"\n    def __init__(self): pass"}
+{"i": 831, "text": "→ ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷  №5"}
+{"i": 832, "text": "🤖 beep — Děkuji mnohokrát!"}
+{"i": 833, "text": "Γειά σου Κόσμε  {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}  SELECT id, name FROM users WHERE age >= 18 ORDER BY name DESC;  <|fim_prefix|>a<|fim_suffix|>b<|fim_middle|>"}
+{"i": 834, "text": "🙂\tTiếng Việt có dấu: Hà Nội, Đà Nẵng.\t1,000,000\tCena: 1 299,90 Kč vč. DPH 21 %."}
+{"i": 835, "text": "Schůzka se přesouvá na středu 10:00–11:30., {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}, Привет 👋 мир, ====== ------ ****** ######"}
+{"i": 836, "text": "→ ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷ — <start_of_turn>user\nhi<end_of_turn>"}
+{"i": 837, "text": "+420 777 123 456\n👍🏽\n \nAhoj 🇨🇿!"}
+{"i": 838, "text": "й ё ъ ь щ ы э ю я em space10%Chyba: soubor nebyl nalezen."}
+{"i": 839, "text": "❤️, 🇨🇿🇷🇺🇺🇸, 1e-10"}
+{"i": 840, "text": "def add(a, b):\n    return a + b\n Vypni prosím televizi v obývacím pokoji. Список покупок:\n- молоко\n- хлеб\n- яйца Cena: 1 299,90 Kč vč. DPH 21 %."}
+{"i": 841, "text": "​ zero​width‍ joiner﻿ bom  🇨🇿🇷🇺🇺🇸  x = [1, 2, 3]; y = {\"k\": (4, 5)}; z = lambda q: q**2"}
+{"i": 842, "text": "Zapni světlo v obýváku.\nDěkuji mnohokrát!"}
+{"i": 843, "text": "Это срочно? Ответь «да» или «нет».<div class=\"a\" id='b'><p>Hi &amp; bye</p></div>"}
+{"i": 844, "text": "Բարեւ աշխարհ\nStraße Maß Fuß ẞ"}
+{"i": 845, "text": "Ошибка: файл не найден (код 404). {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n} [MASK] is a [MASK]."}
+{"i": 846, "text": "1234567891e-10Merhaba dünya, İstanbul’da ılık bir gün."}
+{"i": 847, "text": "Сумма: 1 234,56 ₽ (включая НДС 20 %).Don't stop believing."}
+{"i": 848, "text": "🇨🇿🇷🇺🇺🇸, CRLF line\r\nnext line\r\n, 1,000,000, 한국어 문장입니다."}
+{"i": 849, "text": "👩🏾‍🚀 to the 🌕Мы встретимся в понедельник в 10:30 по Праге.10%// comment\n/* block\n   comment */\n# hash comment"}
+{"i": 850, "text": "a\nПожалуйста, выключи телевизор в гостиной.\n<|endoftext|>"}
+{"i": 851, "text": "Переведи «good morning» на чешский. — Remind me to call mom at 6. — ŠKODA AUTO a.s., Tř. Václava Klementa 869, Mladá Boleslav"}
+{"i": 852, "text": "\r\n  a=1;b=2;c=a+b;print(c)"}
+{"i": 853, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}\nline one\nline two\nline three\n<|endoftext|>\n日本語のテキストとカタカナ、ひらがな。"}
+{"i": 854, "text": "{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}\tTab\tseparated\tvalues\tМосква — столица России.\t{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}"}
+{"i": 855, "text": "Merhaba dünya, İstanbul’da ılık bir gün. — Příliš žluťoučký kůň úpěl ďábelské ódy. — {\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"} — 0"}
+{"i": 856, "text": "Γειά σου Κόσμε\n\n"}
+{"i": 857, "text": "👨‍👩‍👧‍👦  "}
+{"i": 858, "text": " line sep para sep {\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null} #include <stdio.h>\nint main(void) { printf(\"%d\\n\", 42); return 0; } <div class=\"a\" id='b'><p>Hi &amp; bye</p></div>"}
+{"i": 859, "text": "====== ------ ****** ######, Summarize this e-mail thread in three bullet points., class Foo(Bar):\n    \"\"\"Docstring.\"\"\"\n    def __init__(self): pass, Připomeň mi zavolat mamince v 18:00."}
+{"i": 860, "text": "שלום עולם — Mr. Smith's car costs $12,345.67 (incl. 21% VAT). — Γειά σου Κόσμε — <start_of_turn>user\nhi<end_of_turn>"}
+{"i": 861, "text": "  \nԲարեւ աշխարհ"}
+{"i": 862, "text": "x', مرحبا بالعالم, {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}"}
+{"i": 863, "text": "const x = await fetch(`/api/v1/items?id=${id}`);let v: Vec<u8> = vec![0x00, 0xFF, 0b1010];한국어 문장입니다."}
+{"i": 864, "text": "   leading spaces\t42\t====== ------ ****** ######"}
+{"i": 865, "text": "<start_of_turn>user\nhi<end_of_turn>Ünïcödé ïs fünconst x = await fetch(`/api/v1/items?id=${id}`);====== ------ ****** ######"}
+{"i": 866, "text": "Zapni světlo v obýváku., 👨‍👩‍👧‍👦, ქართული ენა"}
+{"i": 867, "text": "Summarize this e-mail thread in three bullet points. I'LL BE THERE AT 5 O'CLOCK! ́alone Список покупок:\n- молоко\n- хлеб\n- яйца"}
+{"i": 868, "text": "Nákupní seznam:\n- mléko\n- chléb\n- vejce\n{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}"}
+{"i": 869, "text": "Příliš žluťoučký kůň úpěl ďábelské ódy., {\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}, {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}, שלום עולם"}
+{"i": 870, "text": "0x1F 0o17 0b101, x̀́̂"}
+{"i": 871, "text": "© ® ™ § ¶ † ‡ • … ‰Nákupní seznam:\n- mléko\n- chléb\n- vejceKolik stojí jízdenka z Prahy do Ostravy?\r\n"}
+{"i": 872, "text": "Какая погода будет завтра в Москве?\n​ zero​width‍ joiner﻿ bom\n<|endoftext|>"}
+{"i": 873, "text": "#include <stdio.h>\nint main(void) { printf(\"%d\\n\", 42); return 0; }\t​ zero​width‍ joiner﻿ bom\t→ ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷\tनमस्ते दुनिया"}
+{"i": 874, "text": "Включи свет на кухне.\n-0.001"}
+{"i": 875, "text": "Is this invoice overdue?\n\n\n"}
+{"i": 876, "text": "ﬁ ﬂ ﬃ  → ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷"}
+{"i": 877, "text": "|im_start|><div class=\"a\" id='b'><p>Hi &amp; bye</p></div><|<|im_end|>|>Chyba: soubor nebyl nalezen."}
+{"i": 878, "text": "{\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n} — №5 — 😀😃😄😁😆😅😂🤣"}
+{"i": 879, "text": "<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n — 1,000,000"}
+{"i": 880, "text": "{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}"}
+{"i": 881, "text": "............... — <mask> token <mask>"}
+{"i": 882, "text": "Summarize this e-mail thread in three bullet points. — {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}"}
+{"i": 883, "text": "<tool_response>\nok\n</tool_response>\t„Uvidíme se zítra,“ řekl a odešel.\t🏳️‍🌈"}
+{"i": 884, "text": "Merhaba dünya, İstanbul’da ılık bir gün., fn main() {\n    println!(\"Hello, {}!\", name);\n}\n, 👩🏾‍🚀 to the 🌕, Ano. Ne. Možná."}
+{"i": 885, "text": "0x1F 0o17 0b101  Пожалуйста, выключи телевизор в гостиной."}
+{"i": 886, "text": "❤️Kolik stojí jízdenka z Prahy do Ostravy?"}
+{"i": 887, "text": "� — 你好，世界！今天天气怎么样？ — #include <stdio.h>\nint main(void) { printf(\"%d\\n\", 42); return 0; } — {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}"}
+{"i": 888, "text": "  , Error: connection refused (errno=111) at 127.0.0.1:8001, 'S"}
+{"i": 889, "text": "<think>\nreasoning\n</think>\n\nanswer\nTiếng Việt có dấu: Hà Nội, Đà Nẵng."}
+{"i": 890, "text": "[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]\n3.14159"}
+{"i": 891, "text": "<think>\nreasoning\n</think>\n\nanswer  Іван та Їжак (укр.)"}
+{"i": 892, "text": "No. — otázka s výběrem: kterou místnost uklidit jako první?"}
+{"i": 893, "text": "{\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}, 3.14159"}
+{"i": 894, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}\nWe'll see what they've done — and what you'd say.\nԲարեւ աշխարհ"}
+{"i": 895, "text": "١٢٣٤٥٦٧٨٩  日本語のテキストとカタカナ、ひらがな。"}
+{"i": 896, "text": "[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]  [MASK] is a [MASK].  a  Москва — столица России."}
+{"i": 897, "text": "Zapni světlo v obýváku. SELECT id, name FROM users WHERE age >= 18 ORDER BY name DESC; Привет, мир! Zapni světlo v obýváku."}
+{"i": 898, "text": "def add(a, b):\n    return a + b\n\nСумма: 1 234,56 ₽ (включая НДС 20 %)."}
+{"i": 899, "text": "Summarize this e-mail thread in three bullet points.\n日本語のテキストとカタカナ、ひらがな。\n<div class=\"a\" id='b'><p>Hi &amp; bye</p></div>\n{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}"}
+{"i": 900, "text": "<|im_sta git commit -m \"fix: handle \\\"quotes\\\"\" && git push origin main for i in $(seq 1 10); do echo \"$i\"; done '"}
+{"i": 901, "text": "😀, Ano. Ne. Možná., №5, Nákupní seznam:\n- mléko\n- chléb\n- vejce"}
+{"i": 902, "text": "a=1;b=2;c=a+b;print(c), Tiếng Việt có dấu: Hà Nội, Đà Nẵng., <think>\nreasoning\n</think>\n\nanswer"}
+{"i": 903, "text": "text<|im_start|>text [{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}] What's the weather like in Prague this weekend?"}
+{"i": 904, "text": "\u0000, ́alone, Great job! 🎉🎉🎉, 1e-10"}
+{"i": 905, "text": "é สวัสดีชาวโลก Is this invoice overdue? <|endoftext|>"}
+{"i": 906, "text": "let v: Vec<u8> = vec![0x00, 0xFF, 0b1010];, text<|im_start|>text"}
+{"i": 907, "text": "\u0000   +420 777 123 456 x'"}
+{"i": 908, "text": "#include <stdio.h>\nint main(void) { printf(\"%d\\n\", 42); return 0; }\ntext<|im_start|>text"}
+{"i": 909, "text": "ŠKODA AUTO a.s., Tř. Václava Klementa 869, Mladá Boleslav  Какая погода будет завтра в Москве?  Привет, мир!  „Uvidíme se zítra,“ řekl a odešel."}
+{"i": 910, "text": "Сколько стоит доставка в Санкт-Петербург? fn main() {\n    println!(\"Hello, {}!\", name);\n}\n  em space 😀"}
+{"i": 911, "text": "10%, <tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call>, \n"}
+{"i": 912, "text": "It's a test, isn't it?\nMr. Smith's car costs $12,345.67 (incl. 21% VAT).\n١٢٣٤٥٦٧٨٩"}
+{"i": 913, "text": "x̀́̂\tІван та Їжак (укр.)\t\n\n"}
+{"i": 914, "text": "Set the thermostat to 21.5 degrees Celsius.\t<|<|im_end|>|>"}
+{"i": 915, "text": "a, trailing spaces   "}
+{"i": 916, "text": "{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"} — let v: Vec<u8> = vec![0x00, 0xFF, 0b1010];"}
+{"i": 917, "text": "© ® ™ § ¶ † ‡ • … ‰OK"}
+{"i": 918, "text": "Съешь же ещё этих мягких французских булок, да выпей чаю. — Γειά σου Κόσμε"}
+{"i": 919, "text": "'s — Chyba: soubor nebyl nalezen. —  line sep para sep"}
+{"i": 920, "text": "😀😃😄😁😆😅😂🤣 Kolik stojí jízdenka z Prahy do Ostravy? if (a != b && c <= d || !e) { x += 1; y -= 2; z *= 3; } We'll see what they've done — and what you'd say."}
+{"i": 921, "text": "Vypni prosím televizi v obývacím pokoji. — ｶﾀｶﾅ — مرحبا بالعالم"}
+{"i": 922, "text": "สวัสดีชาวโลก — Chyba: soubor nebyl nalezen. — ∀x∈ℝ: x²≥0, ∑ᵢ aᵢ = ∫₀¹ f(x) dx ≈ π/4"}
+{"i": 923, "text": "0x1F 0o17 0b101, <|im_end|><|im_end|>, It's a test, isn't it?"}
+{"i": 924, "text": "вопрос с выбором: какую комнату убрать первой?, Nákupní seznam:\n- mléko\n- chléb\n- vejce, otázka s výběrem: kterou místnost uklidit jako první?"}
+{"i": 925, "text": "日本語のテキストとカタカナ、ひらがな。\t'll\t你好，世界！今天天气怎么样？\tgit commit -m \"fix: handle \\\"quotes\\\"\" && git push origin main"}
+{"i": 926, "text": "Ελληνικά και English mixed с русским и češtinou.\né\nI'LL BE THERE AT 5 O'CLOCK!"}
+{"i": 927, "text": "Пожалуйста, выключи телевизор в гостиной.\t\r\n\tIt's a test, isn't it?"}
+{"i": 928, "text": "SELECT id, name FROM users WHERE age >= 18 ORDER BY name DESC;\n    indented\n\tmixed tabs\n        deeper\nKolik stojí jízdenka z Prahy do Ostravy?\n "}
+{"i": 929, "text": "→ ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷ {\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}} ŠKODA AUTO a.s., Tř. Václava Klementa 869, Mladá Boleslav 123456789"}
+{"i": 930, "text": "Іван та Їжак (укр.)\tZapni světlo v obýváku.\t<bos>start<eos>"}
+{"i": 931, "text": "Kolik stojí jízdenka z Prahy do Ostravy? 1 000 000 #include <stdio.h>\nint main(void) { printf(\"%d\\n\", 42); return 0; } Ошибка: файл не найден (код 404)."}
+{"i": 932, "text": "<|im_sta, Straße Maß Fuß ẞ, {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}, 0x1F 0o17 0b101"}
+{"i": 933, "text": "<pad><unk> — {\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}"}
+{"i": 934, "text": "สวัสดีชาวโลก em space"}
+{"i": 935, "text": "∀x∈ℝ: x²≥0, ∑ᵢ aᵢ = ∫₀¹ f(x) dx ≈ π/4, 123456789, <|fim_prefix|>a<|fim_suffix|>b<|fim_middle|>, <think>\nreasoning\n</think>\n\nanswer"}
+{"i": 936, "text": "    indented\n\tmixed tabs\n        deeper 's"}
+{"i": 937, "text": "Γειά σου Κόσμε123456789"}
+{"i": 938, "text": "\n{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}"}
+{"i": 939, "text": "😀😃😄😁😆😅😂🤣, 🙂"}
+{"i": 940, "text": "    indented\n\tmixed tabs\n        deeper — 2026-11-04 — שלום עולם — Включи свет на кухне."}
+{"i": 941, "text": "Включи свет на кухне. —     indented\n\tmixed tabs\n        deeper — Привет, мир! — → ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷"}
+{"i": 942, "text": "Děkuji mnohokrát!  [CLS] hello [SEP] world [SEP]"}
+{"i": 943, "text": "\u0000, \u0001\u0002, Schůzka se přesouvá na středu 10:00–11:30."}
+{"i": 944, "text": "<tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call>Great job! 🎉🎉🎉1,000,000<|vision_start|><|image_pad|><|vision_end|>"}
+{"i": 945, "text": "<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n\tPřipomeň mi zavolat mamince v 18:00.\t→ ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷\tМы встретимся в понедельник в 10:30 по Праге."}
+{"i": 946, "text": "text<|im_start|>text7"}
+{"i": 947, "text": "1e-10\n½ ¾ ⅓"}
+{"i": 948, "text": "∀x∈ℝ: x²≥0, ∑ᵢ aᵢ = ∫₀¹ f(x) dx ≈ π/4 Zapni světlo v obýváku. Ano. Ne. Možná."}
+{"i": 949, "text": "🏳️‍🌈 — Great job! 🎉🎉🎉 — 👨‍👩‍👧‍👦 — 한국어 문장입니다."}
+{"i": 950, "text": "7 — 😀😃😄😁😆😅😂🤣 — 'll"}
+{"i": 951, "text": "score question: Rate the urgency of this message from 1 to 5. x' café naïve résumé coöperate façade jalapeño 🇨🇿🇷🇺🇺🇸"}
+{"i": 952, "text": "Привет, мир! — \t — สวัสดีชาวโลก — Great job! 🎉🎉🎉"}
+{"i": 953, "text": "[PAD][UNK] ∀x∈ℝ: x²≥0, ∑ᵢ aᵢ = ∫₀¹ f(x) dx ≈ π/4 „Uvidíme se zítra,“ řekl a odešel. git commit -m \"fix: handle \\\"quotes\\\"\" && git push origin main"}
+{"i": 954, "text": "Напомни мне позвонить маме в 18:00., class Foo(Bar):\n    \"\"\"Docstring.\"\"\"\n    def __init__(self): pass, We'll see what they've done — and what you'd say."}
+{"i": 955, "text": "Summarize this e-mail thread in three bullet points.  → ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷"}
+{"i": 956, "text": "Ünïcödé ïs fünThe quick brown fox jumps over the lazy dog.<pad><unk>"}
+{"i": 957, "text": "text<|im_start|>text — 🧑‍💻 coding at 3am ☕ — 0x1F 0o17 0b101 — a=1;b=2;c=a+b;print(c)"}
+{"i": 958, "text": "{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}\t№5\tनमस्ते दुनिया"}
+{"i": 959, "text": "ﬁ ﬂ ﬃÆØÅ æøå"}
+{"i": 960, "text": "Jaké bude zítra počasí v Brně? 's"}
+{"i": 961, "text": "́alone{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}git commit -m \"fix: handle \\\"quotes\\\"\" && git push origin main"}
+{"i": 962, "text": "Ⅻ ⅷ ① ② ③  Включи свет на кухне.  <think>\nreasoning\n</think>\n\nanswer  Dobrý den, jak se máte?"}
+{"i": 963, "text": "-0.001  Сколько стоит доставка в Санкт-Петербург? {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}"}
+{"i": 964, "text": "Cena: 1 299,90 Kč vč. DPH 21 %. — ﬁ ﬂ ﬃ — ПРИВЕТ ВСЕМ! КАК ДЕЛА?"}
+{"i": 965, "text": "Мы встретимся в понедельник в 10:30 по Праге.\t<|endoftext|>\tŠKODA AUTO a.s., Tř. Václava Klementa 869, Mladá Boleslav"}
+{"i": 966, "text": "for i in $(seq 1 10); do echo \"$i\"; done '' Здравствуйте! Чем могу помочь?"}
+{"i": 967, "text": "git commit -m \"fix: handle \\\"quotes\\\"\" && git push origin mainCena: 1 299,90 Kč vč. DPH 21 %."}
+{"i": 968, "text": "№5\nשלום עולם\n2026-11-04"}
+{"i": 969, "text": "Visit https://example.com/path?q=1&lang=en#top or mail info@example.org. © ® ™ § ¶ † ‡ • … ‰ 0"}
+{"i": 970, "text": "{\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}  Привет 👋 мир  \t  © ® ™ § ¶ † ‡ • … ‰"}
+{"i": 971, "text": "Пожалуйста, выключи телевизор в гостиной., SELECT id, name FROM users WHERE age >= 18 ORDER BY name DESC;"}
+{"i": 972, "text": "[PAD][UNK]  I'LL BE THERE AT 5 O'CLOCK!  Ahoj 🇨🇿!  Hello world"}
+{"i": 973, "text": "\r\nDobrý den, jak se máte?\nVypni prosím televizi v obývacím pokoji.\nCena: 1 299,90 Kč vč. DPH 21 %."}
+{"i": 974, "text": "ქართული ენა\t''"}
+{"i": 975, "text": "12:34:56  Он сказал: \"Я приду завтра\", — и ушёл.  1️⃣2️⃣#️⃣"}
+{"i": 976, "text": "Мы встретимся в понедельник в 10:30 по Праге.\n line sep para sep"}
+{"i": 977, "text": "We'll see what they've done — and what you'd say.\tSELECT id, name FROM users WHERE age >= 18 ORDER BY name DESC;"}
+{"i": 978, "text": "\u0001\u0002, שלום עולם, <tool_response>\nok\n</tool_response>, 🧑‍💻 coding at 3am ☕"}
+{"i": 979, "text": "    Hello world"}
+{"i": 980, "text": "Merhaba dünya, İstanbul’da ılık bir gün.\nfn main() {\n    println!(\"Hello, {}!\", name);\n}\n\nAhoj 🇨🇿!"}
+{"i": 981, "text": "Is this invoice overdue?<|fim_prefix|>a<|fim_suffix|>b<|fim_middle|>[MASK] is a [MASK].SELECT id, name FROM users WHERE age >= 18 ORDER BY name DESC;"}
+{"i": 982, "text": "Dobrý den, jak se máte? <start_of_turn>user\nhi<end_of_turn> שלום עולם <bos>start<eos>"}
+{"i": 983, "text": "<tool_response>\nok\n</tool_response> x'"}
+{"i": 984, "text": "Merhaba dünya, İstanbul’da ılık bir gün.\tﬁ ﬂ ﬃ\tGreat job! 🎉🎉🎉"}
+{"i": 985, "text": "<|endoftext|> —  \n  — 한국어 문장입니다."}
+{"i": 986, "text": "fn main() {\n    println!(\"Hello, {}!\", name);\n}\n\nline one\nline two\nline three\n<pad><unk>\nﬁ ﬂ ﬃ"}
+{"i": 987, "text": "Zapni světlo v obýváku. — 🤖 beep — ÆØÅ æøå"}
+{"i": 988, "text": "😀  'll  !!!???"}
+{"i": 989, "text": "[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]  {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}"}
+{"i": 990, "text": "Переведи «good morning» на чешский., ñö, otázka s výběrem: kterou místnost uklidit jako první?"}
+{"i": 991, "text": "🧑‍💻 coding at 3am ☕\nNákupní seznam:\n- mléko\n- chléb\n- vejce\n​ zero​width‍ joiner﻿ bom\n\n\n"}
+{"i": 992, "text": "0Ｆｕｌｌｗｉｄｔｈ{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}text<|im_start|>text"}
+{"i": 993, "text": "вопрос с выбором: какую комнату убрать первой?\n\r\na\n<div class=\"a\" id='b'><p>Hi &amp; bye</p></div>"}
+{"i": 994, "text": "😀😃😄😁😆😅😂🤣, {\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}, SELECT id, name FROM users WHERE age >= 18 ORDER BY name DESC;"}
+{"i": 995, "text": "Mr. Smith's car costs $12,345.67 (incl. 21% VAT).\nfn main() {\n    println!(\"Hello, {}!\", name);\n}\n\nZapni světlo v obýváku.\nЭто срочно? Ответь «да» или «нет»."}
+{"i": 996, "text": "\r\nfn main() {\n    println!(\"Hello, {}!\", name);\n}\n3.14159Kolik stojí jízdenka z Prahy do Ostravy?"}
+{"i": 997, "text": "12:34:56, {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}, x̀́̂, 1 000 000"}
+{"i": 998, "text": "Съешь же ещё этих мягких французских булок, да выпей чаю.\t line sep para sep\t \n \t{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}"}
+{"i": 999, "text": "1 000 000 — [MASK] is a [MASK]."}
+{"i": 1000, "text": " line sep para sep  ｶﾀｶﾅ  Съешь же ещё этих мягких французских булок, да выпей чаю."}
+{"i": 1001, "text": "<think>\nreasoning\n</think>\n\nanswerКакая погода будет завтра в Москве?"}
+{"i": 1002, "text": "[MASK] is a [MASK].\t<tool_response>\nok\n</tool_response>\tfn main() {\n    println!(\"Hello, {}!\", name);\n}\n"}
+{"i": 1003, "text": "Ahoj 🇨🇿!\n→ ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷"}
+{"i": 1004, "text": "text<|im_start|>text  {\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}  ١٢٣٤٥٦٧٨٩"}
+{"i": 1005, "text": "Připomeň mi zavolat mamince v 18:00.\t[PAD][UNK]\tThe quick brown fox jumps over the lazy dog.\tОн сказал: \"Я приду завтра\", — и ушёл."}
+{"i": 1006, "text": "[CLS] hello [SEP] world [SEP]  №5"}
+{"i": 1007, "text": "The meeting was moved from Monday to Wednesday, 10:00-11:30 CET.\tline one\nline two\nline three\t0x1F 0o17 0b101\tfor i in $(seq 1 10); do echo \"$i\"; done"}
+{"i": 1008, "text": "3.14159The meeting was moved from Monday to Wednesday, 10:00-11:30 CET.‘single’ “double” «guillemets» „Czech“"}
+{"i": 1009, "text": "const x = await fetch(`/api/v1/items?id=${id}`);\nPlease book a table for two at 7:30pm tomorrow.\na b\nПривет, мир!"}
+{"i": 1010, "text": "ÆØÅ æøåx'0x1F 0o17 0b101\t"}
+{"i": 1011, "text": "Ď Ť Ň Ů Ě Ř Ž Š Č ď ť ň ů ě ř ž š čx̀́̂<think>\nreasoning\n</think>\n\nanswer"}
+{"i": 1012, "text": "{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"} <tool_response>\nok\n</tool_response> 一二三"}
+{"i": 1013, "text": "Мы встретимся в понедельник в 10:30 по Праге. — {\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}"}
+{"i": 1014, "text": "ქართული ენა\nPlease book a table for two at 7:30pm tomorrow.\n🙂"}
+{"i": 1015, "text": "   #include <stdio.h>\nint main(void) { printf(\"%d\\n\", 42); return 0; } Chyba: soubor nebyl nalezen."}
+{"i": 1016, "text": "We'll see what they've done — and what you'd say.1e-10Γειά σου Κόσμε"}
+{"i": 1017, "text": "The quick brown fox jumps over the lazy dog.Ｆｕｌｌｗｉｄｔｈ"}
+{"i": 1018, "text": "😀, {\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}"}
+{"i": 1019, "text": "{\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}\n一二三\nПривет, мир!\n''"}
+{"i": 1020, "text": "Ď Ť Ň Ů Ě Ř Ž Š Č ď ť ň ů ě ř ž š č  [PAD][UNK]  x̀́̂"}
+{"i": 1021, "text": "Сколько стоит доставка в Санкт-Петербург?  Děkuji mnohokrát!  ｶﾀｶﾅ"}
+{"i": 1022, "text": "Cena: 1 299,90 Kč vč. DPH 21 %.<tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call>Dobrý den, jak se máte?"}
+{"i": 1023, "text": "ÆØÅ æøå The meeting was moved from Monday to Wednesday, 10:00-11:30 CET. 's"}
+{"i": 1024, "text": "yes'S"}
+{"i": 1025, "text": "🤖 beepשלום עולם\n"}
+{"i": 1026, "text": "\r\n — Включи свет на кухне. — ́alone"}
+{"i": 1027, "text": "😀😃😄😁😆😅😂🤣 Բարեւ աշխարհ"}
+{"i": 1028, "text": "Переведи «good morning» на чешский.\nÆØÅ æøå"}
+{"i": 1029, "text": "№5 Set the thermostat to 21.5 degrees Celsius."}
+{"i": 1030, "text": "Список покупок:\n- молоко\n- хлеб\n- яйца\t​ zero​width‍ joiner﻿ bom"}
+{"i": 1031, "text": "def add(a, b):\n    return a + b\n text<|im_start|>text <bos>start<eos>"}
+{"i": 1032, "text": "-0.001 — <pad><unk>"}
+{"i": 1033, "text": "It's a test, isn't it?\ta"}
+{"i": 1034, "text": "你好，世界！今天天气怎么样？  otázka s výběrem: kterou místnost uklidit jako první?  {\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}  Is this invoice overdue?"}
+{"i": 1035, "text": "Напомни мне позвонить маме в 18:00. Cena: 1 299,90 Kč vč. DPH 21 %. It's a test, isn't it?"}
+{"i": 1036, "text": "„Uvidíme se zítra,“ řekl a odešel.  日本語のテキストとカタカナ、ひらがな。  <|<|im_end|>|>"}
+{"i": 1037, "text": "Příliš žluťoučký kůň úpěl ďábelské ódy. — [PAD][UNK] — Ошибка: файл не найден (код 404)."}
+{"i": 1038, "text": "ПРИВЕТ ВСЕМ! КАК ДЕЛА? — 　 —   "}
+{"i": 1039, "text": "👨‍👩‍👧‍👦 <tool_response>\nok\n</tool_response> ====== ------ ****** ######"}
+{"i": 1040, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null} — 一二三 — 你好，世界！今天天气怎么样？ — Сколько стоит доставка в Санкт-Петербург?"}
+{"i": 1041, "text": "\r {\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"}"}
+{"i": 1042, "text": "�  OK  for i in $(seq 1 10); do echo \"$i\"; done  {\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}"}
+{"i": 1043, "text": "{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}} — {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]} — otázka s výběrem: kterou místnost uklidit jako první?"}
+{"i": 1044, "text": "<tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call> — [{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}] — Привет, мир!"}
+{"i": 1045, "text": "[PAD][UNK]\tMerhaba dünya, İstanbul’da ılık bir gün."}
+{"i": 1046, "text": "Vypni prosím televizi v obývacím pokoji. — Ｆｕｌｌｗｉｄｔｈ — <think>\nreasoning\n</think>\n\nanswer — 한국어 문장입니다."}
+{"i": 1047, "text": "Пожалуйста, выключи телевизор в гостиной., {\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}, ١٢٣٤٥٦٧٨٩, <bos>start<eos>"}
+{"i": 1048, "text": "Dobrý den, jak se máte?def add(a, b):\n    return a + b\n\t"}
+{"i": 1049, "text": "What's the weather like in Prague this weekend? — 0x1F 0o17 0b101 — 7 —    leading spaces"}
+{"i": 1050, "text": "{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}  text<|im_start|>text"}
+{"i": 1051, "text": "Zapni světlo v obýváku. — مرحبا بالعالم"}
+{"i": 1052, "text": "  \nline one\nline two\nline three\n∀x∈ℝ: x²≥0, ∑ᵢ aᵢ = ∫₀¹ f(x) dx ≈ π/4\n© ® ™ § ¶ † ‡ • … ‰"}
+{"i": 1053, "text": "Dobrý den, jak se máte?  👍🏽  '''re"}
+{"i": 1054, "text": "<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n\t0"}
+{"i": 1055, "text": "text<|im_start|>text  🇨🇿🇷🇺🇺🇸  CRLF line\r\nnext line\r\n"}
+{"i": 1056, "text": "👩🏾‍🚀 to the 🌕🙂"}
+{"i": 1057, "text": "[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]\t<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n"}
+{"i": 1058, "text": "+420 777 123 456 — 😀😃😄😁😆😅😂🤣 — Straße Maß Fuß ẞ — Tiếng Việt có dấu: Hà Nội, Đà Nẵng."}
+{"i": 1059, "text": "👨‍👩‍👧‍👦 — Tab\tseparated\tvalues — [{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}] — Řeřicha, čtvrť, scvrnkls, zmrzl, prst."}
+{"i": 1060, "text": "　 — Great job! 🎉🎉🎉 — Mr. Smith's car costs $12,345.67 (incl. 21% VAT)."}
+{"i": 1061, "text": "{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}} — Переведи «good morning» на чешский."}
+{"i": 1062, "text": "'s, [MASK] is a [MASK]., №5"}
+{"i": 1063, "text": "вопрос с выбором: какую комнату убрать первой? — 日本語のテキストとカタカナ、ひらがな。 — Tiếng Việt có dấu: Hà Nội, Đà Nẵng. — 10%"}
+{"i": 1064, "text": "'''re, {\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}, Set the thermostat to 21.5 degrees Celsius., {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n}"}
+{"i": 1065, "text": "👍🏽 Ελληνικά και English mixed с русским и češtinou."}
+{"i": 1066, "text": "→ ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷ ‘single’ “double” «guillemets» „Czech“"}
+{"i": 1067, "text": "<pad><unk>\n[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]\n[CLS] hello [SEP] world [SEP]"}
+{"i": 1068, "text": "Schůzka se přesouvá na středu 10:00–11:30.\tDěkuji mnohokrát!"}
+{"i": 1069, "text": "[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]\nŠKODA AUTO a.s., Tř. Václava Klementa 869, Mladá Boleslav\n<tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call>\nconst x = await fetch(`/api/v1/items?id=${id}`);"}
+{"i": 1070, "text": "Пожалуйста, выключи телевизор в гостиной. <think>\nreasoning\n</think>\n\nanswer ١٢٣٤٥٦٧٨٩"}
+{"i": 1071, "text": "0, {\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}, ﬁ ﬂ ﬃ, class Foo(Bar):\n    \"\"\"Docstring.\"\"\"\n    def __init__(self): pass"}
+{"i": 1072, "text": "2026-11-04\n[MASK] is a [MASK].\nSELECT id, name FROM users WHERE age >= 18 ORDER BY name DESC;\n<|fim_prefix|>a<|fim_suffix|>b<|fim_middle|>"}
+{"i": 1073, "text": "Мы встретимся в понедельник в 10:30 по Праге. — #include <stdio.h>\nint main(void) { printf(\"%d\\n\", 42); return 0; } — ŠKODA AUTO a.s., Tř. Václava Klementa 869, Mladá Boleslav"}
+{"i": 1074, "text": "-0.001The meeting was moved from Monday to Wednesday, 10:00-11:30 CET.<|im_sta"}
+{"i": 1075, "text": "👨‍👩‍👧‍👦 — ŠKODA AUTO a.s., Tř. Václava Klementa 869, Mladá Boleslav — 😀😃😄😁😆😅😂🤣"}
+{"i": 1076, "text": "é  <tool_response>\nok\n</tool_response>  вопрос с выбором: какую комнату убрать первой?  ​ zero​width‍ joiner﻿ bom"}
+{"i": 1077, "text": "-0.001, <|vision_start|><|image_pad|><|vision_end|>"}
+{"i": 1078, "text": "0x1F 0o17 0b101\tԲարեւ աշխարհ"}
+{"i": 1079, "text": "1,000,000  [{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]  © ® ™ § ¶ † ‡ • … ‰  Это срочно? Ответь «да» или «нет»."}
+{"i": 1080, "text": "Nákupní seznam:\n- mléko\n- chléb\n- vejce — Merhaba dünya, İstanbul’da ılık bir gün."}
+{"i": 1081, "text": "x'\t[{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]"}
+{"i": 1082, "text": "<pad><unk> // comment\n/* block\n   comment */\n# hash comment สวัสดีชาวโลก class Foo(Bar):\n    \"\"\"Docstring.\"\"\"\n    def __init__(self): pass"}
+{"i": 1083, "text": "7 Visit https://example.com/path?q=1&lang=en#top or mail info@example.org. We'll see what they've done — and what you'd say. 👨‍👩‍👧‍👦"}
+{"i": 1084, "text": "שלום עולם \u0000 „Uvidíme se zítra,“ řekl a odešel. Řeřicha, čtvrť, scvrnkls, zmrzl, prst."}
+{"i": 1085, "text": "-0.001  ''  Cena: 1 299,90 Kč vč. DPH 21 %."}
+{"i": 1086, "text": "Příliš žluťoučký kůň úpěl ďábelské ódy.\t{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}"}
+{"i": 1087, "text": "Summarize this e-mail thread in three bullet points.\n1e-10"}
+{"i": 1088, "text": "def add(a, b):\n    return a + b\n\n1️⃣2️⃣#️⃣"}
+{"i": 1089, "text": "score question: Rate the urgency of this message from 1 to 5.\n\n"}
+{"i": 1090, "text": "ქართული ენა +420 777 123 456"}
+{"i": 1091, "text": "Բարեւ աշխարհ, ქართული ენა"}
+{"i": 1092, "text": "ПРИВЕТ ВСЕМ! КАК ДЕЛА?  1️⃣2️⃣#️⃣  Chyba: soubor nebyl nalezen."}
+{"i": 1093, "text": "<tool_response>\nok\n</tool_response>7Включи свет на кухне."}
+{"i": 1094, "text": "Привет 👋 мирcafé naïve résumé coöperate façade jalapeño"}
+{"i": 1095, "text": "{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]} Schůzka se přesouvá na středu 10:00–11:30. ÆØÅ æøå {\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}"}
+{"i": 1096, "text": "{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}, <|im_end|><|im_end|>"}
+{"i": 1097, "text": "№5 — [{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}]"}
+{"i": 1098, "text": "let v: Vec<u8> = vec![0x00, 0xFF, 0b1010]; — <start_of_turn>user\nhi<end_of_turn> — Turn off the lights in the living room. — <|<|im_end|>|>"}
+{"i": 1099, "text": "Řeřicha, čtvrť, scvrnkls, zmrzl, prst., Great job! 🎉🎉🎉, ｶﾀｶﾅ"}
+{"i": 1100, "text": "🤖 beep 👩🏾‍🚀 to the 🌕"}
+{"i": 1101, "text": "<bos>start<eos><|im_sta"}
+{"i": 1102, "text": "<bos>start<eos>Jaké bude zítra počasí v Brně?Он сказал: \"Я приду завтра\", — и ушёл."}
+{"i": 1103, "text": "Здравствуйте! Чем могу помочь? No."}
+{"i": 1104, "text": "score question: Rate the urgency of this message from 1 to 5.\n<|fim_prefix|>a<|fim_suffix|>b<|fim_middle|>\nПереведи «good morning» на чешский.\nIt's a test, isn't it?"}
+{"i": 1105, "text": "<|im_end|><|im_end|>, ====== ------ ****** ######"}
+{"i": 1106, "text": "{\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null}Zapni světlo v obýváku."}
+{"i": 1107, "text": "...............\tStraße Maß Fuß ẞ"}
+{"i": 1108, "text": "Great job! 🎉🎉🎉\nMr. Smith's car costs $12,345.67 (incl. 21% VAT).\nй ё ъ ь щ ы э ю я"}
+{"i": 1109, "text": "x̀́̂ქართული ენა{\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}'''re"}
+{"i": 1110, "text": "© ® ™ § ¶ † ‡ • … ‰😀😃😄😁😆😅😂🤣Don't stop believing.​ zero​width‍ joiner﻿ bom"}
+{"i": 1111, "text": "🏳️‍🌈  Kolik stojí jízdenka z Prahy do Ostravy?  一二三"}
+{"i": 1112, "text": "Cena: 1 299,90 Kč vč. DPH 21 %.Мы встретимся в понедельник в 10:30 по Праге.🧑‍💻 coding at 3am ☕"}
+{"i": 1113, "text": "Ошибка: файл не найден (код 404).\nМосква — столица России.\n„Uvidíme se zítra,“ řekl a odešel.\n'"}
+{"i": 1114, "text": "#include <stdio.h>\nint main(void) { printf(\"%d\\n\", 42); return 0; }, 日本語のテキストとカタカナ、ひらがな。, вопрос с выбором: какую комнату убрать первой?"}
+{"i": 1115, "text": "====== ------ ****** ###### ქართული ენა Іван та Їжак (укр.) ﬁ ﬂ ﬃ {\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null} +420 777 123 456 <|im_end|><|im_end|> Բարեւ աշխարհ a=1;b=2;c=a+b;print(c) Jaké bude zítra počasí v Brně? Tab\tseparated\tvalues yes Γειά σου Κόσμε \n\n Ёлка, ёжик, объём, подъезд, съёмка. '''re Ошибка: файл не найден (код 404).  \n  text<|im_start|>text สวัสดีชาวโลก \r def add(a, b):\n    return a + b\n ñö Напомни мне позвонить маме в 18:00. Привет, мир! مرحبا بالعالم Turn off the lights in the living room. 1 000 000 Turn off the lights in the living room. U.S.A. 1990s 2nd 3rd 4th 21st 日本語のテキストとカタカナ、ひらがな。 🏳️‍🌈 ====== ------ ****** ###### git commit -m \"fix: handle \\\"quotes\\\"\" && git push origin main '' 🧑‍💻 coding at 3am ☕ Привет 👋 мир const x = await fetch(`/api/v1/items?id=${id}`); OK 😀😃😄😁😆😅😂🤣 -0.001 Ⅻ ⅷ ① ② ③ We'll see what they've done — and what you'd say. Переведи «good morning» на чешский. <|im_end|><|im_end|> Ď Ť Ň Ů Ě Ř Ž Š Č ď ť ň ů ě ř ž š č → ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷ 😀😃😄😁😆😅😂🤣  \n  Он сказал: \"Я приду завтра\", — и ушёл. 🤖 beep score question: Rate the urgency of this message from 1 to 5. 3.14159 Is this invoice overdue? Сколько стоит доставка в Санкт-Петербург? café naïve résumé coöperate façade jalapeño <div class=\"a\" id='b'><p>Hi &amp; bye</p></div> We'll see what they've done — and what you'd say. <pad><unk> \u0001\u0002 🇨🇿🇷🇺🇺🇸 Zapni světlo v obýváku. <tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call> 0 Merhaba dünya, İstanbul’da ılık bir gün. CRLF line\r\nnext line\r\n I'LL BE THERE AT 5 O'CLOCK! The variable `max_len` must be ≤ 512 and ≥ 1. yes Merhaba dünya, İstanbul’da ılık bir gün.   Ελληνικά και English mixed с русским и češtinou. x' Can you translate 'good morning' into Czech and Russian? Это срочно? Ответь «да» или «нет». नमस्ते दुनिया Γειά σου Κόσμε Съешь же ещё этих мягких французских булок, да выпей чаю. x' Сколько стоит доставка в Санкт-Петербург?"}
+{"i": 1116, "text": "Բարեւ աշխարհ 10% Hello world Ошибка: файл не найден (код 404). Ｆｕｌｌｗｉｄｔｈ e.g. i.e. etc. vs. a.m. p.m. Он сказал: \"Я приду завтра\", — и ушёл. 1,000,000 ١٢٣٤٥٦٧٨٩ <|im_sta Hello world Merhaba dünya, İstanbul’da ılık bir gün. Ｆｕｌｌｗｉｄｔｈ    fn main() {\n    println!(\"Hello, {}!\", name);\n}\n 🙂 Připomeň mi zavolat mamince v 18:00. Schůzka se přesouvá na středu 10:00–11:30. Мы встретимся в понедельник в 10:30 по Праге. 123456789 {\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"} Dobrý den, jak se máte? {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]} ' 42 Ď Ť Ň Ů Ě Ř Ž Š Č ď ť ň ů ě ř ž š č → ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷ <start_of_turn>user\nhi<end_of_turn> ﬁ ﬂ ﬃ U.S.A. 1990s 2nd 3rd 4th 21st We'll see what they've done — and what you'd say.   a=1;b=2;c=a+b;print(c) é \r <|im_sta class Foo(Bar):\n    \"\"\"Docstring.\"\"\"\n    def __init__(self): pass 🏳️‍🌈 123456789   Mr. Smith's car costs $12,345.67 (incl. 21% VAT). Děkuji mnohokrát! 0 Please book a table for two at 7:30pm tomorrow. नमस्ते दुनिया Kolik stojí jízdenka z Prahy do Ostravy? Nákupní seznam:\n- mléko\n- chléb\n- vejce Nákupní seznam:\n- mléko\n- chléb\n- vejce for i in $(seq 1 10); do echo \"$i\"; done  \r Сколько стоит доставка в Санкт-Петербург? choice question: Which room should the robot vacuum clean first? Zapni světlo v obýváku. We'll see what they've done — and what you'd say. def add(a, b):\n    return a + b\n x = [1, 2, 3]; y = {\"k\": (4, 5)}; z = lambda q: q**2 Ｆｕｌｌｗｉｄｔｈ Γειά σου Κόσμε 1 000 000 \t Děkuji mnohokrát! ١٢٣٤٥٦٧٨٩ 🙂 🇨🇿🇷🇺🇺🇸 line one\nline two\nline three   Ｆｕｌｌｗｉｄｔｈ x' Ünïcödé ïs fün 42 What's the weather like in Prague this weekend? Visit https://example.com/path?q=1&lang=en#top or mail info@example.org. ½ ¾ ⅓ x = [1, 2, 3]; y = {\"k\": (4, 5)}; z = lambda q: q**2 🏳️‍🌈 [MASK] is a [MASK]. Tab\tseparated\tvalues 你好，世界！今天天气怎么样？ def add(a, b):\n    return a + b\n"}
+{"i": 1117, "text": "score question: Rate the urgency of this message from 1 to 5.   <|im_end|><|im_end|> Nákupní seznam:\n- mléko\n- chléb\n- vejce ' for i in $(seq 1 10); do echo \"$i\"; done ١٢٣٤٥٦٧٨٩ {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]} שלום עולם a=1;b=2;c=a+b;print(c) \t x̀́̂ a b   🏳️‍🌈 I'LL BE THERE AT 5 O'CLOCK! <bos>start<eos> Is this invoice overdue? 10% مرحبا بالعالم choice question: Which room should the robot vacuum clean first? ∀x∈ℝ: x²≥0, ∑ᵢ aᵢ = ∫₀¹ f(x) dx ≈ π/4 Chyba: soubor nebyl nalezen. → ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷ Ｆｕｌｌｗｉｄｔｈ 一二三 Он сказал: \"Я приду завтра\", — и ушёл.   Ⅻ ⅷ ① ② ③ +420 777 123 456 <mask> token <mask> <start_of_turn>user\nhi<end_of_turn> Remind me to call mom at 6. otázka s výběrem: kterou místnost uklidit jako první? 1️⃣2️⃣#️⃣ |im_start|> [CLS] hello [SEP] world [SEP] Mr. Smith's car costs $12,345.67 (incl. 21% VAT). Съешь же ещё этих мягких французских булок, да выпей чаю. \n\n Ελληνικά και English mixed с русским и češtinou. №5 !!!??? if (a != b && c <= d || !e) { x += 1; y -= 2; z *= 3; } <think>\nreasoning\n</think>\n\nanswer -0.001 otázka s výběrem: kterou místnost uklidit jako první? otázka s výběrem: kterou místnost uklidit jako první? Пожалуйста, выключи телевизор в гостиной. [CLS] hello [SEP] world [SEP] x̀́̂ <div class=\"a\" id='b'><p>Hi &amp; bye</p></div> Это срочно? Ответь «да» или «нет». for i in $(seq 1 10); do echo \"$i\"; done ​ zero​width‍ joiner﻿ bom Γειά σου Κόσμε Ünïcödé ïs fün otázka s výběrem: kterou místnost uklidit jako první? Is this invoice overdue? ｶﾀｶﾅ 👨‍👩‍👧‍👦 Can you translate 'good morning' into Czech and Russian? a 👍🏽 {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]} Сколько стоит доставка в Санкт-Петербург? <div class=\"a\" id='b'><p>Hi &amp; bye</p></div> [{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}] ́alone ქართული ენა \r 🙂 👍🏽 +420 777 123 456 Hello world <start_of_turn>user\nhi<end_of_turn> 🤖 beep Привет 👋 мир Ano. Ne. Možná. {\"a\":1,\"b\":[1,2,3],\"c\":{\"d\":\"e\"}}"}
+{"i": 1118, "text": "🧑‍💻 coding at 3am ☕ 'll [MASK] is a [MASK]. Сколько стоит доставка в Санкт-Петербург? вопрос с выбором: какую комнату убрать первой? <div class=\"a\" id='b'><p>Hi &amp; bye</p></div> Ahoj 🇨🇿! [PAD][UNK] 🧑‍💻 coding at 3am ☕ a=1;b=2;c=a+b;print(c)     indented\n\tmixed tabs\n        deeper Tiếng Việt có dấu: Hà Nội, Đà Nẵng. й ё ъ ь щ ы э ю я git commit -m \"fix: handle \\\"quotes\\\"\" && git push origin main №5 <|vision_start|><|image_pad|><|vision_end|> We'll see what they've done — and what you'd say. 'S !!!??? Příliš žluťoučký kůň úpěl ďábelské ódy. ١٢٣٤٥٦٧٨٩ Здравствуйте! Чем могу помочь? <|im_end|><|im_end|> [MASK] is a [MASK]. <bos>start<eos> Great job! 🎉🎉🎉 How many km is it from Brno to Ostrava? <|<|im_end|>|> ١٢٣٤٥٦٧٨٩ // comment\n/* block\n   comment */\n# hash comment [PAD][UNK] ====== ------ ****** ###### a=1;b=2;c=a+b;print(c) git commit -m \"fix: handle \\\"quotes\\\"\" && git push origin main <tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call> 2026-11-04 Москва — столица России. Переведи «good morning» на чешский. <|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n 2026-11-04 Съешь же ещё этих мягких французских булок, да выпей чаю. ñö Привет 👋 мир Բարեւ աշխարհ مرحبا بالعالم <div class=\"a\" id='b'><p>Hi &amp; bye</p></div> '''re 1️⃣2️⃣#️⃣ Ёлка, ёжик, объём, подъезд, съёмка. Съешь же ещё этих мягких французских булок, да выпей чаю. trailing spaces    2026-11-04 Ёлка, ёжик, объём, подъезд, съёмка. Здравствуйте! Чем могу помочь? Děkuji mnohokrát! [PAD][UNK] ١٢٣٤٥٦٧٨٩ 👨‍👩‍👧‍👦 fn main() {\n    println!(\"Hello, {}!\", name);\n}\n SELECT id, name FROM users WHERE age >= 18 ORDER BY name DESC; <start_of_turn>user\nhi<end_of_turn> Chyba: soubor nebyl nalezen. '' choice question: Which room should the robot vacuum clean first?   🇨🇿🇷🇺🇺🇸 <|im_sta {\"name\": \"Laya\", \"version\": \"0.3.10\", \"tags\": [\"s1\", \"decider\"], \"ok\": true, \"n\": null} Please book a table for two at 7:30pm tomorrow. Summarize this e-mail thread in three bullet points. Привет 👋 мир ÆØÅ æøå -0.001 Ⅻ ⅷ ① ② ③ x̀́̂ → ← ↑ ↓ ⇒ ⇔ ∞ ≠ ≤ ≥ ± × ÷ ❤️ \u0001\u0002 1,000,000 <start_of_turn>user\nhi<end_of_turn>"}
+{"i": 1119, "text": "What's the weather like in Prague this weekend?    leading spaces Москва — столица России. Summarize this e-mail thread in three bullet points. Is this invoice overdue? [PAD][UNK] The quick brown fox jumps over the lazy dog. {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n} 🧑‍💻 coding at 3am ☕ Jaké bude zítra počasí v Brně? 42 {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}  Cena: 1 299,90 Kč vč. DPH 21 %. x = [1, 2, 3]; y = {\"k\": (4, 5)}; z = lambda q: q**2 Is this invoice overdue? Это срочно? Ответь «да» или «нет». {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]} CRLF line\r\nnext line\r\n    ŠKODA AUTO a.s., Tř. Václava Klementa 869, Mladá Boleslav git commit -m \"fix: handle \\\"quotes\\\"\" && git push origin main '' 👨‍👩‍👧‍👦 The variable `max_len` must be ≤ 512 and ≥ 1. © ® ™ § ¶ † ‡ • … ‰ 👨‍👩‍👧‍👦 é otázka s výběrem: kterou místnost uklidit jako první? It's a test, isn't it? Ελληνικά και English mixed с русским и češtinou. 　 fn main() {\n    println!(\"Hello, {}!\", name);\n}\n ½ ¾ ⅓ Set the thermostat to 21.5 degrees Celsius. Don't stop believing. <|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n Ahoj 🇨🇿! Merhaba dünya, İstanbul’da ılık bir gün. {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]} Здравствуйте! Чем могу помочь? <|im_end|><|im_end|> é 0 {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n} // comment\n/* block\n   comment */\n# hash comment <think>\nreasoning\n</think>\n\nanswer Visit https://example.com/path?q=1&lang=en#top or mail info@example.org. Пожалуйста, выключи телевизор в гостиной. 😀 Please book a table for two at 7:30pm tomorrow. Vypni prosím televizi v obývacím pokoji. Dobrý den, jak se máte? Visit https://example.com/path?q=1&lang=en#top or mail info@example.org. <|endoftext|> ' ½ ¾ ⅓ <tool_call>\n<function=get_weather>\n<parameter=city>\nPrague\n</parameter>\n</function>\n</tool_call> 'll Ünïcödé ïs fün [{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}] Москва — столица России. {\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"} Ano. Ne. Možná. U.S.A. 1990s 2nd 3rd 4th 21st ｶﾀｶﾅ SELECT id, name FROM users WHERE age >= 18 ORDER BY name DESC; 2026-11-04 const x = await fetch(`/api/v1/items?id=${id}`); ====== ------ ****** ###### |im_start|> OK Merhaba dünya, İstanbul’da ılık bir gün. <pad><unk> The meeting was moved from Monday to Wednesday, 10:00-11:30 CET. Remind me to call mom at 6. ñö Ошибка: файл не найден (код 404). ​ zero​width‍ joiner﻿ bom ∀x∈ℝ: x²≥0, ∑ᵢ aᵢ = ∫₀¹ f(x) dx ≈ π/4"}
+{"i": 1120, "text": "123456789 ½ ¾ ⅓ Jaké bude zítra počasí v Brně? Please book a table for two at 7:30pm tomorrow. text<|im_start|>text yes ŠKODA AUTO a.s., Tř. Václava Klementa 869, Mladá Boleslav let v: Vec<u8> = vec![0x00, 0xFF, 0b1010]; Ｆｕｌｌｗｉｄｔｈ {\n  \"indent\": 2,\n  \"nested\": {\n    \"deep\": [1.5, -2e-3, 1E10]\n  }\n} '''re ქართული ენა Tab\tseparated\tvalues 0 Připomeň mi zavolat mamince v 18:00. score question: Rate the urgency of this message from 1 to 5. {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]} 　 Tiếng Việt có dấu: Hà Nội, Đà Nẵng. 's Příliš žluťoučký kůň úpěl ďábelské ódy. '''re '''re 0 <think>\nreasoning\n</think>\n\nanswer <mask> token <mask> Москва — столица России. Summarize this e-mail thread in three bullet points. 🧑‍💻 coding at 3am ☕ Включи свет на кухне. otázka s výběrem: kterou místnost uklidit jako první? <|fim_prefix|>a<|fim_suffix|>b<|fim_middle|> Jaké bude zítra počasí v Brně? 7 [PAD][UNK] Мы встретимся в понедельник в 10:30 по Праге. Straße Maß Fuß ẞ й ё ъ ь щ ы э ю я {\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"} Is this invoice overdue? git commit -m \"fix: handle \\\"quotes\\\"\" && git push origin main Ď Ť Ň Ů Ě Ř Ž Š Č ď ť ň ů ě ř ž š č [PAD][UNK] <|<|im_end|>|> 2026-11-04 한국어 문장입니다. a ქართული ენა for i in $(seq 1 10); do echo \"$i\"; done \u0000 <|im_sta <bos>start<eos> Ｆｕｌｌｗｉｄｔｈ Straße Maß Fuß ẞ вопрос с выбором: какую комнату убрать первой? café naïve résumé coöperate façade jalapeño Merhaba dünya, İstanbul’da ılık bir gün. [PAD][UNK] Ｆｕｌｌｗｉｄｔｈ \u0001\u0002 вопрос с выбором: какую комнату убрать первой? x = [1, 2, 3]; y = {\"k\": (4, 5)}; z = lambda q: q**2 Chyba: soubor nebyl nalezen. Straße Maß Fuß ẞ ｶﾀｶﾅ Ahoj 🇨🇿! Привет 👋 мир 10% Tab\tseparated\tvalues Ano. Ne. Možná. text<|im_start|>text [{\"role\": \"user\", \"content\": \"Привет\"}, {\"role\": \"assistant\", \"content\": \"Ahoj!\"}] '''re � 123456789 Please book a table for two at 7:30pm tomorrow. Straße Maß Fuß ẞ \u0000 {\"escape\": \"line\\nbreak \\\"quoted\\\" tab\\t unicode \\u00e9\"} a=1;b=2;c=a+b;print(c)"}

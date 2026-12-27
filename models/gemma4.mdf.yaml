@@ -1,0 +1,143 @@
+# Gemma 4 (Google, Apache-2.0) text decoder as llama.cpp writes it (general.architecture = gemma4).
+# Sliding-window ("swa") and full attention layers from attention.sliding_window_pattern; every
+# layer has a dense GeGLU MLP and, in the MoE sizes (26B-A4B), a top-k GeGLU MoE next to it. Full
+# layers may have no attn_v (V = K before norm and RoPE) and use proportional RoPE (rope_freqs).
+# Semantic graph (konyok-m2b §4); sites = the logical names of plugins/konyok-model-gemma4/arch/gemma4.toml,
+# except rope_freqs, bound by the full layers' ropes. head_count_kv is one value or one per layer.
+# Per-layer embeddings (E2B/E4B) and KV sharing are not implemented (refused by `require`).
+# Images (V14-04, konyok-m3v §5.3): attach.vision (gemma4v, the sibling mmproj); `inject` after
+# tok_embd replaces the runs of the placeholder `img` (<|image|>) with the encoder rows (`media`,
+# `media_pos`), positions sequential, and with `span: bidir` yields `lim`: llama.cpp decodes a
+# gemma4v image chunk non-causally (tools/mtmd/mtmd.cpp:2107-2119, mtmd-helper.cpp:166-167,
+# src/llama-kv-cache.cpp:1846-1850; SWA still applies), so every attend takes `lim` with `span:
+# true` (MaskSpec::until). Without an image lim = p + 1: the causal attention unchanged.
+mdf: 1
+opset: 1
+id: gemma4
+rev: 3
+family: causal_lm
+taps: [attn_out, ffn_mlp, ffn_moe, l_out]
+match: {gguf_architecture: [gemma4]}
+hparams:
+  img: {value: 258880}                            # <|image|>, the image placeholder; tiny tests override hparams.img.value
+  n_layer: {key: "{a}.block_count", type: uint, min: 1, max: 4096}
+  n_ctx_train: {key: "{a}.context_length", type: uint}
+  n_embd: {key: "{a}.embedding_length", type: uint, min: 1, max: 65536}
+  n_ff: {key: "{a}.feed_forward_length", type: uint, min: 1, max: 65536}
+  n_head: {key: "{a}.attention.head_count", type: uint, min: 1, max: 1024}
+  n_head_kv: {key: "{a}.attention.head_count_kv", min: 1, max: 1024}
+  head_dim: {key: "{a}.attention.key_length", type: uint, min: 2, max: 1024}
+  head_dim_v: {key: "{a}.attention.value_length", type: uint, max: 1024}
+  head_dim_swa: {key: "{a}.attention.key_length_swa", type: uint, min: 2, max: 1024}
+  head_dim_v_swa: {key: "{a}.attention.value_length_swa", type: uint, max: 1024}
+  n_rot: {key: "{a}.rope.dimension_count", type: uint, min: 2, max: 1024}
+  n_rot_swa: {key: "{a}.rope.dimension_count_swa", type: uint, min: 2, max: 1024}
+  rope_theta: {key: "{a}.rope.freq_base", type: float, min: 1}
+  rope_theta_swa: {key: "{a}.rope.freq_base_swa", type: float, min: 1}
+  sliding_window: {key: "{a}.attention.sliding_window", type: uint, min: 1}
+  rms_eps: {key: "{a}.attention.layer_norm_rms_epsilon", type: float, min: 1.0e-12, max: 1}
+  final_softcap: {key: "{a}.final_logit_softcapping", type: float, default: 0.0, min: 0}
+  n_expert: {key: "{a}.expert_count", type: uint, default: 0, max: 4096}
+  n_expert_used: {key: "{a}.expert_used_count", type: uint, default: 0, max: 4096}
+  n_ff_exp: {key: "{a}.expert_feed_forward_length", type: uint, default: 0, max: 65536}
+  n_embd_per_layer: {key: "{a}.embedding_length_per_layer_input", type: uint, default: 0}
+  shared_kv_layers: {key: "{a}.attention.shared_kv_layers", type: uint, default: 0}
+  n_vocab: {shape_of: token_embd.weight, dim: 0}
+require:
+  - "head_dim_v == head_dim && head_dim_v_swa == head_dim_swa"
+  - "n_rot % 2 == 0 && n_rot <= head_dim && n_rot_swa % 2 == 0 && n_rot_swa <= head_dim_swa"
+  - "n_embd_per_layer == 0"                       # per-layer embeddings (E2B/E4B): not implemented
+  - "shared_kv_layers == 0"                       # KV-shared layers: not implemented
+  - "n_expert == 0 || (n_expert_used >= 1 && n_expert_used <= n_expert)"
+attach:
+  vision: {kind: vision, src: {sibling: "mmproj-*.gguf"}, mdf: gemma4v, opts: {begin: "<|image>", end: "<image|>", pad: "<|image|>"}}
+kinds: {count: n_layer, of: {from_bools: {key: "{a}.attention.sliding_window_pattern", if_true: swa, if_false: full}}}
+blocks:
+  attn_swa: {in: [x, lim], out: [y], state: {kv: {kind: kv, heads: "at(n_head_kv, i)", dim: head_dim_swa}}, body: [
+    {op: rms_norm, id: attn_norm, in: x, out: h, w: {g: {name: "blk.{i}.attn_norm.weight", site: attn_norm}}, attrs: {eps: rms_eps}},
+    {op: linear, id: wk, in: h, out: k, w: {w: {name: "blk.{i}.attn_k.weight", site: wk}}, attrs: {out: "at(n_head_kv, i)*head_dim_swa"}},
+    {op: linear, id: wv, in: h, out: v, w: {w: {name: "blk.{i}.attn_v.weight", site: wv}}, attrs: {out: "at(n_head_kv, i)*head_dim_swa"}},
+    {op: view, in: k, out: k3, attrs: {heads: "at(n_head_kv, i)", width: head_dim_swa}},
+    {op: view, in: v, out: v3, attrs: {heads: "at(n_head_kv, i)", width: head_dim_swa}},
+    {op: rms_norm, id: k_norm, in: k3, out: kn, w: {g: {name: "blk.{i}.attn_k_norm.weight", site: k_norm}}, attrs: {eps: rms_eps}},
+    {op: rms_norm, id: v_norm, in: v3, out: vn, attrs: {eps: rms_eps}},
+    {op: rope, id: k_rope, in: kn, out: kr, attrs: {kind: neox, n_rot: n_rot_swa, theta: rope_theta_swa}},
+    {op: kv_append, in: [kr, vn], out: ver, attrs: {ver: true}, state: kv},
+    {op: linear, id: wq, in: h, out: q, w: {w: {name: "blk.{i}.attn_q.weight", site: wq}}, attrs: {out: "n_head*head_dim_swa"}},
+    {op: view, in: q, out: q3, attrs: {heads: n_head, width: head_dim_swa}},
+    {op: rms_norm, id: q_norm, in: q3, out: qn, w: {g: {name: "blk.{i}.attn_q_norm.weight", site: q_norm}}, attrs: {eps: rms_eps}},
+    {op: rope, id: q_rope, in: qn, out: qr, attrs: {kind: neox, n_rot: n_rot_swa, theta: rope_theta_swa}},
+    {op: attend, in: [qr, ver, lim], out: a, attrs: {mask: causal, window: sliding_window, scale: 1.0, span: true}, state: kv},
+    {op: linear, id: wo, in: a, out: y, w: {w: {name: "blk.{i}.attn_output.weight", site: wo}}, attrs: {out: n_embd}} ]}
+  attn_full: {in: [x, lim], out: [y], state: {kv: {kind: kv, heads: "at(n_head_kv, i)", dim: head_dim}}, body: [   # attn_swa with the full dims, no window
+    {op: rms_norm, id: attn_norm, in: x, out: h, w: {g: {name: "blk.{i}.attn_norm.weight", site: attn_norm}}, attrs: {eps: rms_eps}},
+    {op: linear, id: wk, in: h, out: k, w: {w: {name: "blk.{i}.attn_k.weight", site: wk}}, attrs: {out: "at(n_head_kv, i)*head_dim"}},
+    {if: "has('blk.{i}.attn_v.weight')",
+     then: [{op: linear, id: wv, in: h, out: v, w: {w: {name: "blk.{i}.attn_v.weight", site: wv}}, attrs: {out: "at(n_head_kv, i)*head_dim"}},
+            {op: view, in: k, out: k3, attrs: {heads: "at(n_head_kv, i)", width: head_dim}},
+            {op: view, in: v, out: v3, attrs: {heads: "at(n_head_kv, i)", width: head_dim}},
+            {op: rms_norm, id: k_norm, in: k3, out: kn, w: {g: {name: "blk.{i}.attn_k_norm.weight", site: k_norm}}, attrs: {eps: rms_eps}},
+            {op: rms_norm, id: v_norm, in: v3, out: vn, attrs: {eps: rms_eps}}],
+     else: [{op: view, in: k, out: k3, attrs: {heads: "at(n_head_kv, i)", width: head_dim}},   # no attn_v: V is the raw K projection
+            {op: rms_norm, id: k_norm, in: k3, out: kn, w: {g: {name: "blk.{i}.attn_k_norm.weight", site: k_norm}}, attrs: {eps: rms_eps}},
+            {op: rms_norm, id: v_norm, in: k3, out: vn, attrs: {eps: rms_eps}}]},
+    {if: "has('rope_freqs.weight')",
+     then: [{op: rope, id: k_rope, in: kn, out: kr, w: {freqs: {name: rope_freqs.weight}}, attrs: {kind: neox, n_rot: n_rot, theta: rope_theta, freqs: true}}],
+     else: [{op: rope, id: k_rope, in: kn, out: kr, attrs: {kind: neox, n_rot: n_rot, theta: rope_theta}}]},
+    {op: kv_append, in: [kr, vn], out: ver, attrs: {ver: true}, state: kv},
+    {op: linear, id: wq, in: h, out: q, w: {w: {name: "blk.{i}.attn_q.weight", site: wq}}, attrs: {out: "n_head*head_dim"}},
+    {op: view, in: q, out: q3, attrs: {heads: n_head, width: head_dim}},
+    {op: rms_norm, id: q_norm, in: q3, out: qn, w: {g: {name: "blk.{i}.attn_q_norm.weight", site: q_norm}}, attrs: {eps: rms_eps}},
+    {if: "has('rope_freqs.weight')",
+     then: [{op: rope, id: q_rope, in: qn, out: qr, w: {freqs: {name: rope_freqs.weight}}, attrs: {kind: neox, n_rot: n_rot, theta: rope_theta, freqs: true}}],
+     else: [{op: rope, id: q_rope, in: qn, out: qr, attrs: {kind: neox, n_rot: n_rot, theta: rope_theta}}]},
+    {op: attend, in: [qr, ver, lim], out: a, attrs: {mask: causal, scale: 1.0, span: true}, state: kv},
+    {op: linear, id: wo, in: a, out: y, w: {w: {name: "blk.{i}.attn_output.weight", site: wo}}, attrs: {out: n_embd}} ]}
+  mlp: {in: [a], out: [m], body: [
+    {op: rms_norm, id: ffn_norm, in: a, out: n, w: {g: {name: "blk.{i}.ffn_norm.weight", site: ffn_norm}}, attrs: {eps: rms_eps}},
+    {op: linear, id: ffn_gate, in: n, out: g, w: {w: {name: "blk.{i}.ffn_gate.weight", site: ffn_gate}}, attrs: {out: n_ff}},
+    {op: linear, id: ffn_up, in: n, out: u, w: {w: {name: "blk.{i}.ffn_up.weight", site: ffn_up}}, attrs: {out: n_ff}},
+    {op: glu, in: [g, u], out: gu, attrs: {fn: geglu_tanh}},
+    {op: linear, id: ffn_down, in: gu, out: m, w: {w: {name: "blk.{i}.ffn_down.weight", site: ffn_down}}, attrs: {out: n_embd}} ]}
+  moe: {in: [a], out: [e], body: [                 # the router reads rms_norm(a) · scale / sqrt(n_embd); the experts read pre_norm_2(a)
+    {op: rms_norm, in: a, out: rn, attrs: {eps: rms_eps}},
+    {op: scale, id: router_scale, in: rn, out: rs, w: {s: {name: "blk.{i}.ffn_gate_inp.scale", site: router_scale}}, attrs: {mul: "1/pow(n_embd, 0.5)"}},
+    {op: linear, id: router, in: rs, out: rl, w: {w: {name: "blk.{i}.ffn_gate_inp.weight", site: router}}, attrs: {out: n_expert}},
+    {op: route, in: rl, out: sel, attrs: {k: n_expert_used, fn: softmax, renorm: true}},
+    {op: rms_norm, id: ffn_pre_norm_2, in: a, out: xin, w: {g: {name: "blk.{i}.pre_ffw_norm_2.weight", site: ffn_pre_norm_2}}, attrs: {eps: rms_eps}},
+    {if: "has('blk.{i}.ffn_gate_up_exps.weight')",
+     then: [{op: linear_id, id: gate_up_exps, in: [xin, sel], out: gu, w: {bank: {name: "blk.{i}.ffn_gate_up_exps.weight", site: gate_up_exps}}, attrs: {experts: n_expert, out: "2*n_ff_exp"}},
+            {op: glu, in: gu, out: ea, attrs: {fn: geglu_tanh, merged: true}}],
+     else: [{op: linear_id, id: gate_exps, in: [xin, sel], out: ge, w: {bank: {name: "blk.{i}.ffn_gate_exps.weight", site: gate_exps}}, attrs: {experts: n_expert, out: n_ff_exp}},
+            {op: linear_id, id: up_exps, in: [xin, sel], out: ue, w: {bank: {name: "blk.{i}.ffn_up_exps.weight", site: up_exps}}, attrs: {experts: n_expert, out: n_ff_exp}},
+            {op: glu, in: [ge, ue], out: ea, attrs: {fn: geglu_tanh}}]},
+    {op: linear_id, id: down_exps, in: [ea, sel], out: de, w: {bank: {name: "blk.{i}.ffn_down_exps.weight", site: down_exps}}, attrs: {experts: n_expert, out: n_embd}},
+    {op: combine, in: [de, sel], out: mo, w: {scale: {name: "blk.{i}.ffn_down_exps.scale", optional: true, site: down_exps_scale}}, attrs: {experts: n_expert}},
+    {op: rms_norm, id: ffn_moe, in: mo, out: e, w: {g: {name: "blk.{i}.post_ffw_norm_2.weight", site: ffn_post_norm_2}}, attrs: {eps: rms_eps}} ]}
+graph:
+  - {op: embed, id: tok_embd, in: tokens, out: x, w: {table: {name: token_embd.weight, site: tok_embd}}, attrs: {vocab: n_vocab, dim: n_embd, scale: "pow(n_embd, 0.5)"}}
+  - {op: inject, id: inject, in: [tokens, x, media, media_pos], out: [x, pos, lim], attrs: {token: img, layout: rows, pos: sequential, span: bidir}}
+  - layers:
+      - switch: {swa: [{use: attn_swa, in: [x, lim], out: [o]}], full: [{use: attn_full, in: [x, lim], out: [o]}]}
+      - {op: rms_norm, id: attn_post_norm, in: o, out: on, w: {g: {name: "blk.{i}.post_attention_norm.weight", site: attn_post_norm}}, attrs: {eps: rms_eps}}
+      - {op: add, id: attn_out, in: [x, on], out: a}
+      - {use: mlp, in: [a], out: [m]}
+      - if: "has('blk.{i}.ffn_gate_inp.weight')"
+        then:
+          - {op: rms_norm, id: ffn_mlp, in: m, out: m1, w: {g: {name: "blk.{i}.post_ffw_norm_1.weight", site: ffn_post_norm_1}}, attrs: {eps: rms_eps}}
+          - {use: moe, in: [a], out: [e]}
+          - {op: add, in: [m1, e], out: f}
+        else: [{op: id, in: m, out: f}]
+      - {op: rms_norm, id: ffn_post_norm, in: f, out: fp, w: {g: {name: "blk.{i}.post_ffw_norm.weight", site: ffn_post_norm}}, attrs: {eps: rms_eps}}
+      - {op: add, in: [a, fp], out: xo}
+      - if: "has('blk.{i}.layer_output_scale.weight')"
+        then: [{op: scale, id: l_out, in: xo, out: x, w: {s: {name: "blk.{i}.layer_output_scale.weight", site: out_scale}}, attrs: {over: 1}}]
+        else: [{op: id, id: l_out, in: xo, out: x}]
+  - {op: select_rows, in: x, out: xs}
+  - {op: rms_norm, id: output_norm, in: xs, out: xn, w: {g: {name: output_norm.weight, site: output_norm}}, attrs: {eps: rms_eps}}
+  - if: "final_softcap > 0"
+    then:
+      - {op: linear, id: output, in: xn, out: z, w: {w: {name: output.weight, fallback: token_embd.weight, site: output}}, attrs: {out: n_vocab}}
+      - {op: softcap, in: z, out: logits, attrs: {cap: final_softcap}}
+    else:
+      - {op: linear, id: output, in: xn, out: logits, w: {w: {name: output.weight, fallback: token_embd.weight, site: output}}, attrs: {out: n_vocab}}

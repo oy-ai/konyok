@@ -1,0 +1,41 @@
+# toyllama: a test-only llama-style dense transformer (DoD L5 proof, task integration).
+# Pre-norm blocks: h = x + attn(rms_norm(x)); out = h + ffn(rms_norm(h)), RoPE "normal" pairing,
+# GQA, SwiGLU, untied or tied output. Tensor names follow llama.cpp's llama arch so the same
+# description works for a real llama GGUF once its GGUF architecture is matched (it is not, on
+# purpose: this plugin only claims GGUF files whose general.architecture is "toyllama").
+id = "toyllama"
+description = "test-only llama-style dense transformer (L5 proof: a new arch = one plugin crate)"
+family = "causal_lm"
+
+[match]
+gguf_architecture = ["toyllama"]
+
+[hparams]
+n_layer = { key = "{arch}.block_count" }
+n_ctx_train = { key = "{arch}.context_length" }
+n_embd = { key = "{arch}.embedding_length" }
+n_ff = { key = "{arch}.feed_forward_length" }
+n_head = { key = "{arch}.attention.head_count" }
+n_head_kv = { key = "{arch}.attention.head_count_kv" }
+rms_eps = { key = "{arch}.attention.layer_norm_rms_epsilon" }
+rope_theta = { key = "{arch}.rope.freq_base", default = 10000.0 }
+
+[layers]
+count = "n_layer"
+kinds = { uniform = { kind = "block" } }
+
+[tensors]
+tok_embd = "token_embd.weight"
+output_norm = "output_norm.weight"
+output = { name = "output.weight", optional = true, fallback = "token_embd.weight" }
+
+[blocks.block]
+attn_norm = "blk.{i}.attn_norm.weight"
+wq = "blk.{i}.attn_q.weight"
+wk = "blk.{i}.attn_k.weight"
+wv = "blk.{i}.attn_v.weight"
+wo = "blk.{i}.attn_output.weight"
+ffn_norm = "blk.{i}.ffn_norm.weight"
+ffn_gate = "blk.{i}.ffn_gate.weight"
+ffn_up = "blk.{i}.ffn_up.weight"
+ffn_down = "blk.{i}.ffn_down.weight"

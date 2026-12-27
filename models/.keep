@@ -1,0 +1,2 @@
+# Model definitions (MDF, docs/mdf.md). One file per architecture: `<id>.mdf.yaml`.
+# crates/konyok-models/build.rs registers every *.mdf.yaml here; nothing else lists them.

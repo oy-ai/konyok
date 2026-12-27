@@ -1,0 +1,92 @@
+# Laya decision model (laya[serve]==0.3.10, `laya.common.DecisionModel`): a ModernBERT encoder
+# (english = ModernBERT-large 28 x 1024; multilingual = mmBERT-base 22 x 768, same tensor names) plus
+# a decision head. Detected on an HF snapshot directory (root = english; `multilingual/` is a second
+# checkpoint of the same spec, opened by the plugin). Metadata keys come from the safetensors
+# reader's side-file flattening: `hf.encoder.config.*`, `hf.rl_agent_config.*`.
+# Tensor names checked 11-04 against both model.safetensors files (206 / 170 tensors, F16 except
+# `temperature` F32[3]).
+id = "laya"
+description = "Laya S1 decider: ModernBERT encoder + decision head"
+family = "encoder"
+
+[match]
+metadata_equals = { "hf.encoder.config.model_type" = "modernbert" }
+requires_keys = ["hf.rl_agent_config.head_layers", "hf.rl_agent_config.temperature"]
+
+[hparams]
+n_layer = { key = "hf.encoder.config.num_hidden_layers" }
+d_model = { key = "hf.encoder.config.hidden_size" }
+n_head = { key = "hf.encoder.config.num_attention_heads" }
+d_ff = { key = "hf.encoder.config.intermediate_size" }
+vocab = { key = "hf.encoder.config.vocab_size" }
+norm_eps = { key = "hf.encoder.config.norm_eps" }
+global_every = { key = "hf.encoder.config.global_attn_every_n_layers" }
+local_window = { key = "hf.encoder.config.local_attention" }
+rope_theta_global = { key = "hf.encoder.config.rope_parameters.full_attention.rope_theta" }
+rope_theta_local = { key = "hf.encoder.config.rope_parameters.sliding_attention.rope_theta" }
+pad_id = { key = "hf.encoder.config.pad_token_id" }
+head_layers = { key = "hf.rl_agent_config.head_layers" }
+max_len = { key = "hf.rl_agent_config.max_len" }
+head_max_len = { key = "hf.rl_agent_config.head_max_len" }
+
+[layers]
+count = "n_layer"
+kinds = { periodic = { period = "global_every", phase = 0, kind = "global", otherwise = "local" } }
+
+[tensors]
+tok_embeddings = "encoder.embeddings.tok_embeddings.weight"
+emb_norm = "encoder.embeddings.norm.weight"
+final_norm = "encoder.final_norm.weight"
+type_emb = "type_emb.weight"
+temperature = "temperature"
+# head: 2 x torch nn.TransformerEncoderLayer (norm_first, ReLU, LayerNorm with bias)
+head0_in_proj_w = "head.layers.0.self_attn.in_proj_weight"
+head0_in_proj_b = "head.layers.0.self_attn.in_proj_bias"
+head0_out_proj_w = "head.layers.0.self_attn.out_proj.weight"
+head0_out_proj_b = "head.layers.0.self_attn.out_proj.bias"
+head0_linear1_w = "head.layers.0.linear1.weight"
+head0_linear1_b = "head.layers.0.linear1.bias"
+head0_linear2_w = "head.layers.0.linear2.weight"
+head0_linear2_b = "head.layers.0.linear2.bias"
+head0_norm1_w = "head.layers.0.norm1.weight"
+head0_norm1_b = "head.layers.0.norm1.bias"
+head0_norm2_w = "head.layers.0.norm2.weight"
+head0_norm2_b = "head.layers.0.norm2.bias"
+head1_in_proj_w = "head.layers.1.self_attn.in_proj_weight"
+head1_in_proj_b = "head.layers.1.self_attn.in_proj_bias"
+head1_out_proj_w = "head.layers.1.self_attn.out_proj.weight"
+head1_out_proj_b = "head.layers.1.self_attn.out_proj.bias"
+head1_linear1_w = "head.layers.1.linear1.weight"
+head1_linear1_b = "head.layers.1.linear1.bias"
+head1_linear2_w = "head.layers.1.linear2.weight"
+head1_linear2_b = "head.layers.1.linear2.bias"
+head1_norm1_w = "head.layers.1.norm1.weight"
+head1_norm1_b = "head.layers.1.norm1.bias"
+head1_norm2_w = "head.layers.1.norm2.weight"
+head1_norm2_b = "head.layers.1.norm2.bias"
+# scorer: LayerNorm(0) -> Linear(1) -> GELU -> Linear(3) -> 1 logit per option
+scorer_norm_w = "scorer.0.weight"
+scorer_norm_b = "scorer.0.bias"
+scorer_fc1_w = "scorer.1.weight"
+scorer_fc1_b = "scorer.1.bias"
+scorer_fc2_w = "scorer.3.weight"
+scorer_fc2_b = "scorer.3.bias"
+# act head over [CLS ; 4 features]: Linear(d+4 -> 256) -> GELU -> Linear(256 -> 2)
+act_fc1_w = "act_head.0.weight"
+act_fc1_b = "act_head.0.bias"
+act_fc2_w = "act_head.2.weight"
+act_fc2_b = "act_head.2.bias"
+
+[blocks."*"]
+# layer 0 has no attention norm (Identity in HF ModernBERT)
+attn_norm = { name = "encoder.layers.{i}.attn_norm.weight", optional = true }
+wqkv = "encoder.layers.{i}.attn.Wqkv.weight"
+wo = "encoder.layers.{i}.attn.Wo.weight"
+mlp_norm = "encoder.layers.{i}.mlp_norm.weight"
+# GeGLU: Wi -> [input | gate] halves; out = Wo(gelu(input) * gate)
+wi = "encoder.layers.{i}.mlp.Wi.weight"
+wo_mlp = "encoder.layers.{i}.mlp.Wo.weight"
+
+[blocks.global]
+
+[blocks.local]

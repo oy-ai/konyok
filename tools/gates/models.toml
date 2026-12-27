@@ -1,0 +1,337 @@
+# SPDX-License-Identifier: Apache-2.0
+
+
+[row.toy-flex]
+gguf = "${KONYOK_TINY_GGUF}"
+device = "flex"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/qwen38-3.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "same"
+optional = "true"
+
+[row.bonsai-metal]
+gguf = "${HOME}/models/bonsai/Ternary-Bonsai-2-27B-PQ2_0.gguf"
+device = "metal:0"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/bonsai-10.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "same"
+mmproj = "${HOME}/models/bonsai/Ternary-Bonsai-2-27B-mmproj-Q8_0.gguf"
+
+[row.qwen36-metal]
+gguf = "${HOME}/models/qwen36-35b-a3b/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf"
+device = "metal:0"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/qwen38-3.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "same"
+
+[row.qwen3-4b-metal]
+gguf = "${KONYOK_MODELS_QWEN3_4B}"
+device = "metal:0"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/qwen38-3.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "same"
+optional = "true"
+
+[row.embed-metal]
+gguf = "${HOME}/models/Qwen/Qwen3-Embedding-0.6B-GGUF/Qwen3-Embedding-0.6B-Q8_0.gguf"
+device = "metal:0"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/tokenize-cases.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "same"
+
+[row.deepseek-metal]
+gguf = "${HOME}/models/deepseek-v4.1-flash-1017/DeepSeek-V4.1-Flash-1017-UD-IQ3_XXS-00001-of-00007.gguf"
+device = "metal:0"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/ds41-4.jsonl"
+dump = "{engine} --model {gguf} --ref {prompts} --out {out} --n-logits 8 --n-greedy 32"
+bench = "{engine} --model {gguf} --bench"
+bits = "same"
+mmproj = "${HOME}/models/deepseek-v4.1-flash-1017/mmproj-F16.gguf"
+
+[row.qwen38-metal]
+gguf = "${HOME}/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_M.gguf"
+device = "metal:0"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/qwen38-3.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "same"
+mmproj = "${HOME}/models/unsloth/Qwen3.8-27B-GGUF/mmproj-BF16.gguf"
+
+[row.qwen4-metal]
+gguf = "${KONYOK_MODELS_QWEN4}"
+device = "metal:0"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/qwen4-4.jsonl"
+dump = "{engine} dump --model {gguf} --ref {prompts} --out {out} --n-greedy 32"
+bench = "{engine} bench --model {gguf} --pp 512 --tg 128 --reps 3"
+bits = "same"
+mmproj = "${KONYOK_MODELS_QWEN4_MMPROJ}"
+optional = "true"
+
+[row.hy4-metal]
+gguf = "${HOME}/models/hy4-mix/Hy4-mix-e3e4-00001-of-00013.gguf"
+device = "metal:0"
+presets = ["default", "exact"]
+prompts = ""
+dump = "{engine} greedy --model {gguf} --text hello -n 32"
+bench = "{engine} bench --model {gguf} -p 512 -n 128 -r 2"
+bits = "same"
+
+[row.bonsai-metal-gdn-chunk]
+base = "bonsai-metal"
+gguf = "${HOME}/models/bonsai/Ternary-Bonsai-2-27B-PQ2_0.gguf"
+device = "metal:0"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/bonsai-10.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32 --kernel-force gdn=gdn_cube_chunked"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3 --kernel-force gdn=gdn_cube_chunked"
+bits = "band"
+optional = "true"
+
+[row.bonsai-metal-gdn-step]
+base = "bonsai-metal"
+gguf = "${HOME}/models/bonsai/Ternary-Bonsai-2-27B-PQ2_0.gguf"
+device = "metal:0"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/bonsai-10.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32 --kernel-force gdn=gdn_cube_step_serial"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3 --kernel-force gdn=gdn_cube_step_serial"
+bits = "band"
+optional = "true"
+
+[row.qwen36-metal-moe-hostmap]
+base = "qwen36-metal"
+gguf = "${HOME}/models/qwen36-35b-a3b/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf"
+device = "metal:0"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/qwen38-3.jsonl"
+dump = "KONYOK_MOE_HOSTMAP=1 {engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32"
+bench = "KONYOK_MOE_HOSTMAP=1 {engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "band"
+optional = "true"
+
+[row.qwen36-cpu]
+gguf = "${HOME}/models/qwen36-35b-a3b/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf"
+device = "vulkan:0"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/qwen38-3.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "band"
+
+[row.bonsai-cpu]
+gguf = "${HOME}/models/bonsai/Ternary-Bonsai-2-27B-PQ2_0.gguf"
+device = "vulkan:0"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/bonsai-10.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "band"
+
+[row.bonsai-l2-flex]
+gguf = "${HOME}/models/bonsai/Ternary-Bonsai-2-27B-PQ2_0.gguf"
+device = "flex"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/bonsai-10.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32 --numerics ggml_cpu"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "same"
+
+[row.tiny-qwen35-flex]
+gguf = "${KONYOK_TINY_QWEN35_GGUF}"
+device = "flex"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/qwen38-3.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "same"
+optional = "true"
+
+[row.tiny-laya-flex]
+gguf = "${KONYOK_TINY_LAYA_GGUF}"
+device = "flex"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/qwen38-3.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "same"
+optional = "true"
+
+[row.bonsai-cuda]
+gguf = "${HOME}/models/bonsai/Ternary-Bonsai-2-27B-PQ2_0.gguf"
+device = "cuda:0"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/bonsai-10.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "band"
+optional = "true"
+
+
+[row.ds-t4-trace]
+gguf = "<path>"
+device = "metal:0"
+presets = ["default"]
+prompts = ""
+dump = "{engine} --model {gguf} > {out}.calls"
+bench = ""
+bits = "same"
+optional = "true"
+
+[row.ds-t4-dsp-trace]
+gguf = "<path>"
+device = "metal:0"
+presets = ["default"]
+prompts = ""
+dump = "{engine} --model {gguf} --draft-model ${HOME}/models/deepseek-v4.1-flash-1017/dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf > {out}.calls"
+bench = ""
+bits = "same"
+optional = "true"
+
+[row.ds-t4-v-trace]
+gguf = "<path>"
+device = "metal:0"
+presets = ["default"]
+prompts = ""
+dump = "{engine} --model {gguf} --mmproj ${HOME}/models/deepseek-v4.1-flash-1017/mmproj-F16.gguf > {out}.calls"
+bench = ""
+bits = "same"
+optional = "true"
+
+[row.q38-t8-trace]
+gguf = "<path>"
+device = "metal:0"
+presets = ["default"]
+prompts = ""
+dump = "{engine} --model {gguf} --mtp <path> > {out}.calls"
+bench = ""
+bits = "same"
+optional = "true"
+
+[row.q4-t8-trace]
+gguf = "<path>"
+device = "metal:0"
+presets = ["default"]
+prompts = ""
+dump = "{engine} --model {gguf} > {out}.calls"
+bench = ""
+bits = "same"
+optional = "true"
+
+[row.q4d-t8-trace]
+gguf = "<path>"
+device = "metal:0"
+presets = ["default"]
+prompts = ""
+dump = "{engine} --model {gguf} > {out}.calls"
+bench = ""
+bits = "same"
+optional = "true"
+
+[row.hy-t4-trace]
+gguf = "<path>"
+device = "metal:0"
+presets = ["default"]
+prompts = ""
+dump = "{engine} --model {gguf} > {out}.calls"
+bench = ""
+bits = "same"
+optional = "true"
+
+[row.tiny-gemma4-flex]
+gguf = "${KONYOK_TINY_GEMMA4_GGUF}"
+device = "flex"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/qwen38-3.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "same"
+optional = "true"
+
+[row.tiny-dory-flex]
+gguf = "${KONYOK_TINY_DORY_GGUF}"
+device = "flex"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/qwen38-3.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "same"
+optional = "true"
+
+[row.dory-flex]
+gguf = "${HOME}/models/dory/dory.gguf"
+device = "flex"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/dory-5.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32 --numerics f32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "same"
+
+[row.dory-metal]
+gguf = "${HOME}/models/dory/dory.gguf"
+device = "metal:0"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/dory-5.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "band"
+
+[row.dory-cuda]
+gguf = "${HOME}/models/dory/dory.gguf"
+device = "cuda:0"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/dory-5.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32 --numerics f32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "band"
+optional = "true"
+
+[row.gemma4-metal]
+gguf = "${HOME}/models/gemma4/gemma-4-26B-A4B-it-UD-Q4_K_XL.gguf"
+device = "metal:0"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/gemma4-10.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "band"
+mmproj = "${HOME}/models/gemma4/mmproj-gemma-4-26B-A4B-F16.gguf"
+
+[row.franken-tiny-flex]
+gguf = "${KONYOK_FRANKEN_TINY_MDF}"
+device = "flex"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/qwen38-3.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "same"
+
+[row.bonsai-id-metal]
+gguf = "${KONYOK_BONSAI_ID_MDF}"
+device = "metal:0"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/bonsai-10.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "same"
+
+[row.franken-metal]
+gguf = "${KONYOK_FRANKEN_ART_MDF}"
+device = "metal:0"
+presets = ["default", "exact"]
+prompts = "tools/llamacpp-ref/prompts/bonsai-10.jsonl"
+dump = "{engine} dump --model {gguf} --prompts {prompts} --out {out} --device {device} --n-logits 64 --top-k 8 --n-greedy 32"
+bench = "{engine} bench --model {gguf} --device {device} -p 512 -n 128 -r 3"
+bits = "band"
+optional = "true"

@@ -1,0 +1,604 @@
+{
+ "source": "llama.cpp 0.9.0 mtmd (tools/vision/goldens.sh)",
+ "images": {
+  "photo": {
+   "w": 1024,
+   "h": 768,
+   "rgb_sha256": "ccd80778219407b33cc8cfaf406891d82c04d84cf7d8e7db12ffc3d1fbc849e6",
+   "file": "photo.jpg"
+  },
+  "screenshot": {
+   "w": 1280,
+   "h": 800,
+   "rgb_sha256": "135749240e02d3550814fe6eae90565b4e51b4eb2f13b743438b5f94f682d2e6",
+   "file": "screenshot.png"
+  },
+  "chart": {
+   "w": 900,
+   "h": 600,
+   "rgb_sha256": "f98a73420fdcca7bdf306ca3a5259d068e367a278dd7de88e5d9b9cb822c30fc",
+   "file": "chart.png"
+  },
+  "icon": {
+   "w": 32,
+   "h": 32,
+   "rgb_sha256": "12adf5c2c364f0889b679f3c1557d2c18a828fecab363db25649a0d22ea37ca2",
+   "file": "icon.png"
+  }
+ },
+ "configs": {
+  "deepseek41v": {
+   "patch": 14,
+   "merge": 3,
+   "plan": {
+    "pad_grid": {
+     "min_pixels": 295936,
+     "max_tokens": 1024
+    }
+   },
+   "filter": "bicubic",
+   "pad": "nearest",
+   "pad_color": [
+    127,
+    127,
+    127
+   ],
+   "mean": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "std": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "bf16": true
+  },
+  "qwen35v": {
+   "patch": 16,
+   "merge": 2,
+   "plan": {
+    "smart_resize": {
+     "min_pixels": 8192,
+     "max_pixels": 4194304,
+     "round_half_even": true
+    }
+   },
+   "filter": "bicubic",
+   "pad": "none",
+   "pad_color": [
+    0,
+    0,
+    0
+   ],
+   "mean": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "std": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "bf16": false
+  },
+  "gemma4v": {
+   "patch": 16,
+   "merge": 3,
+   "plan": {
+    "smart_resize": {
+     "min_pixels": 161280,
+     "max_pixels": 2580480,
+     "round_half_even": false
+    }
+   },
+   "filter": "bicubic",
+   "pad": "none",
+   "pad_color": [
+    0,
+    0,
+    0
+   ],
+   "mean": [
+    0,
+    0,
+    0
+   ],
+   "std": [
+    1,
+    1,
+    1
+   ],
+   "bf16": false
+  },
+  "fixed": {
+   "patch": 16,
+   "merge": 2,
+   "plan": {
+    "fixed": {
+     "size": 448
+    }
+   },
+   "filter": "bicubic",
+   "pad": "none",
+   "pad_color": [
+    0,
+    0,
+    0
+   ],
+   "mean": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "std": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "bf16": false
+  },
+  "tiles": {
+   "patch": 14,
+   "merge": 1,
+   "plan": {
+    "tiles": {
+     "size": 448,
+     "max": 9
+    }
+   },
+   "filter": "bicubic",
+   "pad": "none",
+   "pad_color": [
+    0,
+    0,
+    0
+   ],
+   "mean": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "std": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "bf16": false
+  }
+ },
+ "cases": [
+  {
+   "config": "deepseek41v",
+   "image": "photo",
+   "entries": [
+    [
+     1036,
+     770
+    ]
+   ],
+   "grid": [
+    0,
+    0
+   ],
+   "overview": null,
+   "entry_sha256": [
+    "371f3fa664037bccd6feb5385cce75e42d54f7282d93e3981065e0a21fcfb06b"
+   ],
+   "overview_sha256": null
+  },
+  {
+   "config": "deepseek41v",
+   "image": "screenshot",
+   "entries": [
+    [
+     1288,
+     812
+    ]
+   ],
+   "grid": [
+    0,
+    0
+   ],
+   "overview": null,
+   "entry_sha256": [
+    "495781fca6a8375aac785fd6195e3d0b47c0ca2feb5dac02c46b7dcbf109164e"
+   ],
+   "overview_sha256": null
+  },
+  {
+   "config": "deepseek41v",
+   "image": "chart",
+   "entries": [
+    [
+     910,
+     602
+    ]
+   ],
+   "grid": [
+    0,
+    0
+   ],
+   "overview": null,
+   "entry_sha256": [
+    "150a1976e302af1380b8a6fdd5d198290742fe050567075d6f930314261a4e4f"
+   ],
+   "overview_sha256": null
+  },
+  {
+   "config": "deepseek41v",
+   "image": "icon",
+   "entries": [
+    [
+     546,
+     546
+    ]
+   ],
+   "grid": [
+    0,
+    0
+   ],
+   "overview": null,
+   "entry_sha256": [
+    "5e68c0e09590743e0b39a14158eef6ebd191c8f8cfe7ae72349e923e4cb55841"
+   ],
+   "overview_sha256": null
+  },
+  {
+   "config": "qwen35v",
+   "image": "photo",
+   "entries": [
+    [
+     1024,
+     768
+    ]
+   ],
+   "grid": [
+    0,
+    0
+   ],
+   "overview": null,
+   "entry_sha256": [
+    "787a843c62c2bf0beaa4dd35512b6750d4671d6b97055ac82d0a390d7a94173d"
+   ],
+   "overview_sha256": null
+  },
+  {
+   "config": "qwen35v",
+   "image": "screenshot",
+   "entries": [
+    [
+     1280,
+     800
+    ]
+   ],
+   "grid": [
+    0,
+    0
+   ],
+   "overview": null,
+   "entry_sha256": [
+    "b7030308e98b651bb044b8da1bade5ba58f93fd9912cd0aef2e490aac231b737"
+   ],
+   "overview_sha256": null
+  },
+  {
+   "config": "qwen35v",
+   "image": "chart",
+   "entries": [
+    [
+     896,
+     608
+    ]
+   ],
+   "grid": [
+    0,
+    0
+   ],
+   "overview": null,
+   "entry_sha256": [
+    "215887024cd775abeab370f66dd2661e3ec9398a900dbc4acc0eb610601321f6"
+   ],
+   "overview_sha256": null
+  },
+  {
+   "config": "qwen35v",
+   "image": "icon",
+   "entries": [
+    [
+     96,
+     96
+    ]
+   ],
+   "grid": [
+    0,
+    0
+   ],
+   "overview": null,
+   "entry_sha256": [
+    "535f7e47bb3d2441043259d928504be0d2937020e74f8cb228646e28d672e3a1"
+   ],
+   "overview_sha256": null
+  },
+  {
+   "config": "gemma4v",
+   "image": "photo",
+   "entries": [
+    [
+     1008,
+     768
+    ]
+   ],
+   "grid": [
+    0,
+    0
+   ],
+   "overview": null,
+   "entry_sha256": [
+    "28cae66186a637f695e1e4bc7f18808770131eaf201071aa2b65ffc8e4340bfb"
+   ],
+   "overview_sha256": null
+  },
+  {
+   "config": "gemma4v",
+   "image": "screenshot",
+   "entries": [
+    [
+     1296,
+     816
+    ]
+   ],
+   "grid": [
+    0,
+    0
+   ],
+   "overview": null,
+   "entry_sha256": [
+    "72ecbbcb988b210310bebb8528f2f9e3ebf778f876bcc728a74cf0f42e2ce917"
+   ],
+   "overview_sha256": null
+  },
+  {
+   "config": "gemma4v",
+   "image": "chart",
+   "entries": [
+    [
+     912,
+     624
+    ]
+   ],
+   "grid": [
+    0,
+    0
+   ],
+   "overview": null,
+   "entry_sha256": [
+    "34a132f035cdb83b36417908b79f9a2819e5fbe98357692dbd569791d1869967"
+   ],
+   "overview_sha256": null
+  },
+  {
+   "config": "gemma4v",
+   "image": "icon",
+   "entries": [
+    [
+     432,
+     432
+    ]
+   ],
+   "grid": [
+    0,
+    0
+   ],
+   "overview": null,
+   "entry_sha256": [
+    "e7efe08e320a26efaaf399a6de2381450f6d58b4a0201ff3e0d05e483b6be925"
+   ],
+   "overview_sha256": null
+  },
+  {
+   "config": "fixed",
+   "image": "photo",
+   "entries": [
+    [
+     448,
+     448
+    ]
+   ],
+   "grid": [
+    0,
+    0
+   ],
+   "overview": null,
+   "entry_sha256": [
+    "27f7a334a5960c3826ac1eb2033d10de204dba533aafe0c6ac1ab0b218dcaf9a"
+   ],
+   "overview_sha256": null
+  },
+  {
+   "config": "fixed",
+   "image": "screenshot",
+   "entries": [
+    [
+     448,
+     448
+    ]
+   ],
+   "grid": [
+    0,
+    0
+   ],
+   "overview": null,
+   "entry_sha256": [
+    "716a28356e57d0e37bd617e07622a660f47a133ff79ce84ad63d7c4ca4c8340e"
+   ],
+   "overview_sha256": null
+  },
+  {
+   "config": "fixed",
+   "image": "chart",
+   "entries": [
+    [
+     448,
+     448
+    ]
+   ],
+   "grid": [
+    0,
+    0
+   ],
+   "overview": null,
+   "entry_sha256": [
+    "bcc24d5e7804fa2a862d32057d6b73682a5d238e25f0dc1c2479244e1ab8f869"
+   ],
+   "overview_sha256": null
+  },
+  {
+   "config": "fixed",
+   "image": "icon",
+   "entries": [
+    [
+     448,
+     448
+    ]
+   ],
+   "grid": [
+    0,
+    0
+   ],
+   "overview": null,
+   "entry_sha256": [
+    "f5c71be569e7a64203b325de0890e30865705c002aa944c8d85f1ab3016ce9ab"
+   ],
+   "overview_sha256": null
+  },
+  {
+   "config": "tiles",
+   "image": "photo",
+   "entries": [
+    [
+     518,
+     392
+    ],
+    [
+     518,
+     392
+    ],
+    [
+     518,
+     392
+    ],
+    [
+     518,
+     392
+    ]
+   ],
+   "grid": [
+    2,
+    2
+   ],
+   "overview": [
+    518,
+    392
+   ],
+   "entry_sha256": [
+    "50e610a850660b7180856c1b2bf13b91d146555cd2458d07a40b39ee6ec09040",
+    "cfdf9cb9a150daf0da87ca877d53ad00a2eebcda8da078ab4f3b06cc218e155b",
+    "586b73a4ea22ba14dab7b96226e83ad184f9cfb90ad906111985db47b393fc32",
+    "34f58e70df694ba687d6709d0b2b972f6503396506919f09597ef471ea5f2b42"
+   ],
+   "overview_sha256": "aaa3f1442707ad3d3b2b3f7e2447374ab862ae8568ea8aaefa3de4b683f2d640"
+  },
+  {
+   "config": "tiles",
+   "image": "screenshot",
+   "entries": [
+    [
+     462,
+     434
+    ],
+    [
+     462,
+     434
+    ],
+    [
+     462,
+     434
+    ],
+    [
+     462,
+     434
+    ],
+    [
+     462,
+     434
+    ],
+    [
+     462,
+     434
+    ]
+   ],
+   "grid": [
+    3,
+    2
+   ],
+   "overview": [
+    560,
+    350
+   ],
+   "entry_sha256": [
+    "b9e8e59a50ba9bf8cd93e756633ff61006ddf4d3e1355647db1444c6650cac7e",
+    "9a276af42ac74b11160d754f0e1a9ffa46150dbe71e37341e10b8f89ba03b285",
+    "6f9934e0a2665f967d115530bbf8ce13c8a6bd2ffbb61546c5435630a44e7a46",
+    "645e1886e706d60271a56b06e71888462673c16a84a81de0d71a8c1aa21615ea",
+    "9c7d94fe5628e3a95997b3c4966b8475e136c5b52ac05ecb8a67ac4013cb94bb",
+    "c155a7d0d9ad3824df0d8d57eabb25c60643030befdf64a80d19e43f97cff515"
+   ],
+   "overview_sha256": "02bb73c3a293d85913bc889c39b837803b9cc3e3c9aecc2a3e0fd20f9b03e305"
+  },
+  {
+   "config": "tiles",
+   "image": "chart",
+   "entries": [
+    [
+     392,
+     518
+    ],
+    [
+     392,
+     518
+    ]
+   ],
+   "grid": [
+    2,
+    1
+   ],
+   "overview": [
+    546,
+    364
+   ],
+   "entry_sha256": [
+    "5ef36a26653fcc474580e2344fe36d63693cc3f9b832c6dc9585e494e4edb353",
+    "aaece0437acdbf3c72f23d5e3a3e456ed8fa67cfaaec97cc168cf179220b61e5"
+   ],
+   "overview_sha256": "955ef3fb9295dc982c16750d762e752fa37b4ed48202a0eaeedbe7cf1c8a7c2f"
+  },
+  {
+   "config": "tiles",
+   "image": "icon",
+   "entries": [],
+   "grid": [
+    0,
+    0
+   ],
+   "overview": [
+    448,
+    448
+   ],
+   "entry_sha256": [],
+   "overview_sha256": "f5c71be569e7a64203b325de0890e30865705c002aa944c8d85f1ab3016ce9ab"
+  }
+ ]
+}

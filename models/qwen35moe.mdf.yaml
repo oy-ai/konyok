@@ -1,0 +1,137 @@
+# qwen35moe: Qwen3.5/3.6 MoE hybrid (gated attention and gated delta net blocks, each followed by a
+# routed MoE FFN: softmax top-k SwiGLU experts with renormalised weights, plus a sigmoid-gated shared
+# expert). Source: plugins/konyok-model-qwen35/arch/qwen35moe.toml (the frozen spec this file replaces
+# in M1; both must resolve to the same logical names, tests/compat.rs `model_qwen35moe`).
+#
+# Layer i is full attention when i % full_attention_interval == interval - 1, else gdn.
+# Compat notes: weight sites are the TOML logical names (`layers.<i>.<name>` inside layers); the
+# gdn dt / a slots carry explicit sites; the shared-expert gate has no reshape adapter, because the
+# old loader cannot apply one.
+mdf: 1
+opset: 1
+id: qwen35moe
+rev: 1
+family: causal_lm
+taps: [model.input_embed, attn_norm, linear_attn_qkv_mixed, z, beta, alpha, conv_output_silu, final_output, linear_attn_out, attn_residual, attn_post_norm, ffn_moe_logits, shared_expert_gate, ffn_up, ffn_gate, ffn_swiglu, ffn_shexp, ffn_moe_weights_norm, ffn_moe_down, ffn_out, l_out, attn_pregate, attn_gated, attn_output, result_norm, result_output]
+match: {gguf_architecture: [qwen35moe]}
+hparams:
+  n_layer: {key: "{a}.block_count"}
+  n_ctx_train: {key: "{a}.context_length"}
+  n_embd: {key: "{a}.embedding_length"}
+  n_ff: {key: "{a}.feed_forward_length", default: 0}
+  n_expert: {key: "{a}.expert_count"}
+  n_expert_used: {key: "{a}.expert_used_count"}
+  n_ff_exp: {key: "{a}.expert_feed_forward_length"}
+  n_ff_shexp: {key: "{a}.expert_shared_feed_forward_length", default: 0}
+  n_head: {key: "{a}.attention.head_count"}
+  n_head_kv: {key: "{a}.attention.head_count_kv"}
+  head_dim_k: {key: "{a}.attention.key_length"}
+  head_dim_v: {key: "{a}.attention.value_length"}
+  rms_eps: {key: "{a}.attention.layer_norm_rms_epsilon", type: float, min: 1.0e-12, max: 1}
+  rope_theta: {key: "{a}.rope.freq_base", type: float, min: 1}
+  rope_dims: {key: "{a}.rope.dimension_count"}
+  rope_sections: {key: "{a}.rope.dimension_sections", type: [uint], len: [1, 4]}
+  ssm_d_conv: {key: "{a}.ssm.conv_kernel", min: 2, max: 64}
+  ssm_d_state: {key: "{a}.ssm.state_size", max: 1024}
+  ssm_n_group: {key: "{a}.ssm.group_count", max: 1024}
+  ssm_dt_rank: {key: "{a}.ssm.time_step_rank", max: 1024}
+  ssm_d_inner: {key: "{a}.ssm.inner_size"}
+  full_attention_interval: {key: "{a}.full_attention_interval", default: 4}
+  n_layer_nextn: {key: "{a}.nextn_predict_layers", default: 0}
+  n_vocab: {shape_of: token_embd.weight, dim: 0}
+derive: {ch: "2*ssm_d_state*ssm_n_group + ssm_d_inner"}
+require:
+  - "head_dim_k == head_dim_v"
+  - "n_head % n_head_kv == 0"
+  - "ssm_dt_rank % ssm_n_group == 0"
+  - "ssm_d_inner == ssm_dt_rank*ssm_d_state"
+  - "rope_dims % 2 == 0 && rope_dims <= head_dim_k"
+  - "n_expert_used >= 1 && n_expert_used <= n_expert"
+kinds:
+  count: "n_layer - n_layer_nextn"
+  of: {periodic: {period: full_attention_interval, phase: "-1", kind: attention, otherwise: gdn}}
+blocks:
+  attn:
+    in: [h]
+    out: [y]
+    state:
+      kv: {kind: kv, heads: n_head_kv, dim: head_dim_k}
+    body:
+      # wq rows are [query | gate] per head
+      - {op: linear, id: wq, in: h, out: qg, w: {w: "blk.{i}.attn_q.weight"}, attrs: {out: "2*n_head*head_dim_k"}}
+      - {op: linear, id: wk, in: h, out: k, w: {w: "blk.{i}.attn_k.weight"}, attrs: {out: "n_head_kv*head_dim_k"}}
+      - {op: linear, id: wv, in: h, out: v, w: {w: "blk.{i}.attn_v.weight"}, attrs: {out: "n_head_kv*head_dim_k"}}
+      - {op: view, id: q_view, in: qg, out: q, attrs: {heads: n_head, stride: "2*head_dim_k", off: 0, width: head_dim_k}}
+      - {op: view, id: g_view, in: qg, out: g, attrs: {heads: n_head, stride: "2*head_dim_k", off: head_dim_k, width: head_dim_k}}
+      - {op: view, id: k_view, in: k, out: k3, attrs: {heads: n_head_kv, stride: head_dim_k, off: 0, width: head_dim_k}}
+      - {op: view, id: v_view, in: v, out: v3, attrs: {heads: n_head_kv, stride: head_dim_k, off: 0, width: head_dim_k}}
+      - {op: rms_norm, id: q_norm, in: q, out: qn, w: {g: "blk.{i}.attn_q_norm.weight"}, attrs: {eps: rms_eps}}
+      - {op: rms_norm, id: k_norm, in: k3, out: kn, w: {g: "blk.{i}.attn_k_norm.weight"}, attrs: {eps: rms_eps}}
+      - {op: rope, id: rope_q, in: qn, out: qr, attrs: {kind: imrope, n_rot: rope_dims, theta: rope_theta, sections: rope_sections}}
+      - {op: rope, id: rope_k, in: kn, out: kr, attrs: {kind: imrope, n_rot: rope_dims, theta: rope_theta, sections: rope_sections}}
+      - {op: kv_append, id: kv_append, in: [kr, v3], out: ver, attrs: {ver: true}, state: kv}
+      - {op: attend, id: attn_pregate, in: [qr, ver], out: a, attrs: {mask: causal}, state: kv}
+      - {op: gate, id: attn_gated, in: [a, g], out: ag, attrs: {fn: sigmoid}}
+      - {op: linear, id: wo, in: ag, out: y, w: {w: "blk.{i}.attn_output.weight"}, attrs: {out: n_embd}}
+  gdn:
+    in: [h]
+    out: [y]
+    state:
+      rec: {kind: recurrent, window: "(ssm_d_conv-1)*ch", cells: "ssm_dt_rank*ssm_d_state*ssm_d_state"}
+    body:
+      - {op: linear, id: wqkv, in: h, out: c, w: {w: "blk.{i}.attn_qkv.weight"}, attrs: {out: ch}}
+      - {op: linear, id: wqkv_gate, in: h, out: z, w: {w: "blk.{i}.attn_gate.weight"}, attrs: {out: ssm_d_inner}}
+      - {op: linear, id: beta, in: h, out: be, w: {w: "blk.{i}.ssm_beta.weight"}, attrs: {out: ssm_dt_rank}}
+      - {op: linear, id: alpha, in: h, out: al, w: {w: "blk.{i}.ssm_alpha.weight"}, attrs: {out: ssm_dt_rank}}
+      - {op: short_conv, id: conv1d, in: c, out: cc, w: {k: "blk.{i}.ssm_conv1d.weight"}, attrs: {taps: ssm_d_conv, act: silu}, state: rec}
+      - op: gdn
+        id: gdn
+        in: [cc, al, be]
+        out: o
+        w:
+          dt: {name: "blk.{i}.ssm_dt.bias", site: dt_bias}
+          a: {name: "blk.{i}.ssm_a", site: a}
+        attrs: {k_heads: ssm_n_group, v_heads: ssm_dt_rank, d: ssm_d_state, eps: rms_eps}
+        state: rec
+      - {op: rms_norm, id: ssm_norm, in: o, out: on, w: {g: "blk.{i}.ssm_norm.weight"}, attrs: {eps: rms_eps, over: ssm_d_state}}
+      - {op: gate, id: final_output, in: [on, z], out: og, attrs: {fn: silu}}
+      - {op: linear, id: ssm_out, in: og, out: y, w: {w: "blk.{i}.ssm_out.weight"}, attrs: {out: n_embd}}
+  moe:
+    in: [p]
+    out: [f]
+    body:
+      - {op: linear, id: ffn_gate_inp, in: p, out: rl, w: {w: "blk.{i}.ffn_gate_inp.weight"}, attrs: {out: n_expert}}
+      - {op: route, id: route, in: rl, out: s, attrs: {k: n_expert_used, fn: softmax, renorm: true}}
+      - {op: linear_id, id: ffn_gate_exps, in: [p, s], out: eg, w: {bank: "blk.{i}.ffn_gate_exps.weight"}, attrs: {experts: n_expert, out: n_ff_exp}}
+      - {op: linear_id, id: ffn_up_exps, in: [p, s], out: eu, w: {bank: "blk.{i}.ffn_up_exps.weight"}, attrs: {experts: n_expert, out: n_ff_exp}}
+      - {op: glu, id: glu_exp, in: [eg, eu], out: ea, attrs: {fn: swiglu}}
+      - {op: linear_id, id: ffn_down_exps, in: [ea, s], out: ed, w: {bank: "blk.{i}.ffn_down_exps.weight"}, attrs: {experts: n_expert, out: n_embd}}
+      - {op: combine, id: combine, in: [ed, s], out: fe}
+      - if: "n_ff_shexp > 0 && has('blk.{i}.ffn_up_shexp.weight')"
+        # optional like the TOML spec (old ResolvedArch: optional = true); inside the if they exist
+        then:
+          - {op: linear, id: ffn_gate_shexp, in: p, out: sg, w: {w: {name: "blk.{i}.ffn_gate_shexp.weight", optional: true}}, attrs: {out: n_ff_shexp}}
+          - {op: linear, id: ffn_up_shexp, in: p, out: su, w: {w: {name: "blk.{i}.ffn_up_shexp.weight", optional: true}}, attrs: {out: n_ff_shexp}}
+          - {op: glu, id: glu_shexp, in: [sg, su], out: sa, attrs: {fn: swiglu}}
+          - {op: linear, id: ffn_down_shexp, in: sa, out: sd, w: {w: {name: "blk.{i}.ffn_down_shexp.weight", optional: true}}, attrs: {out: n_embd}}
+          - {op: linear, id: ffn_gate_inp_shexp, in: p, out: gl, w: {w: {name: "blk.{i}.ffn_gate_inp_shexp.weight", optional: true}}, attrs: {out: 1}}
+          - {op: gate, id: gate_shexp, in: [sd, gl], out: ss, attrs: {fn: sigmoid}}
+          - {op: add, id: add_shexp, in: [fe, ss], out: f}
+        else:
+          - {op: id, id: no_shexp, in: fe, out: f}
+graph:
+  - {op: embed, id: tok_embd, in: tokens, out: x, w: {table: token_embd.weight}, attrs: {vocab: n_vocab, dim: n_embd}}
+  - layers:
+      - {op: rms_norm, id: attn_norm, in: x, out: h, w: {g: "blk.{i}.attn_norm.weight"}, attrs: {eps: rms_eps}}
+      - switch:
+          attention:
+            - {use: attn, in: [h], out: [m]}
+          gdn:
+            - {use: gdn, in: [h], out: [m]}
+      - {op: add, id: add_attn, in: [x, m], out: r}
+      - {op: rms_norm, id: post_attn_norm, in: r, out: p, w: {g: "blk.{i}.post_attention_norm.weight"}, attrs: {eps: rms_eps}}
+      - {use: moe, in: [p], out: [f]}
+      - {op: add, id: add_ffn, in: [r, f], out: x}
+  - {op: select_rows, id: select_last, in: x, out: xs}
+  - {op: rms_norm, id: output_norm, in: xs, out: xn, w: {g: output_norm.weight}, attrs: {eps: rms_eps}}
+  - {op: linear, id: output, in: xn, out: logits, w: {w: {name: output.weight, optional: true, fallback: token_embd.weight}}, attrs: {out: n_vocab}}

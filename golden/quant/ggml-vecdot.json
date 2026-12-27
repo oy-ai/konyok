@@ -1,0 +1,5 @@
+{"reference": "llama.cpp-hh@90a8a3dab57ebf5d3212992a35b447b7533c875d (ggml/ dirty files: 0)",
+ "tool": "tools/ggml-vecdot-dump/dump.c",
+ "build": "GGML_NATIVE=ON on Intel(R) Core(TM) i9-10900KF CPU @ 3.70GHz, GGML_LLAMAFILE=OFF, GGML_OPENMP=OFF, Release, gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+ "model_sha256": "bonsai rows read from Ternary-Bonsai-2-27B-PQ2_0.gguf (8 rows per tensor)",
+ "notes": "per case: weights, f32 activations, ggml from_float(vec_dot_type) bytes, vec_dot outputs (ggml_compute_forward_mul_mat element order)"}

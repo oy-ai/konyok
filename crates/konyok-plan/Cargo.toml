@@ -1,0 +1,27 @@
+[package]
+name = "konyok-plan"
+description = "Planner of konyok: tiles model graphs with kernels per call class and caches the resulting plans."
+readme = "README.md"
+keywords = ["planner", "graph", "llm", "machine-learning", "inference"]
+categories = ["machine-learning"]
+documentation = "https://docs.rs/konyok-plan"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+konyok-core.workspace = true
+konyok-ir.workspace = true
+serde_json.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+konyok-mdf.workspace = true
+
+[lints]
+workspace = true

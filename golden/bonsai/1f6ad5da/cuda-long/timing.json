@@ -1,0 +1,52 @@
+{
+  "reference": "llama.cpp-hh@hh-r1-sg1",
+  "build": {
+    "engine": "llama.cpp-hh",
+    "tag": "hh-r1-sg1",
+    "revision": "1f6ad5da664a7a1b7d3f496eec4ba3aa3be9997d",
+    "variant": "cuda-sm86",
+    "backend": "cuda",
+    "numerics_profile": "GgmlCuda",
+    "march": "production default (GGML_NATIVE=OFF)",
+    "ggml_cpu_cflags": "-DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -DGGML_USE_OPENMP -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -O3 -msse4.2 -mf16c -mfma -mbmi2 -mavx -mavx2 -fopenmp",
+    "llamafile": "default",
+    "cpu_repack": "n/a (weights on GPU)",
+    "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0 | Build cuda_13.3.r13.3/compiler.38244171_0",
+    "cmake_flags": [
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DBUILD_SHARED_LIBS=OFF",
+      "-DGGML_BACKEND_DL=OFF",
+      "-DGGML_NATIVE=OFF",
+      "-DLLAMA_CURL=OFF",
+      "-DLLAMA_OPENSSL=OFF",
+      "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+      "-DCMAKE_C_COMPILER_LAUNCHER=ccache",
+      "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache",
+      "-DGGML_CUDA=ON",
+      "-DCMAKE_CUDA_ARCHITECTURES=86",
+      "-DCMAKE_CUDA_COMPILER_LAUNCHER=ccache"
+    ],
+    "tool_sha16": "8a5a4db223194a29",
+    "build_host_cpu": "Intel(R) Core(TM) i9-10900KF CPU @ 3.70GHz",
+    "flash_attn": true,
+    "type_k": "f16",
+    "type_v": "f16",
+    "threads": 10,
+    "n_batch": 2048,
+    "n_ubatch": 512,
+    "n_gpu_layers": 99,
+    "n_ctx": 9984
+  },
+  "cases": [
+    {
+      "id": "long-8k",
+      "prompt_tokens": 9856,
+      "prefill_ms": 8167.668438,
+      "decode_steps": 127,
+      "decode_ms": 2212.876618,
+      "decode_tps": 57.39136062397493
+    }
+  ]
+}

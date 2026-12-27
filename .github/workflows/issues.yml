@@ -1,0 +1,65 @@
+name: issues
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  answered:
+    if: >-
+      github.event_name == 'issue_comment'
+      && github.event.issue.user.login == github.event.comment.user.login
+      && contains(github.event.issue.labels.*.name, 'needs info')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - run: gh api -X DELETE "repos/$REPO/issues/$NUMBER/labels/needs%20info"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+
+  quiet:
+    if: github.event_name != 'issue_comment'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: No answer to our question
+        uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93
+        with:
+          only-labels: needs info
+          exempt-issue-labels: confirmed,keep open
+          exempt-pr-labels: keep open
+          stale-issue-label: stale
+          stale-pr-label: stale
+          days-before-stale: 14
+          days-before-close: 7
+          stale-issue-message: We still need an answer to the question above. Without one this closes in a week.
+          stale-pr-message: We still need an answer to the question above. Without one this closes in a week.
+          close-issue-message: Closed because we got no answer. Comment any time and we will open it again.
+          close-pr-message: Closed because we got no answer. Comment any time and we will open it again.
+      - name: Nothing happened for a long time
+        uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93
+        with:
+          exempt-issue-labels: needs info,confirmed,keep open,help wanted,good first issue
+          exempt-pr-labels: needs info,keep open
+          exempt-draft-pr: true
+          stale-issue-label: stale
+          stale-pr-label: stale
+          days-before-stale: 60
+          days-before-close: 14
+          stale-issue-message: Nothing happened here for 60 days. Is this still a problem with the current version? Any comment keeps it open, otherwise it closes in two weeks.
+          stale-pr-message: Nothing happened here for 60 days. Any comment or commit keeps it open, otherwise it closes in two weeks.
+          close-issue-message: Closed after a long quiet time. If it still happens, comment and we will open it again.
+          close-pr-message: Closed after a long quiet time. If you want to continue, comment and we will open it again.

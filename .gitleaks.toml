@@ -1,0 +1,33 @@
+# gitleaks configuration (CI job "gitleaks"; locally: gitleaks git .)
+# The default rules, minus the deliberate test fixtures: throwaway TLS keys and certificates that the
+# server's mTLS tests load (generated for the tests, they protect nothing).
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "throwaway TLS material of the server tests"
+paths = ['''(^|/)tests/data/tls/''']
+
+[[allowlists]]
+description = "marker text a server test looks for, not a key"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^crates/konyok-server/tests/facade\.rs$''']
+regexes = ['''^PROMPT-MARKER-7f3a$''']
+
+[[allowlists]]
+description = "sha256 of a public tokenizer.json"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^crates/konyok-testkit/golden/tokenizer/laya-english\.jsonl$''']
+regexes = ['''^6c8aaa9a542084f2457eab775d4eeb51f92a70c0fd9de28d5edb0ddec3c08d30$''']
+
+[[allowlists]]
+description = "sha256 of a public tokenizer.json"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^crates/konyok-testkit/golden/tokenizer/laya-multilingual\.jsonl$''']
+regexes = ['''^609d8f4c067cd3950f88594c5a802616cea245823836ef5848ee4fc40aab5b6f$''']

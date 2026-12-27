@@ -1,0 +1,29 @@
+{"id": "empty-space", "text": " "}
+{"id": "spaces", "text": "a  b   c    d"}
+{"id": "tabs-newlines", "text": "line1\n\nline2\t\tx\r\ny"}
+{"id": "leading-space", "text": " Hello world"}
+{"id": "numbers", "text": "3.14159 2026-11-04 1234567890 007 1e-3"}
+{"id": "en-plain", "text": "The quick brown fox jumps over the lazy dog."}
+{"id": "en-contractions", "text": "I'm sure they'll say we've done what you'd've done."}
+{"id": "ru-plain", "text": "Съешь же ещё этих мягких французских булок, да выпей чаю."}
+{"id": "ru-mixed", "text": "Запусти docker compose up -d и проверь порт 8080."}
+{"id": "cs-plain", "text": "Příliš žluťoučký kůň úpěl ďábelské ódy."}
+{"id": "cs-caps", "text": "ŽLUŤOUČKÝ KŮŇ, Řeřicha, čtvrtek"}
+{"id": "de-umlaut", "text": "Größenwahn über Äpfel"}
+{"id": "emoji", "text": "Cats 🐈‍⬛ and dogs 🐕 — 👍🏽!"}
+{"id": "cjk", "text": "日本語のテキストと中文文本"}
+{"id": "code-py", "text": "def f(x):\n    return x ** 2  # square\n"}
+{"id": "code-json", "text": "{\"a\": [1, 2, {\"b\": null}], \"c\": true}"}
+{"id": "special-text", "text": "<|im_start|>user\nhi<|im_end|>"}
+{"id": "think-tags", "text": "<think>\n\n</think>\n\n"}
+{"id": "tool-call", "text": "<tool_call>\n<function=get_weather>\n<parameter=city>\nBrno\n</parameter>\n</function>\n</tool_call>"}
+{"id": "punct", "text": "...!!!???---___***###"}
+{"id": "repeat", "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+{"id": "apostrophes", "text": "don’t ‘quote’ “double”"}
+{"id": "nbsp", "text": "a b c​d"}
+{"id": "zwj", "text": "é vs é"}
+{"id": "arabic", "text": "مرحبا بالعالم"}
+{"id": "math", "text": "∑_{i=1}^{n} x_i² ≤ √(n·∑x_i⁴)"}
+{"id": "long-word", "text": "Donaudampfschifffahrtsgesellschaftskapitän"}
+{"id": "mixed-case", "text": "HTTPServer XMLHttpRequest iPhone eBay"}
+{"id": "ru-numbers", "text": "1 234,56 руб. — 15 %"}

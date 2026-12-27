@@ -1,0 +1,9 @@
+# path	legacy	unset	"0"	"1"	garbage (TOML text, - = none; konyok_config::testing::check_tsv)
+engine.bench.trace	KONYOK_BENCH_TRACE	-	"0"	"1"	"garbage"
+engine.bench.cache	KONYOK_BENCH_CACHE	-	"0"	"1"	"garbage"
+engine.bench.page_tokens	KONYOK_BENCH_PAGE_TOKENS	-	0	1	-
+engine.bench.host_device	KONYOK_HOST_DEVICE	-	false	true	false
+engine.bench.dump_state	KONYOK_DUMP_STATE	-	false	true	false
+mem.trace	KONYOK_MEM_TRACE	-	1	1	1
+exec.stamps_trace	KONYOK_STAMPS_TRACE	-	"0"	"1"	"garbage"
+exec.profile	KONYOK_PROFILE	-	"0"	"1"	"garbage"

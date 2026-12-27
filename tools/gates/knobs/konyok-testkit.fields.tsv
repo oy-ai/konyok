@@ -1,0 +1,13 @@
+# path	legacy	unset	"0"	"1"	garbage (TOML text, - = none; konyok_config::testing::check_tsv)
+testkit.fake_port	KONYOK_FAKE_UPSTREAM_PORT	-	0	1	-
+testkit.fake_ready_ms	KONYOK_FAKE_UPSTREAM_READY_MS	-	0	1	-
+testkit.fake_exit_ms	KONYOK_FAKE_UPSTREAM_EXIT_MS	-	0	1	-
+testkit.fake_stats	KONYOK_FAKE_UPSTREAM_STATS	-	"0"	"1"	"garbage"
+testkit.golden_dir	KONYOK_GOLDEN_DIR	-	"0"	"1"	"garbage"
+testkit.models_bonsai	KONYOK_MODELS_BONSAI	-	"0"	"1"	"garbage"
+testkit.models_laya	KONYOK_MODELS_LAYA	-	"0"	"1"	"garbage"
+testkit.real_gguf	KONYOK_REAL_GGUF	-	"0"	"1"	"garbage"
+testkit.test_devices	KONYOK_TEST_DEVICES	-	"0"	"1"	"garbage"
+testkit.mdf_resolve_ggufs	KONYOK_MDF_RESOLVE_GGUFS	-	"0"	"1"	"garbage"
+testkit.test_cube_device	KONYOK_TEST_CUBE_DEVICE	-	"0"	"1"	"garbage"
+testkit.fixtures_update	KONYOK_FIXTURES_UPDATE	-	true	true	true

@@ -1,0 +1,1031 @@
+{
+  "version": 1,
+  "format": "gguf",
+  "path": "tiny-qwen35.gguf",
+  "weights_sha256": "",
+  "metadata": {
+    "general.architecture": "qwen35",
+    "general.file_type": 1,
+    "general.name": "tiny-qwen35",
+    "prism.hadamard.axis": "input-last-dimension",
+    "prism.hadamard.block_size": 64,
+    "prism.hadamard.gdn_v_grouped": true,
+    "prism.hadamard.inverse_weight_names": [
+      "token_embd.weight"
+    ],
+    "prism.hadamard.sign_mode": "explicit",
+    "prism.hadamard.sign_values": [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      -1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      -1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      1,
+      -1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      -1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      -1,
+      1,
+      -1,
+      1,
+      -1,
+      1,
+      1,
+      -1,
+      1,
+      -1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      -1,
+      1,
+      -1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      -1,
+      1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      1,
+      -1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      1,
+      -1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      -1,
+      -1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      -1,
+      1
+    ],
+    "prism.hadamard.sign_widths": [
+      128,
+      64,
+      256
+    ],
+    "prism.hadamard.transform": "normalized-sylvester-walsh-hadamard",
+    "prism.hadamard.version": 1,
+    "prism.hadamard.weight_names": [
+      "output.weight",
+      "blk.0.attn_qkv.weight",
+      "blk.0.attn_gate.weight",
+      "blk.0.ssm_out.weight",
+      "blk.0.ffn_down.weight",
+      "blk.0.ffn_gate.weight",
+      "blk.0.ffn_up.weight",
+      "blk.1.attn_qkv.weight",
+      "blk.1.attn_gate.weight",
+      "blk.1.ssm_out.weight",
+      "blk.1.ffn_down.weight",
+      "blk.1.ffn_gate.weight",
+      "blk.1.ffn_up.weight",
+      "blk.2.attn_qkv.weight",
+      "blk.2.attn_gate.weight",
+      "blk.2.ssm_out.weight",
+      "blk.2.ffn_down.weight",
+      "blk.2.ffn_gate.weight",
+      "blk.2.ffn_up.weight",
+      "blk.3.attn_q.weight",
+      "blk.3.attn_k.weight",
+      "blk.3.attn_v.weight",
+      "blk.3.attn_output.weight",
+      "blk.3.ffn_down.weight",
+      "blk.3.ffn_gate.weight",
+      "blk.3.ffn_up.weight"
+    ],
+    "qwen35.attention.head_count": 4,
+    "qwen35.attention.head_count_kv": 2,
+    "qwen35.attention.key_length": 32,
+    "qwen35.attention.layer_norm_rms_epsilon": 9.999999974752427e-7,
+    "qwen35.attention.value_length": 32,
+    "qwen35.block_count": 4,
+    "qwen35.context_length": 4096,
+    "qwen35.embedding_length": 128,
+    "qwen35.feed_forward_length": 256,
+    "qwen35.full_attention_interval": 4,
+    "qwen35.rope.dimension_count": 16,
+    "qwen35.rope.dimension_sections": [
+      3,
+      3,
+      2,
+      0
+    ],
+    "qwen35.rope.freq_base": 10000000.0,
+    "qwen35.ssm.conv_kernel": 4,
+    "qwen35.ssm.group_count": 2,
+    "qwen35.ssm.inner_size": 64,
+    "qwen35.ssm.state_size": 16,
+    "qwen35.ssm.time_step_rank": 4,
+    "tokenizer.chat_template": "{%- for message in messages -%}\n{%- if message.role == 'tool' -%}\n{{- '<|im_start|>user\\n<tool_response>\\n' + message.content + '\\n</tool_response><|im_end|>\\n' -}}\n{%- else -%}\n{{- '<|im_start|>' + message.role + '\\n' + (message.content | trim) -}}\n{%- if message.tool_calls -%}\n{%- for tc in message.tool_calls -%}\n{{- '<tool_call>\\n<function=' + tc.function.name + '>\\n' -}}\n{%- for k, v in tc.function.arguments | items -%}\n{{- '<parameter=' + k + '>\\n' + (v if v is string else v | tojson) + '\\n</parameter>\\n' -}}\n{%- endfor -%}\n{{- '</function>\\n</tool_call>' -}}\n{%- endfor -%}\n{%- endif -%}\n{{- '<|im_end|>\\n' -}}\n{%- endif -%}\n{%- endfor -%}\n{%- if add_generation_prompt -%}\n{{- '<|im_start|>assistant\\n' -}}\n{%- if enable_thinking is defined and enable_thinking is false -%}\n{{- '<think>\\n\\n</think>\\n\\n' -}}\n{%- else -%}\n{{- '<think>\\n' -}}\n{%- endif -%}\n{%- endif -%}",
+    "tokenizer.ggml.add_bos_token": false,
+    "tokenizer.ggml.bos_token_id": 268,
+    "tokenizer.ggml.eos_token_id": 270,
+    "tokenizer.ggml.model": "gpt2",
+    "tokenizer.ggml.padding_token_id": 268,
+    "tokenizer.ggml.pre": "qwen35"
+  },
+  "array_digests": {
+    "tokenizer.ggml.merges": {
+      "len": 12,
+      "sha256": "30a5d1b467f4953d8bb26fbd2a12384e1d0c28677a278ecd9f34e44815ee62a8"
+    },
+    "tokenizer.ggml.token_type": {
+      "len": 277,
+      "sha256": "cb73e122e83ad32ce492414e959acc699bd0efafda0a3a5d8734d735cad95b26"
+    },
+    "tokenizer.ggml.tokens": {
+      "len": 277,
+      "sha256": "90fc6adfabcb51cb0bab58b674518e9d3ecd3e84e9cb2fe56e06a8335f87f875"
+    }
+  },
+  "tensors": {
+    "blk.0.attn_gate.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        64,
+        128
+      ]
+    },
+    "blk.0.attn_norm.weight": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        128
+      ]
+    },
+    "blk.0.attn_qkv.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        128,
+        128
+      ]
+    },
+    "blk.0.ffn_down.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        128,
+        256
+      ]
+    },
+    "blk.0.ffn_gate.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        256,
+        128
+      ]
+    },
+    "blk.0.ffn_up.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        256,
+        128
+      ]
+    },
+    "blk.0.post_attention_norm.weight": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        128
+      ]
+    },
+    "blk.0.ssm_a": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        4
+      ]
+    },
+    "blk.0.ssm_alpha.weight": {
+      "dtype": "b_f16",
+      "ggml_type": 30,
+      "shape": [
+        4,
+        128
+      ]
+    },
+    "blk.0.ssm_beta.weight": {
+      "dtype": "b_f16",
+      "ggml_type": 30,
+      "shape": [
+        4,
+        128
+      ]
+    },
+    "blk.0.ssm_conv1d.weight": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        128,
+        4
+      ]
+    },
+    "blk.0.ssm_dt.bias": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        4
+      ]
+    },
+    "blk.0.ssm_norm.weight": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        16
+      ]
+    },
+    "blk.0.ssm_out.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        128,
+        64
+      ]
+    },
+    "blk.1.attn_gate.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        64,
+        128
+      ]
+    },
+    "blk.1.attn_norm.weight": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        128
+      ]
+    },
+    "blk.1.attn_qkv.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        128,
+        128
+      ]
+    },
+    "blk.1.ffn_down.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        128,
+        256
+      ]
+    },
+    "blk.1.ffn_gate.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        256,
+        128
+      ]
+    },
+    "blk.1.ffn_up.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        256,
+        128
+      ]
+    },
+    "blk.1.post_attention_norm.weight": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        128
+      ]
+    },
+    "blk.1.ssm_a": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        4
+      ]
+    },
+    "blk.1.ssm_alpha.weight": {
+      "dtype": "b_f16",
+      "ggml_type": 30,
+      "shape": [
+        4,
+        128
+      ]
+    },
+    "blk.1.ssm_beta.weight": {
+      "dtype": "b_f16",
+      "ggml_type": 30,
+      "shape": [
+        4,
+        128
+      ]
+    },
+    "blk.1.ssm_conv1d.weight": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        128,
+        4
+      ]
+    },
+    "blk.1.ssm_dt.bias": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        4
+      ]
+    },
+    "blk.1.ssm_norm.weight": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        16
+      ]
+    },
+    "blk.1.ssm_out.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        128,
+        64
+      ]
+    },
+    "blk.2.attn_gate.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        64,
+        128
+      ]
+    },
+    "blk.2.attn_norm.weight": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        128
+      ]
+    },
+    "blk.2.attn_qkv.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        128,
+        128
+      ]
+    },
+    "blk.2.ffn_down.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        128,
+        256
+      ]
+    },
+    "blk.2.ffn_gate.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        256,
+        128
+      ]
+    },
+    "blk.2.ffn_up.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        256,
+        128
+      ]
+    },
+    "blk.2.post_attention_norm.weight": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        128
+      ]
+    },
+    "blk.2.ssm_a": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        4
+      ]
+    },
+    "blk.2.ssm_alpha.weight": {
+      "dtype": "b_f16",
+      "ggml_type": 30,
+      "shape": [
+        4,
+        128
+      ]
+    },
+    "blk.2.ssm_beta.weight": {
+      "dtype": "b_f16",
+      "ggml_type": 30,
+      "shape": [
+        4,
+        128
+      ]
+    },
+    "blk.2.ssm_conv1d.weight": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        128,
+        4
+      ]
+    },
+    "blk.2.ssm_dt.bias": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        4
+      ]
+    },
+    "blk.2.ssm_norm.weight": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        16
+      ]
+    },
+    "blk.2.ssm_out.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        128,
+        64
+      ]
+    },
+    "blk.3.attn_k.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        64,
+        128
+      ]
+    },
+    "blk.3.attn_k_norm.weight": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        32
+      ]
+    },
+    "blk.3.attn_norm.weight": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        128
+      ]
+    },
+    "blk.3.attn_output.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        128,
+        128
+      ]
+    },
+    "blk.3.attn_q.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        256,
+        128
+      ]
+    },
+    "blk.3.attn_q_norm.weight": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        32
+      ]
+    },
+    "blk.3.attn_v.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        64,
+        128
+      ]
+    },
+    "blk.3.ffn_down.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        128,
+        256
+      ]
+    },
+    "blk.3.ffn_gate.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        256,
+        128
+      ]
+    },
+    "blk.3.ffn_up.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        256,
+        128
+      ]
+    },
+    "blk.3.post_attention_norm.weight": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        128
+      ]
+    },
+    "output.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        277,
+        128
+      ]
+    },
+    "output_norm.weight": {
+      "dtype": "f32",
+      "ggml_type": 0,
+      "shape": [
+        128
+      ]
+    },
+    "token_embd.weight": {
+      "dtype": {
+        "quant": "q2_0"
+      },
+      "ggml_type": 42,
+      "shape": [
+        277,
+        128
+      ]
+    }
+  }
+}

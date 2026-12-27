@@ -1,0 +1,5 @@
+{"reference": "llama.cpp-hh@90a8a3dab57ebf5d3212992a35b447b7533c875d (ggml/ dirty files: 0)",
+ "tool": "tools/ops-golden/ggml_ops_dump.c",
+ "build": "GGML_NATIVE=ON on Intel(R) Core(TM) i9-10900KF CPU @ 3.70GHz, GGML_LLAMAFILE=OFF, GGML_OPENMP=OFF, Release, gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+ "format": "HHOP0001: named f32 tensors (inputs and outputs), row-major dims",
+ "notes": "ggml CPU ops on splitmix64/Box-Muller inputs; flash attention with F16 K/V and an F16 causal mask, threads per output name (out_t<N>); FWHT through mul_mat + GGML_HINT_SRC0_IS_HADAMARD"}

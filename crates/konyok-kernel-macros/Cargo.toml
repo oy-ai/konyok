@@ -1,0 +1,28 @@
+[package]
+name = "konyok-kernel-macros"
+description = "The #[konyok_kernel] attribute: one declaration over a #[cube] kernel generates its tests (every device, seeded inputs, a reference within a tolerance), its registration for the konyok-bench suite and its autotune knob table. The runtime half is konyok-kernel."
+readme = "README.md"
+keywords = ["proc-macro", "derive", "codegen"]
+categories = ["development-tools"]
+documentation = "https://docs.rs/konyok-kernel-macros"
+repository.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+proc-macro = true
+
+[dependencies]
+# all three already in Cargo.lock through cubecl-macros / thiserror (no new download)
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", features = ["full"] }
+workspace-hack.workspace = true
+
+[lints]
+workspace = true

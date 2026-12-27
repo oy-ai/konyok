@@ -1,0 +1,38 @@
+[package]
+name = "konyok-mdf"
+description = "A declarative YAML format that describes a model as data: schema, hyper-parameters, quirks and tensor layout, resolved before any weight byte is read."
+readme = "README.md"
+keywords = ["yaml", "schema", "model", "config", "llm"]
+categories = ["parser-implementations", "config"]
+documentation = "https://docs.rs/konyok-mdf"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage = "https://docs.rs/konyok-mdf"
+publish = true
+
+[dependencies]
+konyok-core.workspace = true
+konyok-loader.workspace = true
+konyok-quant.workspace = true
+half.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+# the YAML event parser (decision A3): only src/yaml.rs imports it
+saphyr-parser.workspace = true
+# the JSON Schema of the MDF document (docs/mdf.schema.json, tests/schema_json.rs)
+schemars = "1"
+workspace-hack.workspace = true
+
+[dev-dependencies]
+konyok-config.workspace = true
+jsonschema.workspace = true
+# IQ4_NL (ggml 20) for the exact dequant arm of tests/m5_layout.rs
+konyok-format-kquant.workspace = true
+
+[lints]
+workspace = true

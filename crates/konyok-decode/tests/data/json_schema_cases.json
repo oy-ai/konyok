@@ -1,0 +1,25 @@
+{
+  "about": "Pre-registered json_schema cases (task server, 11-05): every constrained output must validate under its schema (jsonschema crate). Used by konyok-decode's constraint tests and konyok-server's end-to-end tests.",
+  "cases": [
+    {"name": "flat_required", "schema": {"type": "object", "properties": {"name": {"type": "string"}, "age": {"type": "integer"}}, "required": ["name", "age"]}},
+    {"name": "string_enum", "schema": {"type": "object", "properties": {"color": {"type": "string", "enum": ["red", "green", "blue"]}}, "required": ["color"], "additionalProperties": false}},
+    {"name": "nested_object", "schema": {"type": "object", "properties": {"user": {"type": "object", "properties": {"id": {"type": "integer"}, "email": {"type": "string"}}, "required": ["id", "email"]}}, "required": ["user"]}},
+    {"name": "number_array_bounds", "schema": {"type": "object", "properties": {"xs": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 3}}, "required": ["xs"]}},
+    {"name": "bool_and_null", "schema": {"type": "object", "properties": {"ok": {"type": "boolean"}, "note": {"type": "null"}}, "required": ["ok", "note"]}},
+    {"name": "string_pattern", "schema": {"type": "object", "properties": {"code": {"type": "string", "pattern": "^[A-Z]{3}-[0-9]{2}$"}}, "required": ["code"]}},
+    {"name": "string_length", "schema": {"type": "object", "properties": {"s": {"type": "string", "minLength": 3, "maxLength": 5}}, "required": ["s"]}},
+    {"name": "integer_range", "schema": {"type": "object", "properties": {"n": {"type": "integer", "minimum": 10, "maximum": 20}}, "required": ["n"]}},
+    {"name": "number_exclusive", "schema": {"type": "object", "properties": {"x": {"type": "number", "exclusiveMinimum": 0, "maximum": 1}}, "required": ["x"]}},
+    {"name": "any_of", "schema": {"type": "object", "properties": {"v": {"anyOf": [{"type": "string"}, {"type": "integer"}]}}, "required": ["v"]}},
+    {"name": "const_value", "schema": {"type": "object", "properties": {"kind": {"const": "event"}, "n": {"type": "integer"}}, "required": ["kind", "n"]}},
+    {"name": "array_of_objects", "schema": {"type": "array", "items": {"type": "object", "properties": {"k": {"type": "string"}, "v": {"type": "integer"}}, "required": ["k", "v"]}, "minItems": 2, "maxItems": 4}},
+    {"name": "closed_optional", "schema": {"type": "object", "properties": {"a": {"type": "integer"}, "b": {"type": "string"}, "c": {"type": "boolean"}}, "required": ["a"], "additionalProperties": false}},
+    {"name": "defs_ref", "schema": {"$defs": {"point": {"type": "object", "properties": {"x": {"type": "integer"}, "y": {"type": "integer"}}, "required": ["x", "y"]}}, "type": "object", "properties": {"from": {"$ref": "#/$defs/point"}, "to": {"$ref": "#/$defs/point"}}, "required": ["from", "to"]}},
+    {"name": "nested_arrays", "schema": {"type": "object", "properties": {"grid": {"type": "array", "items": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2}, "minItems": 2, "maxItems": 2}}, "required": ["grid"]}},
+    {"name": "unicode_enum", "schema": {"type": "object", "properties": {"zone": {"type": "string", "enum": ["свет", "světla", "kitchen"]}}, "required": ["zone"]}},
+    {"name": "mixed_five", "schema": {"type": "object", "properties": {"id": {"type": "integer"}, "title": {"type": "string"}, "score": {"type": "number"}, "tags": {"type": "array", "items": {"type": "string"}, "maxItems": 2}, "done": {"type": "boolean"}}, "required": ["id", "title", "score", "tags", "done"]}},
+    {"name": "json_object", "schema": {"type": "object"}},
+    {"name": "decision", "schema": {"type": "object", "properties": {"decision": {"type": "string", "enum": ["allow", "deny", "ask"]}, "confidence": {"type": "number", "minimum": 0, "maximum": 1}, "reasons": {"type": "array", "items": {"type": "string", "maxLength": 40}, "maxItems": 3}}, "required": ["decision", "confidence", "reasons"], "additionalProperties": false}},
+    {"name": "top_level_array_enum", "schema": {"type": "array", "items": {"type": "string", "enum": ["a", "b"]}, "minItems": 1, "maxItems": 5}}
+  ]
+}

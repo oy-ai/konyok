@@ -1,0 +1,6 @@
+# path	legacy	unset	"0"	"1"	garbage (TOML text, - = none; konyok_config::testing::check_tsv)
+backend.test_gate	KONYOK_GPU_TEST_GATE	-	false	true	-
+backend.wgpu_memory	KONYOK_WGPU_MEMORY	-	-	-	-
+backend.wgpu_tasks_max	KONYOK_WGPU_TASKS_MAX	-	-	1	-
+backend.wgpu_debug	KONYOK_WGPU_DEBUG	-	true	true	true
+backend.wave	KONYOK_VK_WAVE	-	-	-	-

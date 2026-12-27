@@ -1,0 +1,39 @@
+# Pre-registered acceptance for task `train` (L6), committed BEFORE the first training run.
+# The tests in tests/lora.rs read this file; changing a number after seeing results needs an
+# `[[amendment]]` entry below saying why, never a silent edit.
+
+[model]
+# konyok_train::tiny::TinyDims::default(): vocab 96, 4 layers (attention at 1 and 3, GDN-shaped at 0
+# and 2), n_embd 64, n_ff 128, 4 heads / 2 kv heads of 16, GDN 2 k heads / 4 v heads of 16.
+weights = "q2_0"          # primary: bonsai's codec + Hadamard folding (block 64), qmatmul_autodiff
+hadamard_block = 64
+seed = 11
+
+[data]
+# 2 batches x 2 sequences x 24 tokens; token j of sequence k = (step_k * j + offset_k) % 96 with
+# (step, offset) = (5, 3), (7, 40), (11, 17), (3, 70). Fixed in tests/lora.rs::corpus().
+batches = 2
+seqs_per_batch = 2
+seq_len = 24
+
+[lora]
+rank = 4
+alpha = 8.0
+targets = ["*"]           # every linear site (27 sites incl. output)
+seed = 5
+learning_rate = 1e-2
+weight_decay = 0.0
+batch_size = 2            # each step = mean loss over both batches (the whole corpus)
+steps = 40                # N
+
+[bars]
+# initial = corpus loss with the freshly initialised adapter (B = 0, equal to the base model);
+# final   = corpus loss with the adapter after N steps (evaluated after the last update).
+final_over_initial_max = 0.8
+# the same run twice: bit-identical step losses and identical adapter sha256
+deterministic = true
+# secondary run, same settings on TinyWeights::F32 (dense): same bar
+dense_final_over_initial_max = 0.8
+# finite-difference gradient check (central, eps 1e-2) on the 3 largest-|grad| B entries of each
+# of 4 sites spread over the depth: relative error <= 5 %
+fd_rel_tol = 0.05

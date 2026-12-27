@@ -1,0 +1,27 @@
+[package]
+name = "konyok-core"
+description = "Shared core types of the konyok inference engine: errors, plugin registries, dtypes and memory accounting."
+readme = "README.md"
+keywords = ["inference", "llm", "machine-learning", "tensor", "plugin"]
+categories = ["machine-learning"]
+documentation = "https://docs.rs/konyok-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+inventory.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,10 @@
+konyok-model-laya
+
+Parts of this plugin (src/lang.rs, src/router.rs, src/question.rs, src/calibration.rs,
+src/answer.rs) are ports to Rust of the Python package laya 0.3.10
+(https://huggingface.co/convaiinnovations/laya, https://pypi.org/project/laya/),
+by Convai Innovations, licensed under the Apache License, Version 2.0 (see the LICENSE file at the
+root of this repository). The upstream package ships no NOTICE file. The ported files were changed
+from the original: they are rewritten in Rust; each file names the laya module it ports.
+
+The Laya model weights are not part of this repository; they keep their own license.

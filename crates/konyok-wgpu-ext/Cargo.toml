@@ -1,0 +1,38 @@
+[package]
+name = "konyok-wgpu-ext"
+description = "L0: konyok's configuration of the native Metal encoder and per-dispatch GPU timestamps of the vendored cubecl-wgpu (vendor/cubecl-wgpu/NATIVE.md, STAMPS.md)."
+readme = "README.md"
+keywords = ["wgpu", "metal", "gpu", "timestamps"]
+categories = ["hardware-support", "graphics"]
+documentation = "https://docs.rs/konyok-wgpu-ext"
+repository.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+# the native Metal encoder of the vendored cubecl-wgpu (macOS only; konyok-backend `metal-native`)
+native = ["cubecl-wgpu/native"]
+
+[dependencies]
+konyok-config.workspace = true
+cubecl-wgpu.workspace = true
+workspace-hack.workspace = true
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+# the residency check's kernel (src/residency_check.rs)
+burn.workspace = true
+burn-cubecl = { workspace = true, features = ["metal"] }
+cubecl.workspace = true
+cubecl-server.workspace = true
+# the failed command buffer (tests/failed_buffer.rs)
+cubecl-environment.workspace = true
+cubecl-wgpu = { workspace = true, features = ["native"] }
+
+[lints]
+workspace = true

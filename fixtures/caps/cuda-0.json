@@ -1,0 +1,39 @@
+{
+  "kind": "cuda",
+  "runtime": "cuda",
+  "plane": [
+    32,
+    32
+  ],
+  "plane_ops": true,
+  "max_units": 1024,
+  "max_cube_dim": [
+    1024,
+    1024,
+    64
+  ],
+  "f16": true,
+  "f64": true,
+  "dp4a": true,
+  "cmma": [
+    [
+      8,
+      32,
+      16
+    ],
+    [
+      16,
+      16,
+      16
+    ],
+    [
+      32,
+      8,
+      16
+    ]
+  ],
+  "mma_i8": true,
+  "tensor_ops": false,
+  "msl": false,
+  "unified_memory": false
+}

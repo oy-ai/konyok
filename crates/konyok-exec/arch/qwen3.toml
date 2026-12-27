@@ -1,0 +1,48 @@
+# qwen3 (Qwen3 dense: every layer full attention with per-head q/k RMSNorm, NeoX RoPE, GQA, SwiGLU),
+# e.g. Qwen3-4B-Instruct-2507. Runs on the qwen35 plugin's blocks (llama.cpp src/models/qwen3.cpp:
+# the qwen35 attention block without the output gate, the same FFN). Checked 12-02 on
+# Qwen3-4B-Instruct-2507-Q8_0.gguf (Q8_0 matmuls, F32 norms, tied output).
+id = "qwen3"
+description = "Qwen3 dense (q/k-normed GQA attention + SwiGLU), e.g. Qwen3-4B"
+family = "causal_lm"
+
+[match]
+gguf_architecture = ["qwen3"]
+
+[hparams]
+n_layer = { key = "{arch}.block_count" }
+n_ctx_train = { key = "{arch}.context_length" }
+n_embd = { key = "{arch}.embedding_length" }
+n_ff = { key = "{arch}.feed_forward_length" }
+n_head = { key = "{arch}.attention.head_count" }
+n_head_kv = { key = "{arch}.attention.head_count_kv" }
+head_dim_k = { key = "{arch}.attention.key_length" }
+head_dim_v = { key = "{arch}.attention.value_length" }
+rms_eps = { key = "{arch}.attention.layer_norm_rms_epsilon" }
+rope_theta = { key = "{arch}.rope.freq_base", default = 1000000.0 }
+# 0 = the whole head (qwen3 GGUFs carry no rope.dimension_count)
+rope_dims = { key = "{arch}.rope.dimension_count", default = 0 }
+
+[layers]
+count = "n_layer"
+kinds = { uniform = { kind = "attention" } }
+
+[tensors]
+tok_embd = "token_embd.weight"
+output_norm = "output_norm.weight"
+output = { name = "output.weight", optional = true, fallback = "token_embd.weight" }
+
+[blocks."*"]
+attn_norm = "blk.{i}.attn_norm.weight"
+post_attn_norm = "blk.{i}.ffn_norm.weight"
+ffn_gate = "blk.{i}.ffn_gate.weight"
+ffn_up = "blk.{i}.ffn_up.weight"
+ffn_down = "blk.{i}.ffn_down.weight"
+
+[blocks.attention]
+wq = "blk.{i}.attn_q.weight"
+wk = "blk.{i}.attn_k.weight"
+wv = "blk.{i}.attn_v.weight"
+wo = "blk.{i}.attn_output.weight"
+q_norm = "blk.{i}.attn_q_norm.weight"
+k_norm = "blk.{i}.attn_k_norm.weight"

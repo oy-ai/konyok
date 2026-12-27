@@ -1,0 +1,92 @@
+# qwen35: Qwen3.5/3.6 dense hybrid (Gated DeltaNet + gated full attention), e.g. bonsai-2-27b.
+# Written from crates/konyok-mdf/tests/data/arch/qwen35.toml (same names, shapes and layer kinds).
+# Prism Hadamard folding is a checkpoint property: the prism_hadamard transform is added by its plugin.
+# Images (attach.vision, qwen35v; konyok-m3v A2): `inject` puts the encoder rows (reserved inputs
+# `media`, grid positions `media_pos`) over each run of `<|image_pad|>` (hparam `img`) and yields
+# M-RoPE positions (image row (y, x) at s: (s, s+y, s+x, 0); the image takes max(gh, gw)); the
+# attention block's `rope` nodes read them. Without an image `inject` is the identity and the
+# positions are the text ones (p, p, p, p), so text decoding is unchanged.
+mdf: 1
+opset: 1
+id: qwen35
+rev: 2
+family: causal_lm
+taps: [model.input_embed, attn_norm, linear_attn_qkv_mixed, z, beta, alpha, conv_output_silu, final_output, linear_attn_out, attn_residual, attn_post_norm, ffn_up, ffn_gate, ffn_swiglu, ffn_out, l_out, attn_pregate, attn_gated, attn_output, result_norm, result_output]
+match: {gguf_architecture: [qwen35]}
+hparams: {
+  n_layer: {key: "{a}.block_count", type: uint, max: 4096},
+  n_ctx_train: {key: "{a}.context_length", type: uint},
+  n_embd: {key: "{a}.embedding_length", type: uint, max: 65536},
+  n_ff: {key: "{a}.feed_forward_length", type: uint, max: 65536},
+  n_head: {key: "{a}.attention.head_count", type: uint, max: 1024},
+  n_head_kv: {key: "{a}.attention.head_count_kv", type: uint, max: 1024},
+  head_dim_k: {key: "{a}.attention.key_length", type: uint, max: 1024},
+  head_dim_v: {key: "{a}.attention.value_length", type: uint, max: 1024},
+  rms_eps: {key: "{a}.attention.layer_norm_rms_epsilon", type: float, min: 1.0e-12, max: 1},
+  rope_theta: {key: "{a}.rope.freq_base", type: float, min: 1},
+  rope_dims: {key: "{a}.rope.dimension_count", type: uint, max: 1024},
+  rope_sections: {key: "{a}.rope.dimension_sections", type: [uint], len: [1, 4]},
+  ssm_d_conv: {key: "{a}.ssm.conv_kernel", type: uint, min: 2, max: 64},
+  ssm_d_state: {key: "{a}.ssm.state_size", type: uint, max: 1024},
+  ssm_n_group: {key: "{a}.ssm.group_count", type: uint, max: 1024},
+  ssm_dt_rank: {key: "{a}.ssm.time_step_rank", type: uint, max: 1024},
+  ssm_d_inner: {key: "{a}.ssm.inner_size", type: uint},
+  full_attention_interval: {key: "{a}.full_attention_interval", type: uint, default: 4},
+  n_layer_nextn: {key: "{a}.nextn_predict_layers", type: uint, default: 0},
+  n_vocab: {shape_of: token_embd.weight, dim: 0},
+  img: {value: 248056} }
+derive: {ch: "2*ssm_d_state*ssm_n_group + ssm_d_inner"}
+require: ["n_head % n_head_kv == 0", "head_dim_k == head_dim_v", "rope_dims % 2 == 0 && rope_dims <= head_dim_k",
+  "ssm_dt_rank % ssm_n_group == 0", "ssm_d_inner == ssm_dt_rank * ssm_d_state"]
+kinds: {count: "n_layer - n_layer_nextn", of: {periodic: {period: full_attention_interval, phase: -1, kind: attention, otherwise: gdn}}}
+blocks:
+  attention: {in: [h, pos], out: [y], state: {kv: {kind: kv, heads: n_head_kv, dim: head_dim_k}}, body: [
+    # wq rows are [query | gate] per head
+    {op: linear, id: wq, in: h, out: qg, w: {w: "blk.{i}.attn_q.weight"}, attrs: {out: "2*n_head*head_dim_k"}},
+    {op: linear, id: wk, in: h, out: k, w: {w: "blk.{i}.attn_k.weight"}, attrs: {out: "n_head_kv*head_dim_k"}},
+    {op: linear, id: wv, in: h, out: v, w: {w: "blk.{i}.attn_v.weight"}, attrs: {out: "n_head_kv*head_dim_v"}},
+    {op: view, in: qg, out: q, attrs: {heads: n_head, stride: "2*head_dim_k", off: 0, width: head_dim_k}},
+    {op: view, in: qg, out: g, attrs: {heads: n_head, stride: "2*head_dim_k", off: head_dim_k, width: head_dim_k}},
+    {op: view, in: k, out: k3, attrs: {heads: n_head_kv, stride: head_dim_k, off: 0, width: head_dim_k}},
+    {op: view, in: v, out: v3, attrs: {heads: n_head_kv, stride: head_dim_v, off: 0, width: head_dim_v}},
+    {op: rms_norm, id: q_norm, in: q, out: qn, w: {g: "blk.{i}.attn_q_norm.weight"}, attrs: {eps: rms_eps}},
+    {op: rms_norm, id: k_norm, in: k3, out: kn, w: {g: "blk.{i}.attn_k_norm.weight"}, attrs: {eps: rms_eps}},
+    {op: rope, in: [qn, pos], out: qr, attrs: {kind: imrope, n_rot: rope_dims, theta: rope_theta, sections: rope_sections}},
+    {op: rope, in: [kn, pos], out: kr, attrs: {kind: imrope, n_rot: rope_dims, theta: rope_theta, sections: rope_sections}},
+    {op: kv_append, in: [kr, v3], out: ver, attrs: {ver: true}, state: kv},
+    {op: attend, id: attn_pregate, in: [qr, ver], out: a, attrs: {mask: causal}, state: kv},
+    {op: gate, id: attn_gated, in: [a, g], out: ag, attrs: {fn: sigmoid}},
+    {op: linear, id: wo, in: ag, out: y, w: {w: "blk.{i}.attn_output.weight"}, attrs: {out: n_embd}} ]}
+  gdn: {in: [h], out: [y], state: {rec: {kind: recurrent, window: "(ssm_d_conv-1)*ch", cells: "ssm_dt_rank*ssm_d_state*ssm_d_state"}}, body: [
+    {op: linear, id: wqkv, in: h, out: c, w: {w: "blk.{i}.attn_qkv.weight"}, attrs: {out: ch}},
+    {op: linear, id: wqkv_gate, in: h, out: z, w: {w: "blk.{i}.attn_gate.weight"}, attrs: {out: ssm_d_inner}},
+    {op: linear, id: beta, in: h, out: be, w: {w: "blk.{i}.ssm_beta.weight"}, attrs: {out: ssm_dt_rank}},
+    {op: linear, id: alpha, in: h, out: al, w: {w: "blk.{i}.ssm_alpha.weight"}, attrs: {out: ssm_dt_rank}},
+    {op: short_conv, id: conv1d, in: c, out: cc, w: {k: "blk.{i}.ssm_conv1d.weight"}, attrs: {taps: ssm_d_conv, act: silu}, state: rec},
+    {op: gdn, id: gdn, in: [cc, al, be], out: o, w: {dt: {name: "blk.{i}.ssm_dt.bias", site: dt_bias}, a: {name: "blk.{i}.ssm_a", site: a}}, attrs: {k_heads: ssm_n_group, v_heads: ssm_dt_rank, d: ssm_d_state, eps: rms_eps}, state: rec},
+    {op: rms_norm, id: ssm_norm, in: o, out: on, w: {g: "blk.{i}.ssm_norm.weight"}, attrs: {eps: rms_eps, over: ssm_d_state}},
+    {op: gate, id: final_output, in: [on, z], out: og, attrs: {fn: silu}},
+    {op: linear, id: ssm_out, in: og, out: y, w: {w: "blk.{i}.ssm_out.weight"}, attrs: {out: n_embd}} ]}
+  ffn: {in: [p], out: [f], body: [
+    {op: linear, id: ffn_gate, in: p, out: fg, w: {w: "blk.{i}.ffn_gate.weight"}, attrs: {out: n_ff}},
+    {op: linear, id: ffn_up, in: p, out: fu, w: {w: "blk.{i}.ffn_up.weight"}, attrs: {out: n_ff}},
+    {op: glu, id: ffn_swiglu, in: [fg, fu], out: fa, attrs: {fn: swiglu}},
+    {op: linear, id: ffn_down, in: fa, out: f, w: {w: "blk.{i}.ffn_down.weight"}, attrs: {out: n_embd}} ]}
+graph:
+  - {op: embed, id: tok_embd, in: tokens, out: x, w: {table: token_embd.weight}, attrs: {vocab: n_vocab, dim: n_embd}}
+  - {op: inject, id: inject, in: [tokens, x, media, media_pos], out: [x, pos], attrs: {token: img, layout: rows, pos: mrope}}
+  - layers:
+      - {op: rms_norm, id: attn_norm, in: x, out: h, w: {g: "blk.{i}.attn_norm.weight"}, attrs: {eps: rms_eps}}
+      - switch: {attention: [{use: attention, in: [h, pos], out: [m]}], gdn: [{use: gdn, in: [h], out: [m]}]}
+      - {op: add, id: add_attn, in: [x, m], out: r}
+      - {op: rms_norm, id: post_attn_norm, in: r, out: p, w: {g: "blk.{i}.post_attention_norm.weight"}, attrs: {eps: rms_eps}}
+      - {use: ffn, in: [p], out: [f]}
+      - {op: add, id: add_ffn, in: [r, f], out: x}
+  - {op: select_rows, id: select_last, in: x, out: xs}
+  - {op: rms_norm, id: output_norm, in: xs, out: xn, w: {g: output_norm.weight}, attrs: {eps: rms_eps}}
+  - {op: linear, id: output, in: xn, out: logits, w: {w: {name: output.weight, optional: true, fallback: token_embd.weight}}, attrs: {out: n_vocab}}
+attach:
+  # bonsai / Qwen3.8 ship the encoder as a sibling mmproj (qwen3vl_merger); mtmd's prompt layout:
+  # <|vision_start|> (248053), gh·gw × <|image_pad|> (248056 = hparam img), <|vision_end|> (248054).
+  vision: {kind: vision, src: {sibling: "*mmproj*.gguf"}, mdf: qwen35v,
+           opts: {begin: "<|vision_start|>", end: "<|vision_end|>", pad: "<|image_pad|>", max_tokens: 4096}}

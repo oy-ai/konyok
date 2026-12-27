@@ -1,0 +1,954 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! DSpark, DeepSeek-V4.1's block drafter (the `dflash`-architecture GGUF next to the model;
+//! llama.cpp v0.9.0 `llama_model_dflash::graph_dsv41` + `build_dspark_markov_head`), on the
+//! target's Metal engine and command stream.
+//!
+//! * Target features: the hc mean of the target's layer inputs at `dflash.target_layers`
+//!   (37, 38, 39) of every processed position, fused by `fc` + `enc.output_norm` into `main_x`;
+//!   each draft stage's `kv_norm(wkv(main_x))` (roped at the position) goes into that stage's key
+//!   cache. Captured and injected inside the target forward (no extra host wait).
+//! * Draft: the block `[last, mask x (B-1)]` at positions `pos..pos+B-1` runs through the 3 stages
+//!   (hyper-connections with the single-pass mixes, MQA over the 128 injected positions before
+//!   `pos` plus the whole block — non-causal, the window of the block's last query —, sinks,
+//!   128-expert top-3 MoE + shared expert), the collapse with the last FFN pre-mix, `output_norm`
+//!   and the target's output head: slot `i` predicts position `pos + 1 + i`.
+//! * Markov head (on the device, chained): `logits_i += W2 · W1[prev_i]` with `prev_0 = last` and
+//!   `prev_{i+1} = argmax logits_i`; the draft token of slot `i` is that argmax. Confidence head:
+//!   `sigmoid(conf · [h_i ; W1[prev_i]])` with `h_i` the un-normed collapsed state.
+//!
+//! A draft is one command buffer and one host wait (the B tokens and confidences).
+
+use super::msl::{self, Fmt};
+use super::mtl::{Buf, Enc};
+use super::{Engine, GEMV_T, LayerW, Wt, fb, map_weights, rope_words};
+use crate::gguf::Gguf;
+use crate::quant::row_bytes;
+use crate::rope::Rope;
+use konyok_core::{Error, Result};
+
+/// Drafter counters.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct DsparkStats {
+    pub drafts: usize,
+    pub draft_s: f64,
+}
+
+/// The drafter's weights, caches and scratch.
+#[derive(Debug)]
+pub(crate) struct DsparkW {
+    layers: Vec<LayerW>,
+    fc: Wt,
+    enc_norm: Buf,
+    out_norm: Buf,
+    w1: Buf,
+    w2: Wt,
+    conf: Option<Buf>,
+    pub(crate) kc: Vec<Buf>,
+    /// target features `[max_t][n_tl][n]`
+    pub(crate) feat: Buf,
+    dmain: Buf,
+    dmain_n: Buf,
+    pub(crate) target_layers: Vec<usize>,
+    pub block_size: usize,
+    pub mask_id: i32,
+    n_used: usize,
+    n_expert: usize,
+    w_scale: f32,
+    w_norm: bool,
+    clamp: Vec<f32>,
+    clamp_sh: Vec<f32>,
+    pub(crate) n_swa: usize,
+    rope: Rope,
+    rank: usize,
+    toks: Buf,
+    ids: Buf,
+    w1f: Buf,
+    bias: Buf,
+    confv: Buf,
+    raw: Buf,
+    pub stats: DsparkStats,
+}
+
+/// MSL of the drafter's own kernels (appended to the engine library).
+pub(crate) const DSPARK_MSL: &str = r#"
+// ---- DSpark target features: feat[t][koff + i] = mean of the 4 hc copies of x[t] (llama.cpp
+// build_hc_mean: ((x0 + x1) + x2) + x3, times 1/4). grid (n/256, T), 256 threads. info: n, koff, fs
+kernel void ds_hc_mean(device const float* x [[buffer(0)]], device float* feat [[buffer(1)]], constant ulong* info [[buffer(2)]],
+                       uint3 tg [[threadgroup_position_in_grid]], ushort tid [[thread_index_in_threadgroup]]) {
+    const int n = (int)info[0]; const ulong t = tg.y; const int i = (int)tg.x * 256 + tid;
+    if (i >= n) { return; }
+    device const float* xt = x + t * 4 * (ulong)n;
+    float a = xt[i];
+    a = a + xt[n + i];
+    a = a + xt[2 * n + i];
+    a = a + xt[3 * n + i];
+    feat[t * info[2] + info[1] + i] = a * 0.25f;
+}
+
+// ---- collapse without the norm: out[t] = sum_h x[t][h] * pre[h], pre from the partial dots.
+// grid (T), 1024 threads. info: n, eps, heps
+kernel void ds_hc_collapse(device const float* x [[buffer(0)]], device const float* part [[buffer(1)]], device const float* scale [[buffer(2)]],
+                           device const float* base [[buffer(3)]], device float* out [[buffer(4)]], constant ulong* info [[buffer(5)]],
+                           uint3 tg [[threadgroup_position_in_grid]], ushort tid [[thread_index_in_threadgroup]]) {
+    const int n = (int)info[0]; const float eps = as_type<float>((uint)info[1]); const float heps = as_type<float>((uint)info[2]);
+    const ulong t = tg.x;
+    threadgroup float pre[4];
+    threadgroup float sm[25];
+    ds_mix_cols(part, t, tid, sm);
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (tid < 4) {
+        const float scl = 1.0f / sqrt(sm[24] / (float)(4 * n) + eps);
+        pre[tid] = ds_sigmoid(sm[tid] * scl * scale[0] + base[tid]) + heps;
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    device const float* xt = x + t * 4 * (ulong)n;
+    for (int i = tid; i < n; i += 1024) {
+        float a = xt[i] * pre[0];
+        a += xt[n + i] * pre[1];
+        a += xt[2 * n + i] * pre[2];
+        a += xt[3 * n + i] * pre[3];
+        out[t * (ulong)n + i] = a;
+    }
+}
+
+// ---- Markov head input: w1f = bf16 row ids[slot] of W1 (R values). 1 threadgroup, 256 threads. info: R, slot
+kernel void ds_dsp_w1(device const ushort* w1 [[buffer(0)]], device const int* ids [[buffer(1)]], device float* out [[buffer(2)]],
+                      constant ulong* info [[buffer(3)]], ushort tid [[thread_index_in_threadgroup]]) {
+    const int R = (int)info[0];
+    const ulong tok = (ulong)ids[info[1]];
+    for (int i = tid; i < R; i += 256) { out[i] = as_type<float>((uint)w1[tok * R + i] << 16); }
+}
+
+// ---- row += bias; ids[slot] = argmax of the row (lowest id on ties). 1 threadgroup, 1024 threads. info: n, slot
+kernel void ds_dsp_add_argmax(device float* lg [[buffer(0)]], device const float* bias [[buffer(1)]], device int* ids [[buffer(2)]],
+                              constant ulong* info [[buffer(3)]], ushort tid [[thread_index_in_threadgroup]],
+                              ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
+    const int n = (int)info[0];
+    float bv = -INFINITY; int bi = 0x7fffffff;
+    for (int i = tid; i < n; i += 1024) { const float v = lg[i] + bias[i]; lg[i] = v; if (v > bv) { bv = v; bi = i; } }
+    float gv = simd_max(bv);
+    int gi = simd_min(bv == gv ? bi : 0x7fffffff);
+    threadgroup float sv[32]; threadgroup int si[32];
+    if (lane == 0) { sv[sg] = gv; si[sg] = gi; }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (sg == 0) {
+        bv = sv[lane]; bi = si[lane];
+        gv = simd_max(bv);
+        gi = simd_min(bv == gv ? bi : 0x7fffffff);
+        if (lane == 0) { ids[info[1]] = gi < n ? gi : 0; }
+    }
+}
+
+// ---- confidence: conf[i] = sigmoid(cw[0..n] . h + cw[n..n+R] . w1f). 1 threadgroup, 256 threads. info: n, R, i
+kernel void ds_dsp_conf(device const float* cw [[buffer(0)]], device const float* h [[buffer(1)]], device const float* w1f [[buffer(2)]],
+                        device float* conf [[buffer(3)]], constant ulong* info [[buffer(4)]], ushort tid [[thread_index_in_threadgroup]]) {
+    const int n = (int)info[0]; const int R = (int)info[1];
+    float d = 0.f;
+    for (int i = tid; i < n; i += 256) { d += cw[i] * h[i]; }
+    for (int i = tid; i < R; i += 256) { d += cw[n + i] * w1f[i]; }
+    threadgroup float sh[8];
+    d = ds_tg_sum256(d, sh, tid);
+    if (tid == 0) { conf[info[2]] = ds_sigmoid(d); }
+}
+"#;
+
+fn meta_u(g: &Gguf, k: &str) -> Result<usize> {
+    g.m(k)?
+        .as_u64()
+        .map(|v| v as usize)
+        .ok_or_else(|| Error::Format(format!("{k}: integer expected")))
+}
+fn meta_f(g: &Gguf, k: &str) -> Result<f32> {
+    g.m(k)?
+        .as_f64()
+        .map(|v| v as f32)
+        .ok_or_else(|| Error::Format(format!("{k}: number expected")))
+}
+fn meta_arr_f(g: &Gguf, k: &str, n: usize) -> Result<Vec<f32>> {
+    let v = g.m(k)?;
+    if let Some(a) = v.as_arr() {
+        return Ok(a
+            .iter()
+            .filter_map(|x| x.as_f64())
+            .map(|x| x as f32)
+            .collect());
+    }
+    Ok(vec![
+        v.as_f64().ok_or_else(|| Error::Format(k.into()))?
+            as f32;
+        n
+    ])
+}
+
+impl<'a> Engine<'a> {
+    /// Loads the DSpark drafter `dg` (zero-copy over its mmap) and recompiles the library with its
+    /// formats and kernels. Its embeddings and output head are the target's.
+    pub fn attach_dspark(&mut self, dg: &'a Gguf) -> Result<()> {
+        let m = self.m;
+        let hp = &m.hp;
+        if dg.m("general.architecture")?.as_str() != Some("dflash") {
+            return Err(Error::Format(
+                "draft model: architecture dflash expected".into(),
+            ));
+        }
+        let n = hp.n_embd;
+        for (k, v) in [
+            ("dflash.embedding_length", n),
+            ("dflash.attention.key_length", hp.head_dim),
+            ("dflash.attention.head_count", hp.n_head),
+            ("dflash.attention.q_lora_rank", hp.q_lora),
+            ("dflash.hyper_connection.count", hp.hc),
+            ("dflash.expert_feed_forward_length", hp.n_ff_exp),
+            ("dflash.attention.output_group_count", hp.o_groups),
+            ("dflash.attention.output_lora_rank", hp.o_lora),
+        ] {
+            if meta_u(dg, k)? != v {
+                return Err(Error::Format(format!("draft {k} != target's {v}")));
+            }
+        }
+        let n_dl = meta_u(dg, "dflash.block_count")?;
+        let names: Vec<String> = dg.tensors.keys().cloned().collect();
+        let wb = map_weights(&self.ctx, dg, &names)?;
+        let b = |nm: &str| -> Result<Buf> {
+            wb.get(nm)
+                .cloned()
+                .ok_or_else(|| Error::NotFound(format!("draft tensor {nm}")))
+        };
+        let wt = |nm: &str| -> Result<Wt> {
+            let t = dg.get(nm)?;
+            let k = t.ne0();
+            let (rows, ne) = if t.ne.len() >= 3 {
+                (t.ne[1] as usize, t.ne[2] as usize)
+            } else {
+                (t.n_rows(), 1)
+            };
+            Ok(Wt {
+                buf: b(nm)?,
+                fmt: Fmt::of_ggml(t.ty),
+                ty: t.ty,
+                k,
+                rows,
+                n_expert: ne,
+                rb: row_bytes(t.ty, k),
+            })
+        };
+        let mut layers = Vec::new();
+        for il in 0..n_dl {
+            let nm = |s: &str| format!("blk.{il}.{s}");
+            layers.push(LayerW {
+                attn_norm: b(&nm("attn_norm.weight"))?,
+                sinks: b(&nm("attn_sinks.weight"))?,
+                wq_a: wt(&nm("attn_q_a.weight"))?,
+                q_a_norm: b(&nm("attn_q_a_norm.weight"))?,
+                wq_b: wt(&nm("attn_q_b.weight"))?,
+                wkv: wt(&nm("attn_kv.weight"))?,
+                kv_norm: b(&nm("attn_kv_a_norm.weight"))?,
+                wo_a: wt(&nm("attn_output_a.weight"))?,
+                wo_b: wt(&nm("attn_output_b.weight"))?,
+                hc_attn: [
+                    b(&nm("hc_attn_fn.weight"))?,
+                    b(&nm("hc_attn_scale.weight"))?,
+                    b(&nm("hc_attn_base.weight"))?,
+                ],
+                hc_ffn: [
+                    b(&nm("hc_ffn_fn.weight"))?,
+                    b(&nm("hc_ffn_scale.weight"))?,
+                    b(&nm("hc_ffn_base.weight"))?,
+                ],
+                comp_wkv: None,
+                comp_wgate: None,
+                comp_norm: None,
+                idx_k: None,
+                idx_k_norm: None,
+                idx_q_b: None,
+                idx_proj: None,
+                engram_kv: None,
+                engram_gate: None,
+                gate_inp: wt(&nm("ffn_gate_inp.weight"))?,
+                exp_b: b(&nm("exp_probs_b.bias"))?,
+                ffn_norm: b(&nm("ffn_norm.weight"))?,
+                gate_exps: wt(&nm("ffn_gate_exps.weight"))?,
+                up_exps: wt(&nm("ffn_up_exps.weight"))?,
+                down_exps: wt(&nm("ffn_down_exps.weight"))?,
+                gate_sh: wt(&nm("ffn_gate_shexp.weight"))?,
+                up_sh: wt(&nm("ffn_up_shexp.weight"))?,
+                down_sh: wt(&nm("ffn_down_shexp.weight"))?,
+            });
+        }
+        // library: the drafter's formats on top of the target's
+        let (mut gemv_f, glu, mut glu2, mut down) = self.lib.clone();
+        let fc = wt("fc.weight")?;
+        let w2 = wt("markov_w2.weight")?;
+        let mut need = vec![fc.fmt, w2.fmt];
+        for l in &layers {
+            need.extend([
+                l.wq_a.fmt,
+                l.wq_b.fmt,
+                l.wkv.fmt,
+                l.wo_a.fmt,
+                l.wo_b.fmt,
+                l.gate_inp.fmt,
+            ]);
+            let p2 = (l.gate_exps.fmt()?, l.gate_sh.fmt()?);
+            if !glu2.contains(&p2) {
+                glu2.push(p2);
+            }
+            let pd = (l.down_exps.fmt()?, l.down_sh.fmt()?);
+            if !down.contains(&pd) {
+                down.push(pd);
+            }
+            if l.gate_exps.fmt != l.up_exps.fmt {
+                return Err(Error::Unsupported(
+                    "draft expert gate/up formats differ".into(),
+                ));
+            }
+        }
+        for f in need.into_iter().flatten() {
+            if !gemv_f.contains(&f) {
+                gemv_f.push(f);
+            }
+        }
+        let t0 = std::time::Instant::now();
+        self.ctx
+            .compile(&msl::library(&gemv_f, &glu, &glu2, &down, DSPARK_MSL))?;
+        eprintln!(
+            "ds41-metal: library recompiled with the DSpark drafter in {:.1}s",
+            t0.elapsed().as_secs_f64()
+        );
+        // the recompile dropped the prewarmed pipelines: build them again (target + drafter kernels)
+        if std::env::var("KONYOK_DS41_PREWARM").map_or(true, |v| v != "0") {
+            let t1 = std::time::Instant::now();
+            let n = self.ctx.prewarm()?;
+            eprintln!(
+                "ds41-metal: {n} pipelines prewarmed again in {:.2}s",
+                t1.elapsed().as_secs_f64()
+            );
+        }
+        self.lib = (gemv_f, glu, glu2, down);
+
+        let tl: Vec<usize> = dg
+            .m("dflash.target_layers")?
+            .as_arr()
+            .ok_or_else(|| Error::Format("dflash.target_layers".into()))?
+            .iter()
+            .filter_map(|v| v.as_u64())
+            .map(|v| v as usize)
+            .collect();
+        if fc.k != tl.len() * n || fc.rows != n {
+            return Err(Error::Format("draft fc shape".into()));
+        }
+        let rank = w2.k;
+        let f4 = 4;
+        let mt = self.max_t;
+        let mut kc = Vec::new();
+        for _ in 0..n_dl {
+            kc.push(self.ctx.shared(self.max_ctx * hp.head_dim * 2)?);
+        }
+        let nv = hp.n_vocab;
+        let mask_id = dg
+            .m("tokenizer.ggml.mask_token_id")
+            .ok()
+            .and_then(|v| v.as_u64())
+            .unwrap_or(128_799) as i32;
+        let w_norm = dg
+            .m("dflash.expert_weights_norm")
+            .ok()
+            .and_then(|v| v.as_bool())
+            .unwrap_or(true);
+        let base = meta_f(dg, "dflash.rope.freq_base")?;
+        let dsp = DsparkW {
+            fc,
+            enc_norm: b("enc.output_norm.weight")?,
+            out_norm: b("output_norm.weight")?,
+            w1: b("markov_w1.weight")?,
+            w2,
+            conf: if dg.opt("conf_proj.weight").is_some() {
+                Some(b("conf_proj.weight")?)
+            } else {
+                None
+            },
+            kc,
+            feat: self.ctx.shared(mt * tl.len() * n * f4)?,
+            dmain: self.ctx.shared(mt * n * f4)?,
+            dmain_n: self.ctx.shared(mt * n * f4)?,
+            target_layers: tl,
+            block_size: meta_u(dg, "dflash.block_size")?,
+            mask_id,
+            n_used: meta_u(dg, "dflash.expert_used_count")?,
+            n_expert: meta_u(dg, "dflash.expert_count")?,
+            w_scale: meta_f(dg, "dflash.expert_weights_scale")?,
+            w_norm,
+            clamp: meta_arr_f(dg, "dflash.swiglu_clamp_exp", n_dl)?,
+            clamp_sh: meta_arr_f(dg, "dflash.swiglu_clamp_shexp", n_dl)
+                .or_else(|_| meta_arr_f(dg, "dflash.swiglu_clamp_exp", n_dl))?,
+            n_swa: meta_u(dg, "dflash.attention.sliding_window")?,
+            rope: Rope::new(hp.n_rot, 0, base, 1.0, 0.0, 0.0, 0.0),
+            rank,
+            toks: self.ctx.shared(64)?,
+            ids: self.ctx.shared(64)?,
+            w1f: self.ctx.shared(rank * f4)?,
+            bias: self.ctx.shared(nv * f4)?,
+            confv: self.ctx.shared(64)?,
+            raw: self.ctx.shared(8 * n * f4)?,
+            layers,
+            stats: DsparkStats::default(),
+        };
+        self.dsp = Some(dsp);
+        Ok(())
+    }
+
+    /// Trained block size of the attached drafter (0: none).
+    pub fn dspark_block(&self) -> usize {
+        self.dsp.as_ref().map_or(0, |d| d.block_size)
+    }
+
+    /// Inside a target forward: the features of layer `il`'s input `x` for `nt` tokens.
+    pub(crate) fn dsp_capture(&mut self, e: &mut Enc, il: usize, x: &Buf, nt: usize) -> Result<()> {
+        let Some(d) = self.dsp.as_ref() else {
+            return Ok(());
+        };
+        let Some(k) = d.target_layers.iter().position(|&t| t == il) else {
+            return Ok(());
+        };
+        let n = self.m.hp.n_embd;
+        let fs = d.target_layers.len() * n;
+        let feat = d.feat.clone();
+        let p = self.ctx.pso("ds_hc_mean")?;
+        e.dispatch(
+            "dsp_feat",
+            &p,
+            &[x, &feat],
+            &[n as u64, (k * n) as u64, fs as u64],
+            (n.div_ceil(256), nt, 1),
+            256,
+        );
+        Ok(())
+    }
+
+    /// Inside a target forward (positions `p0..p0+nt`): main_x = enc_norm(fc(features)), and every
+    /// draft stage's roped kv_norm(wkv(main_x)) into its key cache.
+    pub(crate) fn dsp_inject(&mut self, e: &mut Enc, p0: usize, nt: usize) -> Result<()> {
+        let Some(d) = self.dsp.as_ref() else {
+            return Ok(());
+        };
+        let m = self.m;
+        let hp = &m.hp;
+        let (n, hd) = (hp.n_embd, hp.head_dim);
+        let eps = fb(hp.eps);
+        let (fc, feat, dmain, dmain_n, enc_norm) = (
+            d.fc.clone(),
+            d.feat.clone(),
+            d.dmain.clone(),
+            d.dmain_n.clone(),
+            d.enc_norm.clone(),
+        );
+        let fs = d.target_layers.len() * n;
+        let rw = rope_words(&d.rope);
+        let ls: Vec<(Wt, Buf, Buf)> = d
+            .layers
+            .iter()
+            .zip(&d.kc)
+            .map(|(l, k)| (l.wkv.clone(), l.kv_norm.clone(), k.clone()))
+            .collect();
+        // the features are the raw (un-normed) residual stream: the half-precision GEMM staging
+        // overflows on them, so fc runs as f32 GEMVs (8 tokens per weight read) at every size
+        self.gemv(e, &fc, &feat, fs, &dmain, n, nt, (0, 0))?;
+        let p_rms = self.ctx.pso("ds_rms_norm")?;
+        e.dispatch(
+            "dsp_enc_norm",
+            &p_rms,
+            &[&dmain, &enc_norm, &dmain_n],
+            &[n as u64, eps, n as u64, n as u64],
+            (nt, 1, 1),
+            256,
+        );
+        let p_qkv = self.ctx.pso("ds_qkv_post")?;
+        let kvr = self.act.kvr.clone();
+        for (wkv, kvn, kc) in &ls {
+            self.mm(
+                e,
+                wkv,
+                &dmain_n,
+                super::Src::Rows { xs: n, grp: (0, 0) },
+                &kvr,
+                hd,
+                nt,
+            )?;
+            let mut info = vec![0u64, hd as u64, hp.n_rot as u64, eps, p0 as u64];
+            info.extend(rw);
+            e.dispatch(
+                "dsp_kv",
+                &p_qkv,
+                &[&kvr, &kvr, kvn, kc],
+                &info,
+                (1, nt, 1),
+                256,
+            );
+        }
+        Ok(())
+    }
+
+    /// One draft block after the sequence (the target has processed every position before
+    /// `self.pos()`, `last` is the token at `self.pos()`): `b` draft tokens for positions
+    /// `pos + 1 ..= pos + b` and their confidences.
+    #[allow(clippy::too_many_lines)]
+    pub fn dspark_draft(&mut self, last: i32, b: usize) -> Result<(Vec<i32>, Vec<f32>)> {
+        let t_start = std::time::Instant::now();
+        let d = self
+            .dsp
+            .as_ref()
+            .ok_or_else(|| Error::InvalidInput("no DSpark drafter attached".into()))?;
+        let b = b.clamp(1, d.block_size.min(GEMV_T));
+        let m = self.m;
+        let hp = &m.hp;
+        let (n, hc, hd, nh) = (hp.n_embd, hp.hc, hp.head_dim, hp.n_head);
+        let eps = fb(hp.eps);
+        let heps = fb(hp.hc_eps);
+        let iters = hp.sinkhorn_iters as u64;
+        let p0 = self.pos();
+        super::mtl::trace_mark("draft", b, p0);
+        let nv = hp.n_vocab;
+        let mut tk = vec![d.mask_id; b];
+        tk[0] = last;
+        d.toks.write(&tk);
+        d.ids.write(&[last]);
+        let layers: Vec<LayerW> = d.layers.clone();
+        let kcs = d.kc.clone();
+        let (toks_b, ids, w1, w2, w1f, bias, confv, raw, out_norm, conf_w) = (
+            d.toks.clone(),
+            d.ids.clone(),
+            d.w1.clone(),
+            d.w2.clone(),
+            d.w1f.clone(),
+            d.bias.clone(),
+            d.confv.clone(),
+            d.raw.clone(),
+            d.out_norm.clone(),
+            d.conf.clone(),
+        );
+        let (n_used, n_expert, w_scale, w_norm, n_swa, rank) =
+            (d.n_used, d.n_expert, d.w_scale, d.w_norm, d.n_swa, d.rank);
+        let clamp = d.clamp.clone();
+        let clamp_sh = d.clamp_sh.clone();
+        let rw = rope_words(&d.rope);
+        let a = &self.act;
+        let (cur, qr_raw, qr, kvr, q, ao, oa, att, lg, idsb, wts, mid, smid, ffo) = (
+            a.cur.clone(),
+            a.qr_raw.clone(),
+            a.qr.clone(),
+            a.kvr.clone(),
+            a.q.clone(),
+            a.ao.clone(),
+            a.oa.clone(),
+            a.att.clone(),
+            a.lg.clone(),
+            a.ids.clone(),
+            a.wts.clone(),
+            a.mid.clone(),
+            a.smid.clone(),
+            a.ffo.clone(),
+        );
+        let xb = a.x.clone();
+        let pa = a.pa.clone();
+        let pf = a.pf.clone();
+        let logits = a.logits.clone();
+        let mut enc = Enc::new(&self.ctx, self.commit_every);
+        enc.per_dispatch = self.per_dispatch;
+        let e = &mut enc;
+        let p_embed = self.ctx.pso("ds_embed")?;
+        let p_postd = self.ctx.pso("ds_hc_post_d")?;
+        let p_pre_p = self.ctx.pso("ds_hc_pre_norm_p")?;
+        let p_qakv = self.ctx.pso("ds_qa_kv")?;
+        let p_attn = self.ctx.pso("ds_attn")?;
+        let p_f32ks = self.ctx.pso("ds_gemv_f32ks")?;
+        let p_route = self.ctx.pso("ds_route")?;
+        let p_coll = self.ctx.pso("ds_hc_collapse")?;
+        let p_rms = self.ctx.pso("ds_rms_norm")?;
+        let p_w1 = self.ctx.pso("ds_dsp_w1")?;
+        let p_add = self.ctx.pso("ds_dsp_add_argmax")?;
+        let p_conf = self.ctx.pso("ds_dsp_conf")?;
+        e.dispatch(
+            "dsp_embed",
+            &p_embed,
+            &[&self.tok_embd.buf, &toks_b, &xb[0]],
+            &[
+                n as u64,
+                self.tok_embd.rb as u64,
+                hc as u64,
+                self.tok_embd.rows as u64,
+            ],
+            (n.div_ceil(256), b, 1),
+            256,
+        );
+        let x = xb[0].clone();
+        let x2 = xb[1].clone();
+        let mut pa_ready = false;
+        let mut fprev: Option<usize> = None;
+        let n_dl = layers.len();
+        for il in 0..n_dl {
+            let l = &layers[il];
+            if !pa_ready {
+                e.dispatch(
+                    "dsp_hc_dots_p",
+                    &p_postd,
+                    &[
+                        &x,
+                        &x,
+                        &pa,
+                        &l.hc_attn[1],
+                        &l.hc_attn[2],
+                        &x,
+                        &l.hc_attn[0],
+                        &pa,
+                    ],
+                    &[n as u64, eps, heps, iters, 0, 1],
+                    (20, b, 4),
+                    256,
+                );
+            }
+            match fprev {
+                Some(fi) => {
+                    let pl = &layers[il - 1];
+                    e.dispatch(
+                        "dsp_hc_pre_norm",
+                        &p_pre_p,
+                        &[
+                            &x,
+                            &pf[fi],
+                            &pl.hc_ffn[1],
+                            &pl.hc_ffn[2],
+                            &l.attn_norm,
+                            &cur,
+                        ],
+                        &[n as u64, eps, 1, heps],
+                        (b, 1, 1),
+                        1024,
+                    );
+                }
+                None => e.dispatch(
+                    "dsp_hc_pre_norm",
+                    &p_pre_p,
+                    &[&x, &pa, &l.hc_attn[1], &l.hc_attn[2], &l.attn_norm, &cur],
+                    &[n as u64, eps, 0, heps],
+                    (b, 1, 1),
+                    1024,
+                ),
+            }
+            // q_a + kv (one launch), norms, kv roped into the stage's cache at the block positions
+            if l.wq_a.fmt == l.wkv.fmt
+                && b > 1
+                && self.gemvt
+                && l.wq_a.fmt == Some(Fmt::Kq(konyok_quant::cube::kq::KqFmt::Q8_0))
+            {
+                let f = l.wq_a.fmt()?;
+                let p2 = self.ctx.pso(&format!("ds_gemv2t_q8_{b}"))?;
+                let t0 = f.tiles(l.wq_a.rows);
+                e.dispatch(
+                    "dsp_gemv2_qa_kv",
+                    &p2,
+                    &[&l.wq_a.buf, &l.wkv.buf, &cur, &qr_raw, &kvr],
+                    &[
+                        n as u64,
+                        l.wq_a.rows as u64,
+                        l.wkv.rows as u64,
+                        l.wq_a.rb as u64,
+                        l.wkv.rb as u64,
+                        t0 as u64,
+                        n as u64,
+                    ],
+                    (t0 + f.tiles(l.wkv.rows), 1, 1),
+                    f.threads(),
+                );
+            } else {
+                self.gemv(e, &l.wq_a, &cur, n, &qr_raw, hp.q_lora, b, (0, 0))?;
+                self.gemv(e, &l.wkv, &cur, n, &kvr, hd, b, (0, 0))?;
+            }
+            let mut info = vec![hp.q_lora as u64, eps, hd as u64, hp.n_rot as u64, p0 as u64];
+            info.extend(rw);
+            e.dispatch(
+                "dsp_qa_kv",
+                &p_qakv,
+                &[&qr_raw, &l.q_a_norm, &qr, &kvr, &l.kv_norm, &kcs[il]],
+                &info,
+                (2, b, 1),
+                256,
+            );
+            self.gemv(e, &l.wq_b, &qr, hp.q_lora, &q, nh * hd, b, (0, 0))?;
+            // attention: the 128 injected positions before the block and the whole block
+            let mut info = vec![
+                nh as u64,
+                p0 as u64,
+                (n_swa + b) as u64,
+                0,
+                0,
+                0,
+                hd as u64,
+                fb(1.0 / (hd as f32).sqrt()),
+            ];
+            info.extend(rw);
+            info.push(1);
+            info.push(b as u64);
+            e.dispatch(
+                "dsp_attn",
+                &p_attn,
+                &[&q, &kcs[il], &kvr, &kvr, &kvr, &l.sinks, &ao],
+                &info,
+                (nh, b, 1),
+                256,
+            );
+            let gd = nh / hp.o_groups * hd;
+            self.gemv(
+                e,
+                &l.wo_a,
+                &ao,
+                nh * hd,
+                &oa,
+                hp.o_groups * hp.o_lora,
+                b,
+                (hp.o_lora, gd),
+            )?;
+            self.gemv(e, &l.wo_b, &oa, hp.o_groups * hp.o_lora, &att, n, b, (0, 0))?;
+            let fi = match fprev {
+                Some(f) => 1 - f,
+                None => 0,
+            };
+            e.dispatch(
+                "dsp_hc_post_d",
+                &p_postd,
+                &[
+                    &x,
+                    &att,
+                    &pa,
+                    &l.hc_attn[1],
+                    &l.hc_attn[2],
+                    &x2,
+                    &l.hc_ffn[0],
+                    &pf[fi],
+                ],
+                &[n as u64, eps, heps, iters, 1, 1],
+                (20, b, 4),
+                256,
+            );
+            // FFN
+            e.dispatch(
+                "dsp_hc_pre_norm",
+                &p_pre_p,
+                &[&x2, &pa, &l.hc_attn[1], &l.hc_attn[2], &l.ffn_norm, &cur],
+                &[n as u64, eps, 1, heps],
+                (b, 1, 1),
+                1024,
+            );
+            if l.gate_inp.ty == 0 {
+                let w = &l.gate_inp;
+                e.dispatch(
+                    "dsp_router",
+                    &p_f32ks,
+                    &[&w.buf, &cur, &lg],
+                    &[
+                        n as u64,
+                        w.rows as u64,
+                        w.rb as u64,
+                        n as u64,
+                        n_expert as u64,
+                    ],
+                    (w.rows.div_ceil(2), 1, b),
+                    128,
+                );
+            } else {
+                self.gemv(e, &l.gate_inp, &cur, n, &lg, n_expert, b, (0, 0))?;
+            }
+            e.dispatch(
+                "dsp_route",
+                &p_route,
+                &[&lg, &l.exp_b, &idsb, &wts],
+                &[
+                    n_expert as u64,
+                    n_used as u64,
+                    u64::from(w_norm && n_used > 1),
+                    fb(w_scale),
+                ],
+                (b, 1, 1),
+                32,
+            );
+            let (fg, fs) = (l.gate_exps.fmt()?, l.gate_sh.fmt()?);
+            let nr = fg.nr().min(fs.nr());
+            let p_glu2 = self
+                .ctx
+                .pso(&format!("ds_glu2_{}_{}", fg.tag(), fs.tag()))?;
+            let z = b * n_used;
+            e.dispatch(
+                "dsp_glu2",
+                &p_glu2,
+                &[
+                    &l.gate_exps.buf,
+                    &l.up_exps.buf,
+                    &cur,
+                    &idsb,
+                    &mid,
+                    &l.gate_sh.buf,
+                    &l.up_sh.buf,
+                    &smid,
+                ],
+                &[
+                    n as u64,
+                    l.gate_exps.rows as u64,
+                    l.gate_exps.rb as u64,
+                    l.up_exps.rb as u64,
+                    l.gate_exps.stride(),
+                    l.up_exps.stride(),
+                    n_used as u64,
+                    fb(clamp[il]),
+                    l.gate_sh.rb as u64,
+                    l.up_sh.rb as u64,
+                    fb(clamp_sh[il]),
+                    z as u64,
+                ],
+                (l.gate_exps.rows.div_ceil(nr * msl::NSG), 1, z + b),
+                32 * msl::NSG,
+            );
+            let (fd, fs2) = (l.down_exps.fmt()?, l.down_sh.fmt()?);
+            let nr = fd.nr().min(fs2.nr());
+            let p_down = self
+                .ctx
+                .pso(&format!("ds_down_{}_{}", fd.tag(), fs2.tag()))?;
+            e.dispatch(
+                "dsp_down",
+                &p_down,
+                &[
+                    &l.down_exps.buf,
+                    &mid,
+                    &idsb,
+                    &wts,
+                    &l.down_sh.buf,
+                    &smid,
+                    &ffo,
+                ],
+                &[
+                    l.down_exps.k as u64,
+                    l.down_exps.rows as u64,
+                    l.down_exps.rb as u64,
+                    l.down_exps.stride(),
+                    n_used as u64,
+                    l.down_sh.k as u64,
+                    l.down_sh.rb as u64,
+                    0,
+                ],
+                (l.down_exps.rows.div_ceil(nr * msl::NSG), 1, b),
+                32 * msl::NSG,
+            );
+            let has_next = il + 1 < n_dl;
+            let fnn = if has_next {
+                &layers[il + 1].hc_attn[0]
+            } else {
+                &l.hc_ffn[0]
+            };
+            e.dispatch(
+                "dsp_hc_post_d",
+                &p_postd,
+                &[&x2, &ffo, &pf[fi], &l.hc_ffn[1], &l.hc_ffn[2], &x, fnn, &pa],
+                &[n as u64, eps, heps, iters, 1, u64::from(has_next)],
+                (20, b, 4),
+                256,
+            );
+            pa_ready = has_next;
+            fprev = Some(fi);
+        }
+        // collapse with the last FFN pre-mix (un-normed: the confidence head's input), output_norm, head
+        let fi = fprev.ok_or_else(|| Error::Internal("draft has no stages".into()))?;
+        let pl = &layers[n_dl - 1];
+        e.dispatch(
+            "dsp_collapse",
+            &p_coll,
+            &[&x, &pf[fi], &pl.hc_ffn[1], &pl.hc_ffn[2], &raw],
+            &[n as u64, eps, heps],
+            (b, 1, 1),
+            1024,
+        );
+        e.dispatch(
+            "dsp_out_norm",
+            &p_rms,
+            &[&raw, &out_norm, &cur],
+            &[n as u64, eps, n as u64, n as u64],
+            (b, 1, 1),
+            256,
+        );
+        let out_w = self.output.clone();
+        self.gemv(e, &out_w, &cur, n, &logits, nv, b, (0, 0))?;
+        // Markov chain + confidence
+        for i in 0..b {
+            e.dispatch(
+                "dsp_w1",
+                &p_w1,
+                &[&w1, &ids, &w1f],
+                &[rank as u64, i as u64],
+                (1, 1, 1),
+                256,
+            );
+            self.gemv(e, &w2, &w1f, rank, &bias, nv, 1, (0, 0))?;
+            e.dispatch(
+                "dsp_add_argmax",
+                &p_add,
+                &[&logits.at(i * nv * 4, nv * 4), &bias, &ids],
+                &[nv as u64, (i + 1) as u64],
+                (1, 1, 1),
+                1024,
+            );
+            if let Some(cw) = &conf_w {
+                e.dispatch(
+                    "dsp_conf",
+                    &p_conf,
+                    &[cw, &raw.at(i * n * 4, n * 4), &w1f, &confv],
+                    &[n as u64, rank as u64, i as u64],
+                    (1, 1, 1),
+                    256,
+                );
+            }
+        }
+        let gpu = enc.finish()?;
+        self.stats = super::Stats {
+            dispatches: enc.n_dispatch,
+            barriers: enc.n_barrier,
+            command_buffers: gpu.len(),
+            host_waits: 1,
+            encode_s: 0.0,
+            engram_s: 0.0,
+            wall_s: t_start.elapsed().as_secs_f64(),
+            gpu,
+            names: enc.recs.iter().map(|r| r.name.clone()).collect(),
+        };
+        let out = ids.read_i32(b + 1)[1..].to_vec();
+        let cf = if conf_w.is_some() {
+            confv.read_f32(b)
+        } else {
+            vec![1.0; b]
+        };
+        if std::env::var("KONYOK_DS41_DSP_DEBUG").is_ok() {
+            let nrm = |v: &[f32]| {
+                v.iter()
+                    .map(|x| f64::from(*x) * f64::from(*x))
+                    .sum::<f64>()
+                    .sqrt()
+            };
+            let rw = raw.read_f32(b * n);
+            let lgv = logits.read_f32(b * nv);
+            let w1v = w1f.read_f32(rank);
+            let mut s0: Vec<(usize, f32)> = lgv[..nv].iter().copied().enumerate().collect();
+            s0.sort_by(|a, b| b.1.total_cmp(&a.1));
+            let cwn = conf_w.as_ref().map(|c| nrm(&c.read_f32(n + rank)));
+            eprintln!(
+                "dsp pos {p0} last {last}: drafts {out:?} conf {cf:?} | raw norms {:?} | w1f norm {:.3} | conf_w norm {cwn:?} | slot0 top3 {:?}",
+                (0..b)
+                    .map(|i| format!("{:.2}", nrm(&rw[i * n..(i + 1) * n])))
+                    .collect::<Vec<_>>(),
+                nrm(&w1v),
+                &s0[..3]
+            );
+        }
+        if let Some(d) = self.dsp.as_mut() {
+            d.stats.drafts += 1;
+            d.stats.draft_s += t_start.elapsed().as_secs_f64();
+        }
+        Ok((out, cf))
+    }
+}

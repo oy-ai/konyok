@@ -1,0 +1,17 @@
+/target
+/target-*
+*.gguf
+!fixtures/vision/tiny/*.gguf
+*.safetensors
+/golden/local/
+/out/
+/.cache/
+/.local/
+__pycache__/
+*.pyc
+/tools/release/out/
+/target
+/target-dist
+**/target
+deploy/
+*.local.toml

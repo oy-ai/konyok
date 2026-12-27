@@ -1,0 +1,90 @@
+[package]
+name = "konyok-exec"
+description = "Execution engine that runs konyok-mdf model definitions as typed graphs over registered kernels on CPU, Metal and CubeCL devices."
+readme = "README.md"
+keywords = ["inference", "llm", "metal", "kernels", "neural"]
+categories = ["hardware-support", "science"]
+documentation = "https://docs.rs/konyok-exec"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage = "https://docs.rs/konyok-exec"
+publish = true
+build = "build.rs"
+
+[dependencies]
+konyok-memguard.workspace = true
+rustix.workspace = true
+konyok-core.workspace = true
+konyok-config.workspace = true
+konyok-backend.workspace = true
+konyok-ops.workspace = true
+konyok-quant.workspace = true
+konyok-attn.workspace = true
+konyok-gdn.workspace = true
+konyok-loader.workspace = true
+konyok-mdf.workspace = true
+konyok-models.workspace = true
+konyok-tokenizer.workspace = true
+konyok-graph.workspace = true
+konyok-ir.workspace = true
+# the bricks a graph is typed with (linked for GraphModel)
+konyok-bricks.workspace = true
+konyok-plan.workspace = true
+# device launchers (konyok M4 Cube plan executor)
+konyok-kernel.workspace = true
+# the unified KV pool's regions (BAT-04, plan/state.rs)
+konyok-cache.workspace = true
+konyok-media.workspace = true
+# Trainable for GraphModel (train.rs)
+konyok-train.workspace = true
+burn.workspace = true
+serde_json.workspace = true
+rayon.workspace = true
+libc.workspace = true
+half.workspace = true
+workspace-hack.workspace = true
+
+# the plan executor's Metal layer (M3 W1); the MSL format bodies live in konyok_quant::cube
+[target.'cfg(target_vendor = "apple")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-metal = "0.3"
+konyok-backend = { workspace = true, features = ["metal"] }
+
+[features]
+# The tests also run on `cuda:0` (KONYOK_EXEC_DEVICE=cuda:0): the CUDA runtime + backend plugin, dev only. Off by
+# default, so a host without CUDA (the Mac) builds nothing CUDA.
+cuda = ["konyok-backend-cuda/cuda"]
+
+[dev-dependencies]
+memmap2.workspace = true
+# without its `cuda` feature the plugin is CUDA-free (no cudarc, no CubeCL CUDA runtime)
+konyok-backend-cuda.workspace = true
+konyok-testkit.workspace = true
+konyok-decode.workspace = true
+# the oracles of tiny_diff, lightops and load (deleted with the plugins at X01)
+# the oracles of the M2b tests (removed by XB1)
+konyok-format-kquant.workspace = true
+# Prism transforms of the tiny qwen35
+konyok-format-prism.workspace = true
+# M3 oracles (MSL text, dispatch traces, tiny forwards; frozen into fixtures at X3-2)
+# digests of the frozen oracles (fixtures/msl)
+sha2.workspace = true
+smallvec.workspace = true
+# konyok M4 tests: device bytes of CubeTensors
+bytemuck.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true
+
+# named only inside konyok_core::link_plugins! (macro args): invisible to the tools
+[package.metadata.cargo-machete]
+ignored = ["konyok-bricks"]
+
+[package.metadata.cargo-shear]
+ignored = ["konyok-bricks", "konyok-format-kquant", "konyok-format-prism"]

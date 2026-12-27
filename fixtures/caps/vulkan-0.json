@@ -1,0 +1,29 @@
+{
+  "kind": "vulkan",
+  "runtime": "wgpu<spirv>",
+  "plane": [
+    32,
+    64
+  ],
+  "plane_ops": true,
+  "max_units": 1024,
+  "max_cube_dim": [
+    1024,
+    1024,
+    1024
+  ],
+  "f16": true,
+  "f64": true,
+  "dp4a": false,
+  "cmma": [
+    [
+      16,
+      16,
+      16
+    ]
+  ],
+  "mma_i8": false,
+  "tensor_ops": false,
+  "msl": false,
+  "unified_memory": false
+}

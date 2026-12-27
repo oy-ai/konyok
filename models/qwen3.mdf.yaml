@@ -1,0 +1,59 @@
+# qwen3: Qwen3 dense (every layer full attention with per-head q/k RMSNorm, NeoX RoPE, GQA,
+# SwiGLU), e.g. Qwen3-4B-Instruct-2507. Same definition as crates/konyok-mdf/tests/data/arch/qwen3.toml
+# (the old TOML spec): no output gate, no multi-section RoPE, tied output as the fallback.
+mdf: 1
+opset: 1
+id: qwen3
+rev: 1
+family: causal_lm
+match: {gguf_architecture: [qwen3]}
+hparams:
+  n_layer: {key: "{a}.block_count", max: 4096}
+  n_ctx_train: {key: "{a}.context_length", type: uint}
+  n_embd: {key: "{a}.embedding_length", type: uint}
+  n_ff: {key: "{a}.feed_forward_length", type: uint}
+  n_head: {key: "{a}.attention.head_count", max: 1024}
+  n_head_kv: {key: "{a}.attention.head_count_kv", max: 1024}
+  head_dim_k: {key: "{a}.attention.key_length", max: 1024}
+  head_dim_v: {key: "{a}.attention.value_length", max: 1024}
+  rms_eps: {key: "{a}.attention.layer_norm_rms_epsilon", type: float, min: 1.0e-12, max: 1}
+  rope_theta: {key: "{a}.rope.freq_base", type: float, min: 1, default: 1000000.0}
+  # 0 = the whole head (qwen3 GGUFs carry no rope.dimension_count)
+  rope_dims: {key: "{a}.rope.dimension_count", type: uint, default: 0}
+  n_vocab: {shape_of: token_embd.weight, dim: 0}
+derive:
+  rot_dims: "if(rope_dims == 0, head_dim_k, rope_dims)"
+require: ["head_dim_k == head_dim_v", "n_head % n_head_kv == 0", "rot_dims % 2 == 0 && rot_dims <= head_dim_k"]
+kinds: {count: n_layer, of: {uniform: attention}}
+blocks:
+  attention: {in: [h], out: [y], state: {kv: {kind: kv, heads: n_head_kv, dim: head_dim_k}}, body: [
+    {op: linear, id: wq, in: h, out: qg, w: {w: "blk.{i}.attn_q.weight"}, attrs: {out: "n_head*head_dim_k"}},
+    {op: linear, id: wk, in: h, out: k, w: {w: "blk.{i}.attn_k.weight"}, attrs: {out: "n_head_kv*head_dim_k"}},
+    {op: linear, id: wv, in: h, out: v, w: {w: "blk.{i}.attn_v.weight"}, attrs: {out: "n_head_kv*head_dim_v"}},
+    {op: view, in: qg, out: q, attrs: {heads: n_head, stride: head_dim_k, off: 0, width: head_dim_k}},
+    {op: view, in: k, out: k3, attrs: {heads: n_head_kv, stride: head_dim_k, off: 0, width: head_dim_k}},
+    {op: view, in: v, out: v3, attrs: {heads: n_head_kv, stride: head_dim_v, off: 0, width: head_dim_v}},
+    {op: rms_norm, id: q_norm, in: q, out: qn, w: {g: "blk.{i}.attn_q_norm.weight"}, attrs: {eps: rms_eps}},
+    {op: rms_norm, id: k_norm, in: k3, out: kn, w: {g: "blk.{i}.attn_k_norm.weight"}, attrs: {eps: rms_eps}},
+    {op: rope, in: qn, out: qr, attrs: {kind: neox, n_rot: rot_dims, theta: rope_theta}},
+    {op: rope, in: kn, out: kr, attrs: {kind: neox, n_rot: rot_dims, theta: rope_theta}},
+    {op: kv_append, in: [kr, v3], out: ver, attrs: {ver: true}, state: kv},
+    {op: attend, id: kqv_out, in: [qr, ver], out: a, attrs: {mask: causal}, state: kv},
+    {op: linear, id: wo, in: a, out: y, w: {w: "blk.{i}.attn_output.weight"}, attrs: {out: n_embd}} ]}
+  ffn: {in: [p], out: [f], body: [
+    {op: linear, id: ffn_gate, in: p, out: g, w: {w: "blk.{i}.ffn_gate.weight"}, attrs: {out: n_ff}},
+    {op: linear, id: ffn_up, in: p, out: u, w: {w: "blk.{i}.ffn_up.weight"}, attrs: {out: n_ff}},
+    {op: glu, id: ffn_swiglu, in: [g, u], out: ga, attrs: {fn: swiglu}},
+    {op: linear, id: ffn_down, in: ga, out: f, w: {w: "blk.{i}.ffn_down.weight"}, attrs: {out: n_embd}} ]}
+graph:
+  - {op: embed, id: tok_embd, in: tokens, out: x, w: {table: token_embd.weight}, attrs: {vocab: n_vocab, dim: n_embd}}
+  - layers:
+      - {op: rms_norm, id: attn_norm, in: x, out: h, w: {g: "blk.{i}.attn_norm.weight"}, attrs: {eps: rms_eps}}
+      - {use: attention, in: [h], out: [m]}
+      - {op: add, id: add_attn, in: [x, m], out: x}
+      - {op: rms_norm, id: post_attn_norm, in: x, out: p, w: {g: "blk.{i}.ffn_norm.weight"}, attrs: {eps: rms_eps}}
+      - {use: ffn, in: [p], out: [f]}
+      - {op: add, id: add_ffn, in: [x, f], out: x}
+  - {op: select_rows, id: select_last, in: x, out: xs}
+  - {op: rms_norm, id: output_norm, in: xs, out: xn, w: {g: output_norm.weight}, attrs: {eps: rms_eps}}
+  - {op: linear, id: output, in: xn, out: logits, w: {w: {name: output.weight, optional: true, fallback: token_embd.weight}}, attrs: {out: n_vocab}}

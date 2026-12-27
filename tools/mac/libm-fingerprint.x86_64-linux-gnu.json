@@ -1,0 +1,16 @@
+{
+  "host": "x86_64-linux-gnu",
+  "cosf": "0c6caef43a227aee",
+  "cosf_rope": "04d1865474e7486d",
+  "exp_f64": "3f9711d817d6f101",
+  "expf": "4d81782c936f1cd6",
+  "ln_f64": "2cb86b59353997d2",
+  "logf": "f8122295e7de9663",
+  "powf": "38e551c026e73550",
+  "sigmoidf": "f93f0c3f28ca9956",
+  "sinf": "d6f14a152d436fd1",
+  "sinf_rope": "ec42b135e3008226",
+  "softplusf": "e644e499ea0534d2",
+  "tanhf": "3e81bd869e910ce1",
+  "n": "14377792"
+}

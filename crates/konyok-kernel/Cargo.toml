@@ -1,0 +1,29 @@
+[package]
+name = "konyok-kernel"
+description = "Runtime half of #[konyok_kernel] (konyok-kernel-macros): the Problem trait a kernel family implements, the kernel registry (inventory), the device sweep and reference check the generated tests call, what the konyok-bench driver reads to bench every registered kernel, and the cold autotuner (ColdTuner) with its optional on-disk winner cache."
+readme = "README.md"
+keywords = ["gpu", "kernel", "autotuning", "benchmarking"]
+categories = ["development-tools", "science"]
+documentation = "https://docs.rs/konyok-kernel"
+repository.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+konyok-core.workspace = true
+konyok-config.workspace = true
+konyok-backend.workspace = true
+konyok-kernel-macros.workspace = true
+burn.workspace = true
+inventory.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+workspace-hack.workspace = true
+
+[lints]
+workspace = true

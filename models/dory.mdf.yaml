@@ -1,0 +1,95 @@
+# Dory1.0-4B (NVIDIA Nemotron-Labs, OpenMDW-1.1): a looped (latent-recurrent) normalized GPT (nGPT).
+# Semantic graph (konyok-m2b §4); sites = the logical names of crates/konyok-mdf/tests/data/arch/dory.toml, which
+# follows the Dory llama.cpp fork that wrote the GGUF. Physical layers are attention (S sliding window,
+# * full) or SwiGLU MLP (-) by dory.layer_pattern. The input block runs once, the recurrent block n_loops
+# times with the input block's output re-injected (one KV cache per loop), then the output block. Loops
+# are set per model with [model.options.extra.mdf.set] "hparams.n_loops" = { value = N }.
+mdf: 1
+opset: 1
+id: dory
+rev: 2
+family: causal_lm
+taps: [l_out]
+match: {gguf_architecture: [dory]}
+hparams:
+  n_layer: {key: "{a}.block_count", type: uint, min: 1, max: 4096}
+  n_ctx_train: {key: "{a}.context_length", type: uint}
+  n_embd: {key: "{a}.embedding_length", type: uint, min: 1, max: 65536}
+  n_ff: {key: "{a}.feed_forward_length", type: uint, min: 1, max: 65536}
+  n_head: {key: "{a}.attention.head_count", type: uint, min: 1, max: 1024}
+  n_head_kv: {key: "{a}.attention.head_count_kv", type: uint, min: 1, max: 1024}
+  head_dim: {key: "{a}.attention.key_length", type: uint, min: 2, max: 1024}
+  head_dim_v: {key: "{a}.attention.value_length", type: uint, max: 1024}
+  n_rot: {key: "{a}.rope.dimension_count", type: uint, max: 1024}
+  rope_theta: {key: "{a}.rope.freq_base", type: float, min: 1}
+  rope_theta_2: {key: "{a}.rope.freq_base_2", type: float, min: 1}
+  rope_profile: {key: "{a}.rope.profile", type: [uint], per_layer: true, min: 1, max: 2}
+  sliding_window: {key: "{a}.attention.sliding_window", type: uint, min: 1}
+  n_input: {key: "{a}.input_layer_count", type: uint}
+  n_recurrent: {key: "{a}.recurrent_layer_count", type: uint}
+  n_output: {key: "{a}.output_layer_count", type: uint}
+  n_loops: {key: "{a}.num_loops", type: uint, min: 1, max: 16}
+  kv_mode: {key: "{a}.recurrent_kv_cache_mode", type: str, default: per_loop}
+  layer_pattern: {key: "{a}.layer_pattern", type: str}
+  init_std: {key: "{a}.init_std", type: float}
+  alpha_init: {key: "{a}.alpha_init", type: float}
+  gate_init: {key: "{a}.gate_init", type: float}
+  n_vocab: {shape_of: token_embd.weight, dim: 0}
+derive: {nq: "n_head*head_dim", nkv: "n_head_kv*head_dim"}
+require:
+  - "n_input >= 1 && n_recurrent >= 1 && n_output >= 1 && n_input + n_recurrent + n_output == n_layer"
+  - "n_loops >= 1 && n_loops <= 16"                # an override replaces the hparam, so the bound is repeated here
+  - "kv_mode == 'per_loop'"                        # last_loop (one cache rewritten by every loop) is not implemented
+  - "n_head % n_head_kv == 0 && head_dim % 2 == 0 && head_dim_v == head_dim && n_rot == head_dim"
+  - "init_std > 0 && alpha_init > 0 && gate_init > 0"
+kinds: {count: n_layer, of: {from_chars: {key: "{a}.layer_pattern", map: {S: swa, "*": full, "-": mlp}}}}
+blocks:
+  attn: {in: [x], out: [y], state: {kv: {kind: kv, heads: n_head_kv, dim: head_dim}}, body: [
+    {op: linear, id: wk, in: x, out: k, w: {w: {name: "blk.{i}.attn_k.weight", site: wk}}, attrs: {out: nkv}},
+    {op: linear, id: wv, in: x, out: v, w: {w: {name: "blk.{i}.attn_v.weight", site: wv}}, attrs: {out: nkv}},
+    {op: view, in: k, out: k3, attrs: {heads: n_head_kv, width: head_dim}},
+    {op: view, in: v, out: v3, attrs: {heads: n_head_kv, width: head_dim}},
+    {op: rope, in: k3, out: kr, attrs: {kind: neox, n_rot: n_rot, theta: "if(rope_profile[i] == 2, rope_theta_2, rope_theta)"}},
+    {op: l2_norm, in: kr, out: kn, attrs: {mode: add, eps: 1.0e-6}},
+    {op: kv_append, in: [kn, v3], out: ver, attrs: {ver: true}, state: kv},
+    {op: linear, id: wq, in: x, out: q, w: {w: {name: "blk.{i}.attn_q.weight", site: wq}}, attrs: {out: nq}},
+    {op: linear, id: wgate, in: x, out: g, w: {w: {name: "blk.{i}.attn_gate.weight", site: wgate}}, attrs: {out: nq}},
+    {op: view, in: q, out: q3, attrs: {heads: n_head, width: head_dim}},
+    {op: rope, in: q3, out: qr, attrs: {kind: neox, n_rot: n_rot, theta: "if(rope_profile[i] == 2, rope_theta_2, rope_theta)"}},
+    {op: l2_norm, in: qr, out: qn, attrs: {mode: add, eps: 1.0e-6}},
+    {op: scale, id: qk_scale, in: qn, out: qs, w: {s: {name: "blk.{i}.attn_qk_scale.weight", site: qk_scale}}, attrs: {over: nq, mul: "pow(head_dim, 0.5)/init_std", fn: sq}},
+    {switch: {swa:  [{op: attend, in: [qs, ver], out: a, attrs: {mask: causal, window: sliding_window}, state: kv}],
+              full: [{op: attend, in: [qs, ver], out: a, attrs: {mask: causal}, state: kv}]}},
+    {op: scale, id: gate_scale, in: g, out: gs, w: {s: {name: "blk.{i}.attn_gate_scale.weight", site: gate_scale}}, attrs: {mul: "pow(gate_init, 0.5)/init_std", fn: sq}},
+    {op: view, in: gs, out: g3, attrs: {heads: n_head, width: head_dim}},
+    {op: gate, in: [a, g3], out: ag, attrs: {fn: sigmoid}},
+    {op: l2_norm, id: o_norm, in: ag, out: an, attrs: {mode: add, eps: 1.0e-6, over: nq}},
+    {op: linear, id: wo, in: an, out: y, w: {w: {name: "blk.{i}.attn_output.weight", site: wo}}, attrs: {out: n_embd}} ]}
+  mlp: {in: [x], out: [y], body: [
+    {op: linear, id: ffn_gate, in: x, out: g, w: {w: {name: "blk.{i}.ffn_gate.weight", site: ffn_gate}}, attrs: {out: n_ff}},
+    {op: linear, id: ffn_up, in: x, out: u, w: {w: {name: "blk.{i}.ffn_up.weight", site: ffn_up}}, attrs: {out: n_ff}},
+    {op: scale, id: ffn_gate_scale, in: g, out: gs, w: {s: {name: "blk.{i}.ffn_gate_scale.weight", site: ffn_gate_scale}}, attrs: {mul: "pow(n_embd, 0.5)"}},
+    {op: scale, id: ffn_up_scale, in: u, out: us, w: {s: {name: "blk.{i}.ffn_up_scale.weight", site: ffn_up_scale}}, attrs: {mul: "pow(n_embd, 0.5)"}},
+    {op: glu, in: [gs, us], out: h, attrs: {fn: swiglu}},
+    {op: l2_norm, in: h, out: hn, attrs: {mode: add, eps: 1.0e-6}},
+    {op: linear, id: ffn_down, in: hn, out: y, w: {w: {name: "blk.{i}.ffn_down.weight", site: ffn_down}}, attrs: {out: n_embd}} ]}
+  layer: {in: [x], out: [x2], body: [             # a = norm(x), b = norm(f(x)), x = norm(a + |alpha·alpha_init/init_std|·(b − a))
+    {switch: {swa: [{use: attn, in: [x], out: [f]}], full: [{use: attn, in: [x], out: [f]}], mlp: [{use: mlp, in: [x], out: [f]}]}},
+    {op: l2_norm, in: x, out: a, attrs: {mode: add, eps: 1.0e-6}},
+    {op: l2_norm, in: f, out: b, attrs: {mode: add, eps: 1.0e-6}},
+    {op: lerp, id: residual_alpha, in: [a, b], out: c, w: {s: {name: "blk.{i}.residual_alpha.weight", site: residual_alpha}}, attrs: {mul: "alpha_init/init_std", fn: abs}},
+    {if: "i == n_input + n_recurrent - 1",        # the last recurrent layer closes a loop with one more norm
+     then: [{op: l2_norm, in: c, out: y, attrs: {mode: add, eps: 1.0e-6}}, {op: l2_norm, id: l_out, in: y, out: x2, attrs: {mode: add, eps: 1.0e-6}}],
+     else: [{op: l2_norm, id: l_out, in: c, out: x2, attrs: {mode: add, eps: 1.0e-6}}]} ]}
+graph:
+  - {op: embed, id: tok_embd, in: tokens, out: x, w: {table: {name: token_embd.weight, site: tok_embd}}, attrs: {vocab: n_vocab, dim: n_embd}}
+  - {layers: [{use: layer, in: [x], out: [x]}], range: [0, n_input]}
+  - {op: id, in: x, out: h_in}                    # the input block's output, re-injected before every loop
+  - repeat: {n: n_loops, as: l, do: [
+      {op: add, in: [x, h_in], out: xr},
+      {op: l2_norm, in: xr, out: x, attrs: {mode: add, eps: 1.0e-6}},
+      {layers: [{use: layer, in: [x], out: [x]}], range: [n_input, "n_input + n_recurrent"]} ]}
+  - {layers: [{use: layer, in: [x], out: [x]}], range: ["n_input + n_recurrent", n_layer]}
+  - {op: select_rows, in: x, out: xs}
+  - {op: linear, id: output, in: xs, out: z, w: {w: {name: output.weight, site: output}}, attrs: {out: n_vocab}}
+  - {op: scale, id: output_scale, in: z, out: logits, w: {s: {name: output_scale.weight, site: output_scale}}, attrs: {mul: "1/init_std"}}

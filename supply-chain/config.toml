@@ -1,0 +1,8 @@
+[imports.mozilla]
+url = "https://raw.githubusercontent.com/mozilla/supply-chain/main/audits.toml"
+
+[imports.google]
+url = "https://raw.githubusercontent.com/google/supply-chain/main/audits.toml"
+
+[imports.bytecodealliance]
+url = "https://raw.githubusercontent.com/bytecodealliance/cargo-vet/main/audits.toml"

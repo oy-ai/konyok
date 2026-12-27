@@ -1,0 +1,39 @@
+[package]
+name = "konyok-gdn"
+description = "Gated DeltaNet linear attention: the recurrent decode step, chunked prefill and the short causal conv1d, with bit-exact host references and GPU kernels."
+readme = "README.md"
+keywords = ["recurrent", "linear-attention", "llm", "machine-learning", "inference"]
+categories = ["machine-learning"]
+documentation = "https://docs.rs/konyok-gdn"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+konyok-core.workspace = true
+konyok-config.workspace = true
+konyok-backend.workspace = true
+konyok-ops.workspace = true
+konyok-kernel.workspace = true
+burn.workspace = true
+serde.workspace = true
+rayon.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+# tests / the bench open `cuda:N` devices in the job-runner job (dev only: no core->plugin dependency)
+konyok-backend-cuda.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true
+
+# named only inside konyok_core::link_plugins! (macro args): invisible to the tools
+[package.metadata.cargo-shear]
+ignored = ["konyok-backend-cuda"]

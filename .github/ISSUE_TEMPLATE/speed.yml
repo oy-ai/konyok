@@ -1,0 +1,31 @@
+name: Speed or memory
+description: Slower than expected, too much memory, or numbers from your machine
+labels: [performance]
+body:
+  - type: textarea
+    id: numbers
+    attributes:
+      label: Your numbers
+      description: What you measured and with which commands. Numbers of another engine on the same file help a lot.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `konyok --version`, or the commit you built.
+    validations:
+      required: true
+  - type: input
+    id: machine
+    attributes:
+      label: Machine
+      placeholder: Mac Studio M5 Ultra, 512 GB, macOS 27.2
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model file
+    validations:
+      required: true

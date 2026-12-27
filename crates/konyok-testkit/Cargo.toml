@@ -1,0 +1,67 @@
+[package]
+name = "konyok-testkit"
+description = "Shared test machinery: golden-file formats and tolerance-aware comparison, conformance suites over every registered plugin, tiny synthetic models, and reference-engine drivers."
+readme = "README.md"
+keywords = ["testing", "machine-learning"]
+categories = ["development-tools::testing"]
+documentation = "https://docs.rs/konyok-testkit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+konyok-core.workspace = true
+konyok-config.workspace = true
+konyok-loader.workspace = true
+konyok-mdf.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+half.workspace = true
+sha2.workspace = true
+clap.workspace = true
+# final acceptance judges (src/accept.rs, bin konyok-accept): json_schema outputs and the Laya L1 rule
+jsonschema.workspace = true
+konyok-laya-golden.workspace = true
+workspace-hack.workspace = true
+
+[[bin]]
+name = "konyok-golden"
+path = "src/bin/konyok-golden.rs"
+
+[[bin]]
+name = "konyok-accept"
+path = "src/bin/konyok-accept.rs"
+
+[dev-dependencies]
+konyok-quant.workspace = true
+burn.workspace = true
+konyok-backend.workspace = true
+konyok-ops.workspace = true
+konyok-attn.workspace = true
+konyok-gdn.workspace = true
+konyok-tokenizer.workspace = true
+konyok-graph.workspace = true
+konyok-cache.workspace = true
+konyok-runtime.workspace = true
+konyok-decode.workspace = true
+konyok-train.workspace = true
+konyok-server.workspace = true
+konyok-format-prism.workspace = true
+# M2a X01: the tiny checkpoints of the switched ids (the registry serves konyok-exec's DefaultArch)
+konyok-backend-cuda.workspace = true
+konyok-plugins = { workspace = true, features = ["test-plugins"] }
+# `embedded_mdf` only (konyok-m2b EB5): registers `mdf_embedded` until M2a X01 links konyok-exec in konyok-plugins.
+konyok-exec.workspace = true
+proptest.workspace = true
+
+[lints]
+workspace = true
+
+# named only inside konyok_core::link_plugins! (macro args): invisible to the tools
+[package.metadata.cargo-shear]
+ignored = ["konyok-backend-cuda", "konyok-format-prism"]

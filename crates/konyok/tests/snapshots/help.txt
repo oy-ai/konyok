@@ -1,0 +1,32 @@
+konyok: LLM inference + fine-tuning engine (https://github.com/oy-ai/konyok)
+
+Usage: konyok [OPTIONS] <COMMAND>
+
+Commands:
+  plugins     List every registered plugin, per registry. Fails when the binary was linked without the type table its kernels need
+  header      The header of a checkpoint (metadata, tensor index, tokenizer digests; no weight bytes) as JSON on stdout: `fixtures/headers/<row>.json` (header reads only)
+  pull        Download a model into the cache: `hf:<org>/<repo>[:<quant-or-file>][@rev]`, `https://.../file.gguf[#sha256=<hex>]` or `ollama:<name>[:<tag>]`. Resumable; prints the result as JSON, progress on stderr
+  list        List the models in the cache
+  rm          Remove a model from the cache (blobs another ref still uses stay)
+  which       Print the local path of a cached model (no network; also finds an existing HF / Ollama store)
+  tiny        Write a tiny synthetic checkpoint (gate rows `toy-flex`, `franken-tiny-flex`); prints its path
+  inspect     Detect and resolve a model's architecture without loading weights
+  bench       llama-bench's pp/tg tests on the engine (batch 1, random tokens, warm-up + reps)
+  spec        Speculative decoding (n-gram / suffix drafter) vs plain decode per prompt: speed, acceptance, greedy bit-identity (tokens and logits)
+  config      The engine config: show, doc, check
+  vision      Encode one image with a model's vision attachment
+  mdf         Model definitions (MDF): check, explain, extract, header, embed
+  serve       Serve the HTTP API
+  perplexity  Score a model against a `llama-perplexity --kl-divergence-base` file: perplexity, KL divergence and same-top on the file's own tokens (see `cmd::perplexity`)
+  dump        Dump logits / greedy continuations / taps for a prompt file (golden format, the konyok-testkit dump contract; see `cmd::dump`)
+  help        Print this message or the help of the given subcommand(s)
+
+Options:
+  -V, --version                      Print name, version, git commit, license and home page, then exit
+      --prefill-gemm <PREFILL_GEMM>  Metal prefill GEMM activations: `int8` (default, alias `fast`; fastest, KL ~1e-4), `half` (llama.cpp mul_mm's precision class) or `hilo` (alias `exact`: more accurate, slowest); also `half-big`, `off`. Qwen4, DeepSeek V4.1 and Hy4 on Metal always compute prompts in half precision; they refuse `hilo`, `half-big` and `off`. Wins over `KONYOK_QGEMM_TOPS` and the serve config's `[metal] prefill_gemm` / `precision` [possible values: int8, half, hilo, half-big, off, fast, exact]
+      --mem-reserve <SIZE>           RAM kept free for the OS and other apps: no model, KV pool or cache is loaded when it would leave less (`16G`, `8192M`, `12%`, `0`). Default `max(8G, 10% of RAM)`; also `KONYOK_MEM_RESERVE`. `KONYOK_MEM_GUARD=off` turns the guard off
+      --gpu-polite                   Share the GPU politely (tests, benches beside a desktop): two command buffers in flight, short buffers, the GPU idles at least 20 % of the time. Also `KONYOK_GPU_POLITE=1`
+      --engine <PATH=VALUE>          An engine config value, `path=value` (repeatable): the last layer, over the environment (`konyok config doc` lists the paths)
+      --spec <KEY=VALUE>             Speculative decoding for every model, `key=value` (repeatable; MDF patches `spec.*`)
+      --mmproj <PATH>                A vision projector for the model (the MDF patch `attach.vision.src`)
+  -h, --help                         Print help

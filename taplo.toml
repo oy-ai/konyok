@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Andrei Iashchak and oy-ai contributors
+[formatting]
+column_width = 100

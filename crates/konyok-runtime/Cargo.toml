@@ -1,0 +1,42 @@
+[package]
+name = "konyok-runtime"
+description = "Memory budgets, a model registry and load/unload policies that keep an inference server's resident model set within its RAM and VRAM budget."
+readme = "README.md"
+keywords = ["inference", "runtime", "registry", "memory", "llm"]
+categories = ["hardware-support", "network-programming"]
+documentation = "https://docs.rs/konyok-runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage = "https://docs.rs/konyok-runtime"
+publish = true
+
+[dependencies]
+memmap2.workspace = true
+rustix.workspace = true
+konyok-core.workspace = true
+konyok-backend.workspace = true
+konyok-graph.workspace = true
+konyok-cache.workspace = true
+konyok-ops.workspace = true
+konyok-loader.workspace = true
+konyok-memguard.workspace = true
+libc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+burn.workspace = true
+konyok-quant.workspace = true
+# supervised-upstream tests re-execute the test binary as a fake llama.cpp server
+konyok-testkit.workspace = true
+
+[lints]
+workspace = true

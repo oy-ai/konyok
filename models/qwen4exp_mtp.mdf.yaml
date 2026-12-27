@@ -1,0 +1,194 @@
+# qwen4exp_mtp: the MTP (nextn) head of qwen4exp, attached by models/qwen4exp.mdf.yaml (`attach.mtp`,
+# kind mtp). One QSA attention + MoE (or dense FFN) layer at index L fed per hyper-connection stream
+# s by eh_proj [rms(e) enorm | rms(h_s) hnorm_s] (e = the token's embedding, h = the host's stream
+# after its last layer), its own head mix (nextn.hc_head_*, no post part) and the host's output.
+# Qwen4 files keep the block after the trunk (blk.{n_layer - nextn}.*, attach src self); Flash-Next
+# ships it as a sibling GGUF (architecture qwen4exp-mtp, tools/qwen4exp/extract_mtp.py: the tensors
+# of blk.{layer}, keys qwen4exp_mtp.layer / .compress_ratio, no hyper-parameters).
+# Sources (): plugins/konyok-model-qwen4exp/src/hparams.rs `check_mtp` (names, shapes),
+# metal/mod.rs 1652-1812 (which block, which file) and `mtp_layer` 5321-5470 (node order: the
+# embedding, `q_mtp_stage`, eh_proj per stream, the layer's attention mix, attention, FFN mix, FFN,
+# the last post, the head mix, the output).
+#
+# The hyper-parameters are the host's (`src: host`; in the self case the host is this file too);
+# blocks hc, attn, moe and dense are those of qwen4exp.mdf.yaml.
+mdf: 1
+opset: 1
+id: qwen4exp_mtp
+rev: 1
+family: drafter
+match: {gguf_architecture: [qwen4exp-mtp]}
+hparams:
+  # the sibling's own keys (absent in the self case)
+  mtp_layer: {key: qwen4exp_mtp.layer, type: int, default: -1}
+  mtp_ratio: {key: qwen4exp_mtp.compress_ratio, type: int, default: -1}
+  h_layers: {key: "{a}.block_count", src: host}
+  h_nextn: {key: "{a}.nextn_predict_layers", default: 0, src: host}
+  h_ratios: {key: "{a}.attention.compress_ratios", type: [uint], max: 64, src: host}
+  n_embd: {key: "{a}.embedding_length", min: 256, max: 65536, src: host}
+  n_head: {key: "{a}.attention.head_count", min: 1, max: 1024, src: host}
+  n_head_kv: {key: "{a}.attention.head_count_kv", min: 1, max: 1024, src: host}
+  head_dim: {key: "{a}.attention.key_length", min: 32, max: 512, src: host}
+  n_rot: {key: "{a}.rope.dimension_count", min: 2, src: host}
+  rope_theta: {key: "{a}.rope.freq_base", type: float, min: 1, src: host}
+  rms_eps: {key: "{a}.attention.layer_norm_rms_epsilon", type: float, min: 1.0e-12, max: 1, src: host}
+  n_expert: {key: "{a}.expert_count", default: 0, max: 1024, src: host}
+  n_expert_used: {key: "{a}.expert_used_count", default: 0, src: host}
+  n_ff_exp: {key: "{a}.expert_feed_forward_length", default: 0, max: 65536, src: host}
+  n_ff_shexp: {key: "{a}.expert_shared_feed_forward_length", default: 0, max: 65536, src: host}
+  n_ff: {key: "{a}.feed_forward_length", default: 0, max: 131072, src: host}
+  hc: {key: "{a}.hyper_connection.count", min: 4, max: 4, src: host}
+  hc_lr: {key: "{a}.hyper_connection.low_rank", min: 1, max: 16384, src: host}
+  idx_heads: {key: "{a}.attention.indexer.head_count", min: 1, max: 1024, src: host}
+  idx_dim: {key: "{a}.attention.indexer.key_length", min: 1, max: 1024, src: host}
+  idx_top_k: {key: "{a}.attention.indexer.top_k", min: 1, max: 65536, src: host}
+  n_vocab: {shape_of: token_embd.weight, dim: 0, src: host}
+  # the trunk's own keys under the trunk's names: the q kernels' `Hp` reads one table for both
+  n_layer: {key: "{a}.block_count", src: host}
+  n_layer_nextn: {key: "{a}.nextn_predict_layers", default: 0, src: host}
+  ssm_d_conv: {key: "{a}.ssm.conv_kernel", min: 1, max: 8, src: host}
+  ssm_d_state: {key: "{a}.ssm.state_size", min: 128, max: 128, src: host}
+  ssm_n_group: {key: "{a}.ssm.group_count", min: 1, max: 1024, src: host}
+  ssm_dt_rank: {key: "{a}.ssm.time_step_rank", min: 1, max: 1024, src: host}
+  ssm_d_inner: {key: "{a}.ssm.inner_size", src: host}
+  compress_ratios: {key: "{a}.attention.compress_ratios", type: [uint], max: 64, src: host}
+derive:
+  # the block's layer: the sibling's key, else the first nextn layer after the trunk
+  mtp_l: "if(mtp_layer >= 0, mtp_layer, h_layers - h_nextn)"
+  # its compress ratio: the sibling's key, else the host's entry (0 past the list)
+  ratio: "if(mtp_ratio >= 0, mtp_ratio, if(mtp_l < len(h_ratios), h_ratios[min(mtp_l, len(h_ratios) - 1)], 0))"
+require:
+  - "mtp_l >= 0 && mtp_l < 4096"
+  - "n_head_kv <= n_head && n_head % n_head_kv == 0"
+  - "head_dim % 32 == 0"
+  - "n_rot % 2 == 0 && n_rot <= head_dim"
+  - "n_expert > 0 || n_ff > 0"
+  - "n_expert == 0 || (n_expert_used >= 1 && n_expert_used <= min(n_expert, 16) && n_ff_exp >= 1 && n_ff_shexp >= 1)"
+  - "(idx_dim == 128 || idx_dim == 256) && idx_heads*idx_dim <= 4096 && n_rot <= idx_dim"
+# layers 0..mtp_l exist only so that the ranged `layers` below names blk.{mtp_l}
+kinds: {count: "mtp_l + 1", of: {uniform: mtp}}
+blocks:
+  hc:
+    in: [x]
+    out: [m, h]
+    body:
+      - op: hc_mix
+        id: mix
+        in: x
+        out: m
+        w:
+          norm: "blk.{i}.{s}_norm.weight"
+          down: "blk.{i}.{s}_down.weight"
+          up: "blk.{i}.{s}_up.weight"
+          inject: "blk.{i}.{s}_inject.weight"
+        attrs: {kind: lowrank, rank: hc_lr, norm_eps: rms_eps}
+      - {op: hc_collapse, id: collapse, in: [x, m], out: h, w: {norm: "blk.{i}.{s}_norm.weight"}, attrs: {kind: lowrank, norm_eps: rms_eps}}
+  attn:
+    in: [h]
+    out: [y]
+    state:
+      kv: {kind: kv, heads: n_head_kv, dim: head_dim}
+      ix: {kind: rows, width: idx_dim}
+    body:
+      - {op: linear, id: wq, in: h, out: qg, w: {w: "blk.{i}.attn_q.weight"}, attrs: {out: "2*n_head*head_dim"}}
+      - {op: linear, id: wk, in: h, out: k, w: {w: "blk.{i}.attn_k.weight"}, attrs: {out: "n_head_kv*head_dim"}}
+      - {op: linear, id: wv, in: h, out: v, w: {w: "blk.{i}.attn_v.weight"}, attrs: {out: "n_head_kv*head_dim"}}
+      - {op: view, id: q_view, in: qg, out: q, attrs: {heads: n_head, stride: "2*head_dim", off: 0, width: head_dim}}
+      - {op: view, id: g_view, in: qg, out: g, attrs: {heads: n_head, stride: "2*head_dim", off: head_dim, width: head_dim}}
+      - {op: view, id: k_view, in: k, out: k3, attrs: {heads: n_head_kv, stride: head_dim, off: 0, width: head_dim}}
+      - {op: view, id: v_view, in: v, out: v3, attrs: {heads: n_head_kv, stride: head_dim, off: 0, width: head_dim}}
+      - {op: rms_norm, id: q_norm, in: q, out: qn, w: {g: "blk.{i}.attn_q_norm.weight"}, attrs: {eps: rms_eps}}
+      - {op: rms_norm, id: k_norm, in: k3, out: kn, w: {g: "blk.{i}.attn_k_norm.weight"}, attrs: {eps: rms_eps}}
+      - {op: rope, id: rope_q, in: qn, out: qr, attrs: {kind: neox, n_rot: n_rot, theta: rope_theta}}
+      - {op: rope, id: rope_k, in: kn, out: kr, attrs: {kind: neox, n_rot: n_rot, theta: rope_theta}}
+      - {op: kv_append, id: kv_append, in: [kr, v3], state: kv}
+      - if: "ratio > 0 && has('blk.{i}.indexer.q_proj.weight')"
+        then:
+          - {op: linear, id: idx_k, in: h, out: ik, w: {w: "blk.{i}.indexer.k_proj.weight"}, attrs: {out: idx_dim}}
+          - op: index
+            id: indexer
+            in: [h, ik]
+            out: ix
+            w: {q: "blk.{i}.indexer.q_proj.weight", qn: "blk.{i}.indexer.q_norm.weight", kn: "blk.{i}.indexer.k_norm.weight"}
+            attrs: {keys: own, pool: ratio, heads: idx_heads, dim: idx_dim, top_k: idx_top_k, n_rot: n_rot, theta: rope_theta, eps: rms_eps}
+            state: ix
+          - {op: attend, id: attn_pregate, in: [qr, ix], out: a, attrs: {mask: causal, block: ratio}, state: kv}
+        else:
+          - {op: attend, id: attn_pregate, in: qr, out: a, attrs: {mask: causal}, state: kv}
+      - {op: gate, id: attn_gated, in: [a, g], out: ag, attrs: {fn: sigmoid}}
+      - {op: linear, id: wo, in: ag, out: y, w: {w: "blk.{i}.attn_output.weight"}, attrs: {out: n_embd}}
+  moe:
+    in: [p]
+    out: [f]
+    body:
+      - {op: linear, id: ffn_gate_inp, in: p, out: rl, w: {w: "blk.{i}.ffn_gate_inp.weight"}, attrs: {out: n_expert}}
+      - {op: route, id: route, in: rl, out: s, attrs: {k: n_expert_used, fn: softmax, renorm: true}}
+      - {op: linear_id, id: ffn_gate_exps, in: [p, s], out: eg, w: {bank: "blk.{i}.ffn_gate_exps.weight"}, attrs: {experts: n_expert, out: n_ff_exp}}
+      - {op: linear_id, id: ffn_up_exps, in: [p, s], out: eu, w: {bank: "blk.{i}.ffn_up_exps.weight"}, attrs: {experts: n_expert, out: n_ff_exp}}
+      - {op: glu, id: glu_exp, in: [eg, eu], out: ea, attrs: {fn: swiglu}}
+      - {op: linear_id, id: ffn_down_exps, in: [ea, s], out: ed, w: {bank: "blk.{i}.ffn_down_exps.weight"}, attrs: {experts: n_expert, out: n_embd}}
+      - {op: combine, id: combine, in: [ed, s], out: fe}
+      - {op: linear, id: ffn_gate_shexp, in: p, out: sg, w: {w: "blk.{i}.ffn_gate_shexp.weight"}, attrs: {out: n_ff_shexp}}
+      - {op: linear, id: ffn_up_shexp, in: p, out: su, w: {w: "blk.{i}.ffn_up_shexp.weight"}, attrs: {out: n_ff_shexp}}
+      - {op: glu, id: glu_shexp, in: [sg, su], out: sa, attrs: {fn: swiglu}}
+      - {op: linear, id: ffn_down_shexp, in: sa, out: sd, w: {w: "blk.{i}.ffn_down_shexp.weight"}, attrs: {out: n_embd}}
+      - {op: linear, id: ffn_gate_inp_shexp, in: p, out: gl, w: {w: "blk.{i}.ffn_gate_inp_shexp.weight"}, attrs: {out: 1}}
+      - {op: gate, id: gate_shexp, in: [sd, gl], out: ss, attrs: {fn: sigmoid}}
+      - {op: add, id: add_shexp, in: [fe, ss], out: f}
+  dense:
+    in: [p]
+    out: [f]
+    body:
+      - {op: linear, id: ffn_gate, in: p, out: dg, w: {w: "blk.{i}.ffn_gate.weight"}, attrs: {out: n_ff}}
+      - {op: linear, id: ffn_up, in: p, out: du, w: {w: "blk.{i}.ffn_up.weight"}, attrs: {out: n_ff}}
+      - {op: glu, id: glu, in: [dg, du], out: da, attrs: {fn: swiglu}}
+      - {op: linear, id: ffn_down, in: da, out: f, w: {w: "blk.{i}.ffn_down.weight"}, attrs: {out: n_embd}}
+graph:
+  # the host's streams after its last layer (the hc lanes), handed over
+  - {op: port, id: hidden, out: hs, attrs: {dims: [hc, n_embd]}}
+  - {op: embed, id: tok_embd, in: tokens, out: e, w: {table: {name: token_embd.weight, src: host}}, attrs: {vocab: n_vocab, dim: n_embd, lanes: hc}}
+  - range: [mtp_l, "mtp_l + 1"]
+    layers:
+      # q_mtp_stage: per stream [rms(e) enorm | rms(h_s) hnorm_s] (hnorm holds one row per stream)
+      - {op: rms_norm, id: enorm, in: e, out: en, w: {g: "blk.{i}.nextn.enorm.weight"}, attrs: {eps: rms_eps}}
+      - {op: rms_norm, id: hnorm, in: hs, out: hn, attrs: {eps: rms_eps}}
+      - {op: scale, id: hnorm_g, in: hn, out: hg, w: {s: "blk.{i}.nextn.hnorm.weight"}, attrs: {over: "hc*n_embd"}}
+      - {op: concat, id: stage, in: [en, hg], out: cat}
+      # eh_proj on every stream: one group per stream, each the same [E, 2E] matrix (the tensor
+      # and three more copies of it: hc is 4)
+      - op: linear
+        id: eh_proj
+        in: cat
+        out: xf
+        w: {w: {name: "blk.{i}.nextn.eh_proj.weight", via: [{concat: ["blk.{i}.nextn.eh_proj.weight", "blk.{i}.nextn.eh_proj.weight", "blk.{i}.nextn.eh_proj.weight"]}]}}
+        attrs: {out: "hc*n_embd", groups: hc}
+      - {op: view, id: x_view, in: xf, out: x, attrs: {heads: hc}}
+      - {use: hc, in: [x], out: [ma, h], scope: hc_attn}
+      - {use: attn, in: [h], out: [m]}
+      - {op: hc_post, id: post_attn, in: [x, m, ma], out: x, attrs: {kind: lowrank}}
+      - {use: hc, in: [x], out: [mf, p], scope: hc_ffn}
+      - if: "n_expert > 0"
+        then:
+          - {use: moe, in: [p], out: [f]}
+        else:
+          - {use: dense, in: [p], out: [f]}
+      - {op: hc_post, id: post_ffn, in: [x, f, mf], out: x, attrs: {kind: lowrank}}
+      - {op: select_rows, id: select_last, in: x, out: xs}
+      # the head mixes the streams like a site without a post part (q `hc_mix` with `do_inj` 0)
+      - op: hc_mix
+        id: head_hc
+        in: xs
+        out: mo
+        w: {norm: "blk.{i}.nextn.hc_head_norm.weight", down: "blk.{i}.nextn.hc_head_down.weight", up: "blk.{i}.nextn.hc_head_up.weight"}
+        attrs: {kind: lowrank, rank: hc_lr, norm_eps: rms_eps, post: false}
+      - {op: hc_collapse, id: head_collapse, in: [xs, mo], out: xn, w: {norm: "blk.{i}.nextn.hc_head_norm.weight"}, attrs: {kind: lowrank, norm_eps: rms_eps}}
+      - {op: linear, id: output, in: xn, out: logits, w: {w: {name: output.weight, src: host}}, attrs: {out: n_vocab}}
+quirks:
+  # the host's quirk of the same id (llama.cpp >= b12969 fuses each site's down and inject rows).
+  # Its test names blk.0, which only the self case has; a fused sibling (blk.{layer} only) needs a
+  # templated `has_tensor` (TODO(quirk pred)).
+  - id: hc_down_inject_fused
+    when: {has_tensor: blk.0.hc_attn_down_inject.weight}
+    do:
+      - {set: "blocks.hc.body[mix].w.down", to: {name: "blk.{i}.{s}_down_inject.weight", via: [{split: {axis: 0, sizes: [hc_lr, hc], take: 0}}]}}
+      - {set: "blocks.hc.body[mix].w.inject", to: {name: "blk.{i}.{s}_down_inject.weight", via: [{split: {axis: 0, sizes: [hc_lr, hc], take: 1}}]}}

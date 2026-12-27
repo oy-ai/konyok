@@ -1,0 +1,219 @@
+gpu	Apple M5 Ultra
+q_gemvt_q8_1_1	130+68x512 act (0, 0.0)	a0e67ffc9439271e
+q_gemvt_q8_1_1	5+5x2048 act (1, 0.25)	4310f7c97533c116
+q_gemvt_q8_1_1	256+131x8192 act (1, 0.25)	54cbfc4a1d53d1f0
+q_gemvt_q8_2_1	130+68x512 act (0, 0.0)	84fd03a8a2c5eea3
+q_gemvt_q8_2_1	5+5x2048 act (1, 0.25)	68a7e889c61c574f
+q_gemvt_q8_2_1	256+131x8192 act (1, 0.25)	2c3c22142c56e14d
+q_gemvt_q8_3_1	130+68x512 act (0, 0.0)	7df984c85b54e503
+q_gemvt_q8_3_1	5+5x2048 act (1, 0.25)	9392ef39864b0b13
+q_gemvt_q8_3_1	256+131x8192 act (1, 0.25)	56c38bb7aac5e2d3
+q_gemvt_q8_4_1	130+68x512 act (0, 0.0)	ee79a194cec973ec
+q_gemvt_q8_4_1	5+5x2048 act (1, 0.25)	b5ee102d6a2f03bd
+q_gemvt_q8_4_1	256+131x8192 act (1, 0.25)	b1836c88c4dea60f
+q_gemvt_q8_5_1	130+68x512 act (0, 0.0)	1fa0df1659bb81ad
+q_gemvt_q8_5_1	5+5x2048 act (1, 0.25)	089a988098937fa8
+q_gemvt_q8_5_1	256+131x8192 act (1, 0.25)	030ca80223c98cd7
+q_gemvt_q8_6_1	130+68x512 act (0, 0.0)	a2a50761442bc583
+q_gemvt_q8_6_1	5+5x2048 act (1, 0.25)	f10b5786b550fd6a
+q_gemvt_q8_6_1	256+131x8192 act (1, 0.25)	9d65a365168ad04a
+q_gemvt_q8_7_1	130+68x512 act (0, 0.0)	15647e877943dc30
+q_gemvt_q8_7_1	5+5x2048 act (1, 0.25)	4ed85f656e4e293e
+q_gemvt_q8_7_1	256+131x8192 act (1, 0.25)	5f6ff5c5baad9014
+q_gemvt_q8_8_1	130+68x512 act (0, 0.0)	c9bc81a249966e45
+q_gemvt_q8_8_1	5+5x2048 act (1, 0.25)	219ffc11100066fa
+q_gemvt_q8_8_1	256+131x8192 act (1, 0.25)	831c4f2495407c42
+q_hc_pre	rows 16 width 2048 split 8 [1, 1, 1] form 0	614ac30764701e7b
+q_hc_pre	rows 16 width 2048 split 8 [0, 1, 1] form 0	3ffd24a00b0aecee
+q_hc_pre	rows 16 width 2048 split 8 [1, 1, 0] form 0	f62115ab72a6e5b4
+q_hc_pre	rows 16 width 2048 split 8 [1, 0, 0] form 0	aca6a551ec8f3240
+q_hc_pre	rows 16 width 5120 split 10 [1, 1, 1] form 0	43fb036fd73b8089
+q_hc_pre	rows 16 width 5120 split 10 [0, 1, 1] form 0	740b929f1316df61
+q_hc_pre	rows 16 width 5120 split 10 [1, 1, 0] form 0	965c8f11f0a05480
+q_hc_pre	rows 16 width 5120 split 10 [1, 0, 0] form 0	4d92822b2f068ee6
+q_hc_pre	rows 16 width 2048 split 1 [1, 1, 1] form 0	3e02401ae59fd6f6
+q_hc_pre	rows 16 width 2048 split 1 [0, 1, 1] form 0	debd94e441e8be3d
+q_hc_pre	rows 16 width 2048 split 1 [1, 1, 0] form 0	f7dd9bbdf99153e0
+q_hc_pre	rows 16 width 2048 split 1 [1, 0, 0] form 0	9038283e254ddf15
+q_hc_pre	rows 3 width 2048 split 1 [1, 1, 1] form 1	1e1f74a17fb90fa8
+q_hc_pre	rows 3 width 2048 split 1 [1, 1, 1] form 3	7d3e59a732f576cc
+q_hc_upmix_s4	tokens 1 rank 256	441ba1bb1b3cfc59
+q_hc_upmix_s	tokens 1 rank 256	0c8cda873f493b44
+q_hc_upmix_s	tokens 1 rank 288	9298a4d848ea3041
+q_hc_upmix_s	tokens 1 rank 320	9f597e597811b4da
+q_hc_upmix_s4	tokens 1 rank 512	d996f1418cf508dd
+q_hc_upmix_s4	tokens 2 rank 256	b150bb48dc23b512
+q_hc_upmix_s	tokens 2 rank 256	c9f84c6a673895fa
+q_hc_upmix_s	tokens 2 rank 288	93eae255eadea035
+q_hc_upmix_s	tokens 2 rank 320	bad9e5c343197fe6
+q_hc_upmix_s4	tokens 2 rank 512	7edf8425cc5aa5e3
+q_hc_upmix_s4	tokens 3 rank 256	219e0454bddbe3eb
+q_hc_upmix_s	tokens 3 rank 256	d1e3253e8022f01c
+q_hc_upmix_s	tokens 3 rank 288	93924b73521ed41d
+q_hc_upmix_s	tokens 3 rank 320	60754d0b6fc04f99
+q_hc_upmix_s4	tokens 3 rank 512	7764f10c733ce8c5
+q_hc_upmix_s4	tokens 4 rank 256	4945c9cb16fdf0cb
+q_hc_upmix_s	tokens 4 rank 256	6cee26042eb140d3
+q_hc_upmix_s	tokens 4 rank 288	9b7a03d78007d718
+q_hc_upmix_s	tokens 4 rank 320	7ab3d2380b9afe5c
+q_hc_upmix_s4	tokens 4 rank 512	3a39bd4cf187a9d4
+q_hc_upmix_s4	tokens 5 rank 256	b5a8290d11e64e8f
+q_hc_upmix_s	tokens 5 rank 256	11084d552b57e456
+q_hc_upmix_s	tokens 5 rank 288	88258765be428cd9
+q_hc_upmix_s	tokens 5 rank 320	993e7c2aecae5f2c
+q_hc_upmix_s4	tokens 5 rank 512	edbbe837a2651a1e
+q_hc_upmix_s4	tokens 6 rank 256	8e2ce518bf8034aa
+q_hc_upmix_s	tokens 6 rank 256	670e037ac847a16e
+q_hc_upmix_s	tokens 6 rank 288	06b143b417f7382f
+q_hc_upmix_s	tokens 6 rank 320	185cf5839aa0c673
+q_hc_upmix_s4	tokens 6 rank 512	09b330fbb9b46bd9
+q_hc_upmix_s4	tokens 7 rank 256	6e29a0dd5754c4e8
+q_hc_upmix_s	tokens 7 rank 256	77d58e668c4ff0f1
+q_hc_upmix_s	tokens 7 rank 288	d52303f3fc6b0f34
+q_hc_upmix_s	tokens 7 rank 320	acc8a3dce7081454
+q_hc_upmix_s4	tokens 7 rank 512	19fc894a85a9ce45
+q_hc_upmix_s4	tokens 8 rank 256	dad370ffe4e8d525
+q_hc_upmix_s	tokens 8 rank 256	a5adda1527c0a21e
+q_hc_upmix_s	tokens 8 rank 288	00549972589a5122
+q_hc_upmix_s	tokens 8 rank 320	85a8b17abeb191bd
+q_hc_upmix_s4	tokens 8 rank 512	b65b33c3db198a50
+q_router_route	tokens 1	17d8bd7efcfdd15f
+q_router_route	tokens 8	01e44ac1d8071ac7
+q_router_route	tokens 32	5cf15c2b3ed3e311
+q_route	tokens 1 experts 40 None	f2b0fc544db7aba2
+q_route	tokens 1 experts 40 Some(4.5)	f8356e29f5785ea7
+q_route	tokens 1 experts 40 Some(-inf)	0f5a5fb16f011cfa
+q_route	tokens 1 experts 256 None	1a243c45e0f4ebf2
+q_route	tokens 1 experts 256 Some(4.5)	68028ea46319241b
+q_route	tokens 1 experts 256 Some(-inf)	844018cc1fb4fff0
+q_route	tokens 1 experts 1000 None	f24786aa8ff625c6
+q_route	tokens 1 experts 1000 Some(4.5)	8b81112da03b8cc2
+q_route	tokens 1 experts 1000 Some(-inf)	f9872d8b7a5873f4
+q_route	tokens 5 experts 40 None	92c43aacec4430b7
+q_route	tokens 5 experts 40 Some(4.5)	0db0218fee6f1e99
+q_route	tokens 5 experts 40 Some(-inf)	bdc64fead806656f
+q_route	tokens 5 experts 256 None	1d3aba6b580c1a7b
+q_route	tokens 5 experts 256 Some(4.5)	3412863182cad874
+q_route	tokens 5 experts 256 Some(-inf)	9a569b062fa23181
+q_route	tokens 5 experts 1000 None	5b0508e3381904d3
+q_route	tokens 5 experts 1000 Some(4.5)	5d26f3fbfde77925
+q_route	tokens 5 experts 1000 Some(-inf)	dfc0bde10ecf0e16
+q_gemv2_f32ks	tokens 1	67ecef05c7070a0a
+q_gemv2_f32ks	tokens 4	881af0daa27dca53
+q_gemv_q4k	130x512 tokens 2 act (0, 0.0)	476727eab6755223
+q_gemv_q4k	5x2048 tokens 3 act (1, 0.75)	f21a8d97bad3f037
+q_gemv_q5k	130x512 tokens 2 act (0, 0.0)	4afda4ead387aea5
+q_gemv_q5k	5x2048 tokens 3 act (1, 0.75)	b5d0746664edbdf9
+q_gemv_q6k	130x512 tokens 2 act (0, 0.0)	5eccb9ba79a6659d
+q_gemv_q6k	5x2048 tokens 3 act (1, 0.75)	7f6c2fdf04cdace6
+q_gemv_bf16	130x512 tokens 2 act (0, 0.0)	f0fd2680b9582b7e
+q_gemv_bf16	5x2048 tokens 3 act (1, 0.75)	6c8dd8036caec85f
+q_gemv2_q4k	tokens 1	576f24fb9f35c13e
+q_gemv2_q4k	tokens 3	dfd8a6fbf763e218
+q_gemv2_q5k	tokens 1	a0d998f9657ae831
+q_gemv2_q5k	tokens 3	5989cabe2ea8e3e2
+q_gemv2_q6k	tokens 1	b03ad2c5467c1363
+q_gemv2_q6k	tokens 3	4e0ddcffef1dce9f
+q_gemv2_bf16	tokens 1	a5107b472ee90e17
+q_gemv2_bf16	tokens 3	487d35645ffff527
+q_glu2_q8_q8	tokens 1	3a17f9b105746d94
+q_down_q8_q8	tokens 1	246ca984824e0b28
+q_glu2_q8_q8	tokens 3	f6ace3741bbeb5cc
+q_down_q8_q8	tokens 3	f223550d0a7c86d4
+q_glu2_q8_q4k	tokens 1	ef8403744b313b24
+q_down_q8_q4k	tokens 1	a0c9516ba25b40be
+q_glu2_q8_q4k	tokens 3	464bbd2eeb73231d
+q_down_q8_q4k	tokens 3	6ae2da26ec44201c
+q_glu2_q8_q5k	tokens 1	174ed34ad6d2670e
+q_down_q8_q5k	tokens 1	5934e8331e0f4836
+q_glu2_q8_q5k	tokens 3	25e726d5da012eb7
+q_down_q8_q5k	tokens 3	ee66c492f7c33372
+q_glu2_q8_q6k	tokens 1	aa3db282b81706c2
+q_down_q8_q6k	tokens 1	8496b8a2bfd6844c
+q_glu2_q8_q6k	tokens 3	d074a59d9d90a2bc
+q_down_q8_q6k	tokens 3	5f3e276c10976ce0
+q_glu2_q4k_q8	tokens 1	993fd8bd80144080
+q_down_q4k_q8	tokens 1	564a7e35621782a2
+q_glu2_q4k_q8	tokens 3	b7d73cf686762dd2
+q_down_q4k_q8	tokens 3	7d3215a81d5d67e6
+q_glu2_q4k_q4k	tokens 1	ae20b5b60f65979b
+q_down_q4k_q4k	tokens 1	62f3dff8c484987c
+q_glu2_q4k_q4k	tokens 3	33b90a6768328b98
+q_down_q4k_q4k	tokens 3	0dfb341e909f7d58
+q_glu2_q4k_q5k	tokens 1	0ea4fc662964f2d8
+q_down_q4k_q5k	tokens 1	2c121495193f8e71
+q_glu2_q4k_q5k	tokens 3	4bd5042a984db65e
+q_down_q4k_q5k	tokens 3	c8cf74f906dad317
+q_glu2_q4k_q6k	tokens 1	54032bf3b9be7440
+q_down_q4k_q6k	tokens 1	854c8c6bac69ddd5
+q_glu2_q4k_q6k	tokens 3	6d6bfa0a9acf7e5a
+q_down_q4k_q6k	tokens 3	2c95ef4855d1568e
+q_glu2_q5k_q8	tokens 1	09e46f4fafa2bd42
+q_down_q5k_q8	tokens 1	93afd9afea234c4a
+q_glu2_q5k_q8	tokens 3	65160a98d5c1cd34
+q_down_q5k_q8	tokens 3	a4451ebf4f21eb00
+q_glu2_q5k_q4k	tokens 1	41bf7930c1191231
+q_down_q5k_q4k	tokens 1	f396f9e9619d7f4a
+q_glu2_q5k_q4k	tokens 3	73621edc6ceeb6b2
+q_down_q5k_q4k	tokens 3	10accf904790cdfd
+q_glu2_q5k_q5k	tokens 1	02580057c759a0e1
+q_down_q5k_q5k	tokens 1	6cd40a7883f2f7c5
+q_glu2_q5k_q5k	tokens 3	ca15257abb91bce3
+q_down_q5k_q5k	tokens 3	732178f79b6ef847
+q_glu2_q5k_q6k	tokens 1	675948c1ef9f5fd1
+q_down_q5k_q6k	tokens 1	0391892ee13880c8
+q_glu2_q5k_q6k	tokens 3	1397ab1e0a2ea82d
+q_down_q5k_q6k	tokens 3	bfbed596effed02f
+q_glu2_q6k_q8	tokens 1	8d6c4331b24b7368
+q_down_q6k_q8	tokens 1	f7a65e5ec1246ab7
+q_glu2_q6k_q8	tokens 3	69605e328acc7a79
+q_down_q6k_q8	tokens 3	9b4972e2874394ff
+q_glu2_q6k_q4k	tokens 1	afdb3f3aa4d7afd3
+q_down_q6k_q4k	tokens 1	f63f597ad25c208a
+q_glu2_q6k_q4k	tokens 3	02e89c909b560ff7
+q_down_q6k_q4k	tokens 3	787642b42024a35d
+q_glu2_q6k_q5k	tokens 1	03c9118123622bda
+q_down_q6k_q5k	tokens 1	bafae30a02684c9f
+q_glu2_q6k_q5k	tokens 3	67558095d89107c2
+q_down_q6k_q5k	tokens 3	8197f715092536c6
+q_glu2_q6k_q6k	tokens 1	040a5171f569bddc
+q_down_q6k_q6k	tokens 1	01217fa9a0ab0c02
+q_glu2_q6k_q6k	tokens 3	d9a5e31628acde9a
+q_down_q6k_q6k	tokens 3	9e27c1fcb40b6e71
+q_sample	300 of 5 levels, top 40 [0.95, 0.05, 0.7] checks false	08050fc7f7602fc9
+q_sample	300 of 5 levels, top 40 [0.95, 0.05, 0.7] checks true	1675851423edd376
+q_sample	300 of 5 levels, top 1024 [0.9, 0.0, 1.5] checks false	6ac66885d33082e9
+q_sample	300 of 5 levels, top 1024 [0.9, 0.0, 1.5] checks true	b783d92f4adb7520
+q_sample	300 of 5 levels, top 7 [1.0, 0.2, 0.3] checks false	89a2d3e020430ca9
+q_sample	300 of 5 levels, top 7 [1.0, 0.2, 0.3] checks true	4868b613758d0941
+q_sample	300 of 5 levels, top 1 [0.5, 0.1, 1.0] checks false	6c0a77e917dd877b
+q_sample	300 of 5 levels, top 1 [0.5, 0.1, 1.0] checks true	dc3acde1d1c23fab
+q_sample	5000 of 1048576 levels, top 40 [0.95, 0.05, 0.7] checks false	5cae19ede16fb486
+q_sample	5000 of 1048576 levels, top 40 [0.95, 0.05, 0.7] checks true	a2db132f81303acd
+q_sample	5000 of 1048576 levels, top 1024 [0.9, 0.0, 1.5] checks false	f9a9af5afd10f7a6
+q_sample	5000 of 1048576 levels, top 1024 [0.9, 0.0, 1.5] checks true	0fb237b8bdbc2fe0
+q_sample	5000 of 1048576 levels, top 7 [1.0, 0.2, 0.3] checks false	a2dbd8f2258a9cec
+q_sample	5000 of 1048576 levels, top 7 [1.0, 0.2, 0.3] checks true	f6204685e87bb72b
+q_sample	5000 of 1048576 levels, top 1 [0.5, 0.1, 1.0] checks false	2a3204d07403d72b
+q_sample	5000 of 1048576 levels, top 1 [0.5, 0.1, 1.0] checks true	262c3bbe6ea3acfb
+q_sample	151936 of 1048576 levels, top 40 [0.95, 0.05, 0.7] checks false	d5cf6bf65303fc5a
+q_sample	151936 of 1048576 levels, top 40 [0.95, 0.05, 0.7] checks true	ecb73895ae4678a3
+q_sample	151936 of 1048576 levels, top 1024 [0.9, 0.0, 1.5] checks false	48ec67a8060d0dee
+q_sample	151936 of 1048576 levels, top 1024 [0.9, 0.0, 1.5] checks true	98ca2d62bda52843
+q_sample	151936 of 1048576 levels, top 7 [1.0, 0.2, 0.3] checks false	a587832c51577ea5
+q_sample	151936 of 1048576 levels, top 7 [1.0, 0.2, 0.3] checks true	29000105a0f3365b
+q_sample	151936 of 1048576 levels, top 1 [0.5, 0.1, 1.0] checks false	f0a7e751635e16cb
+q_sample	151936 of 1048576 levels, top 1 [0.5, 0.1, 1.0] checks true	81ede1d66719b75b
+q_embed		7ec29c448c78bc6d
+q_ple_gate	tokens 1	8170cb540e65bf4f
+q_ple_gate	tokens 5	a49249eb718bc24a
+q_ple_gate	tokens 32	d0005b242e3e4611
+q_ple_conv	tokens 1 keep false	b1a0e917f00f3c5f
+q_ple_conv	tokens 4 keep false	437a391a01c360c9
+q_ple_conv	tokens 4 keep true	9f077bc7d6da3698
+q_ple_conv	tokens 20 keep false	68f6cbdc9fc94caf
+q_hc_mixed	tokens 1	5e6c3b2101ac0ef0
+q_hc_mixed	tokens 16	a7dac7880477d9c3
+q_mtp_stage	tokens 1	4e00f14f6cd751fd
+q_mtp_stage	tokens 16	a55185c779948bc0
+q_mtp_stage	tokens 64	99c44bd0d6860377

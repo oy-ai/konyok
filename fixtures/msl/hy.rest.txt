@@ -1,0 +1,563 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! MSL of the Hy4 graph kernels. The quantised GEMV / expert-GEMV bodies, the embedding, norms,
+//! the prefill staging, SwiGLU, the MoE combine and argmax come from deepseek41's library
+//! (`konyok_model_deepseek41::metal::msl::library`, itself on `konyok_quant::cube::kq::gen_src`); this adds
+//! the independent hyper-connections (iHC), the MLA-as-MQA attention with sinks, the sigmoid router.
+
+/// Q8_0 GEMV with `nr` rows per threadgroup (deepseek41's `ds_gemv_q8` has 1): short-K matrices
+/// (q_b K 2048, wv_b K 512, wk_b K 192) give a threadgroup too little to read at one row.
+/// Buffers / info as `ds_gemv_q8`; grid (rows / nr, 1, T), 32 * NSG_KS threads.
+pub fn gemv_q8_nr(nr: usize) -> String {
+    let nsg = konyok_model_deepseek41::metal::msl::NSG_KS;
+    format!(
+        r#"
+[[max_total_threads_per_threadgroup({threads})]] kernel void hy_gemv_q8_r{nr}(device const uchar* w [[buffer(0)]], device const float* x [[buffer(1)]],
+    device float* out [[buffer(2)]], constant ulong* info [[buffer(3)]], uint3 tg [[threadgroup_position_in_grid]],
+    ushort tiisg [[thread_index_in_simdgroup]], ushort sgitg [[simdgroup_index_in_threadgroup]]) {{
+    threadgroup float kq_sh[KQ_SH];
+    const int K = (int)info[0]; const int rows = (int)info[1]; const ulong rb = info[2];
+    const ulong t = tg.z;
+    const int r0 = (int)tg.x * {nr};
+    if (r0 >= rows) {{ return; }}
+    const int gr = (int)info[5];
+    device const float* y = x + t * info[3] + (gr > 0 ? (ulong)(r0 / gr) * info[6] : 0ul);
+    float res[{nr}];
+    mv_q8_ks<{nr}, {nsg}>(w, rb, rows, r0, y, K, tiisg, sgitg, kq_sh, res);
+    if (tiisg == 0 && sgitg == 0) {{ device float* o = out + t * info[4]; for (int r = 0; r < {nr}; r++) {{ if (r0 + r < rows) {{ o[r0 + r] = res[r]; }} }} }}
+}}
+"#,
+        threads = 32 * nsg
+    )
+}
+
+pub const HY: &str = r#"
+// ---- iHC pre: per token t, flat = x[t] (hc*n), mixes m[j] = rms_norm(flat) . fn[j] (Q8_0 rows),
+// pre = sigmoid(m[:hc]*scale[0] + base[:hc]) + eps, post = mag*sigmoid(m[hc:]*scale[1] + base[hc:]) + eps
+// (layers; head = 1: pre only); cur = rms_norm(sum_h x[h]*pre[h]) * nw.
+// buffers x, fn, scale, base, nw, cur, post, info (n, hc, nm, rb, eps, hc_eps, mag, head).
+// grid (T), 256 threads.
+kernel void hy_hc_pre(device const float* x [[buffer(0)]], device const uchar* fnw [[buffer(1)]], device const float* scale [[buffer(2)]],
+                      device const float* base [[buffer(3)]], device const float* nw [[buffer(4)]], device float* cur [[buffer(5)]],
+                      device float* post [[buffer(6)]], constant ulong* info [[buffer(7)]],
+                      uint3 tg [[threadgroup_position_in_grid]], ushort tid [[thread_index_in_threadgroup]],
+                      ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
+    const int n = (int)info[0]; const int hc = (int)info[1]; const int nm = (int)info[2]; const ulong rb = info[3];
+    const float eps = as_type<float>((uint)info[4]); const float heps = as_type<float>((uint)info[5]);
+    const float mag = as_type<float>((uint)info[6]); const bool head = info[7] != 0;
+    const ulong t = tg.x;
+    const int D = hc * n;
+    device const float* xr = x + t * (ulong)D;
+    float ss = 0.f;
+    float d[8] = {0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f};
+    for (int b = tid; b < D / 32; b += 256) {
+        device const float4* xv = (device const float4*)(xr + b * 32);
+        float4 xs[8];
+        for (int i = 0; i < 8; i++) { xs[i] = xv[i]; ss += dot(xs[i], xs[i]); }
+        for (int j = 0; j < nm; j++) {
+            device const uchar* blk = fnw + (ulong)j * rb + (ulong)b * 34;
+            const float dj = (float)(*(device const half*)blk);
+            // block + 2 is only 2-byte aligned: byte loads
+            device const char* q = (device const char*)(blk + 2);
+            float s = 0.f;
+            for (int i = 0; i < 8; i++) { s += dot(float4((float)q[4 * i], (float)q[4 * i + 1], (float)q[4 * i + 2], (float)q[4 * i + 3]), xs[i]); }
+            d[j] += dj * s;
+        }
+    }
+    threadgroup float sh[8][9];
+    ss = simd_sum(ss);
+    for (int j = 0; j < nm; j++) { d[j] = simd_sum(d[j]); }
+    if (lane == 0) { sh[sg][8] = ss; for (int j = 0; j < nm; j++) { sh[sg][j] = d[j]; } }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    ss = 0.f;
+    for (int j = 0; j < nm; j++) { d[j] = 0.f; }
+    for (int s = 0; s < 8; s++) { ss += sh[s][8]; for (int j = 0; j < nm; j++) { d[j] += sh[s][j]; } }
+    const float rs = 1.0f / sqrt(ss / (float)D + eps);
+    float pre[8];
+    for (int h = 0; h < hc; h++) { pre[h] = 1.0f / (1.0f + exp(-(d[h] * rs * scale[0] + base[h]))) + heps; }
+    if (!head && tid < (ushort)hc) {
+        const int h = tid;
+        post[t * hc + h] = mag / (1.0f + exp(-(d[hc + h] * rs * scale[1] + base[hc + h]))) + heps;
+    }
+    device float* o = cur + t * (ulong)n;
+    float s2 = 0.f;
+    for (int i = tid; i < n; i += 256) {
+        float v = 0.f;
+        for (int h = 0; h < hc; h++) { v += xr[h * n + i] * pre[h]; }
+        o[i] = v;
+        s2 += v * v;
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    s2 = simd_sum(s2);
+    if (lane == 0) { sh[sg][0] = s2; }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    s2 = 0.f;
+    for (int s = 0; s < 8; s++) { s2 += sh[s][0]; }
+    const float r2 = 1.0f / sqrt(s2 / (float)n + eps);
+    for (int i = tid; i < n; i += 256) { o[i] = o[i] * r2 * nw[i]; }
+}
+
+// ---- iHC post fused with the next iHC pre's dots: x[t][h] += c[t] * post[t][h] (mode 0; mode 1: x as is),
+// then per threadgroup (256 values of each stream) the partial sum of squares of flat x[t] and the
+// partial dots with the next fn's nm Q8_0 rows: part[t][tg.x][0..nm) dots, [8] squares.
+// buffers x, c, post, fn, part, info (n, hc, nm, rb, mode). grid (n / 256, T), 256 threads.
+kernel void hy_hc_post_dots(device float* x [[buffer(0)]], device const float* c [[buffer(1)]], device const float* post [[buffer(2)]],
+                            device const uchar* fnw [[buffer(3)]], device float* part [[buffer(4)]], constant ulong* info [[buffer(5)]],
+                            uint3 tg [[threadgroup_position_in_grid]], uint3 ntg [[threadgroups_per_grid]], ushort tid [[thread_index_in_threadgroup]],
+                            ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
+    const int n = (int)info[0]; const int hc = (int)info[1]; const int nm = (int)info[2]; const ulong rb = info[3]; const bool add = info[4] == 0;
+    const ulong t = tg.y; const int i = (int)tg.x * 256 + tid;
+    float ss = 0.f;
+    float d[8] = {0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f};
+    if (i < n) {
+        const float cv = add ? c[t * n + i] : 0.f;
+        for (int h = 0; h < hc; h++) {
+            device float* xp = x + (t * hc + h) * n + i;
+            float v = *xp;
+            if (add) { v += cv * post[t * hc + h]; *xp = v; }
+            ss += v * v;
+            const int f = h * n + i;
+            for (int j = 0; j < nm; j++) {
+                device const uchar* blk = fnw + (ulong)j * rb + (ulong)(f / 32) * 34;
+                d[j] += (float)(*(device const half*)blk) * (float)((device const char*)(blk + 2))[f % 32] * v;
+            }
+        }
+    }
+    threadgroup float sh[8][9];
+    ss = simd_sum(ss);
+    for (int j = 0; j < nm; j++) { d[j] = simd_sum(d[j]); }
+    if (lane == 0) { sh[sg][8] = ss; for (int j = 0; j < nm; j++) { sh[sg][j] = d[j]; } }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (tid < 9 && (tid == 8 || (int)tid < nm)) {
+        float a = 0.f;
+        for (int s = 0; s < 8; s++) { a += sh[s][tid]; }
+        part[(t * ntg.x + tg.x) * 9 + tid] = a;
+    }
+}
+
+// ---- iHC mix from the partials: pre / post (layers) or pre (head), cur = sum_h x[h] pre[h] (not
+// normalised) and its partial sum of squares ssp[t][tg.x]. buffers x, part, scale, base, cur, post,
+// ssp, info (n, hc, nm, np, eps, hc_eps, mag, head). grid (n / 256, T), 256 threads.
+kernel void hy_hc_mix(device const float* x [[buffer(0)]], device const float* part [[buffer(1)]], device const float* scale [[buffer(2)]],
+                      device const float* base [[buffer(3)]], device float* cur [[buffer(4)]], device float* post [[buffer(5)]],
+                      device float* ssp [[buffer(6)]], constant ulong* info [[buffer(7)]],
+                      uint3 tg [[threadgroup_position_in_grid]], uint3 ntg [[threadgroups_per_grid]], ushort tid [[thread_index_in_threadgroup]],
+                      ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
+    const int n = (int)info[0]; const int hc = (int)info[1]; const int nm = (int)info[2]; const int np = (int)info[3];
+    const float eps = as_type<float>((uint)info[4]); const float heps = as_type<float>((uint)info[5]);
+    const float mag = as_type<float>((uint)info[6]); const bool head = info[7] != 0;
+    const ulong t = tg.y; const int i = (int)tg.x * 256 + tid;
+    threadgroup float tot[9];
+    threadgroup float sh[8];
+    if (tid < 9) {
+        float a = 0.f;
+        for (int p = 0; p < np; p++) { a += part[(t * np + p) * 9 + tid]; }
+        tot[tid] = a;
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    const int D = hc * n;
+    const float rs = 1.0f / sqrt(tot[8] / (float)D + eps);
+    float v = 0.f;
+    if (i < n) {
+        for (int h = 0; h < hc; h++) {
+            const float pre = 1.0f / (1.0f + exp(-(tot[h] * rs * scale[0] + base[h]))) + heps;
+            v += x[(t * hc + h) * n + i] * pre;
+        }
+        cur[t * n + i] = v;
+    }
+    if (!head && tg.x == 0 && (int)tid < hc) {
+        const int h = tid;
+        post[t * hc + h] = mag / (1.0f + exp(-(tot[hc + h] * rs * scale[1] + base[hc + h]))) + heps;
+    }
+    float s2 = simd_sum(v * v);
+    if (lane == 0) { sh[sg] = s2; }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (tid == 0) {
+        float a = 0.f;
+        for (int s = 0; s < 8; s++) { a += sh[s]; }
+        ssp[t * ntg.x + tg.x] = a;
+    }
+}
+
+// ---- cur = rms_norm(cur) * nw from the partial squares. grid (n / 256, T), 256 threads. info: n, np, eps
+kernel void hy_hc_norm(device float* cur [[buffer(0)]], device const float* ssp [[buffer(1)]], device const float* nw [[buffer(2)]],
+                       constant ulong* info [[buffer(3)]], uint3 tg [[threadgroup_position_in_grid]], ushort tid [[thread_index_in_threadgroup]]) {
+    const int n = (int)info[0]; const int np = (int)info[1]; const float eps = as_type<float>((uint)info[2]);
+    const ulong t = tg.y; const int i = (int)tg.x * 256 + tid;
+    if (i >= n) { return; }
+    float a = 0.f;
+    for (int p = 0; p < np; p++) { a += ssp[t * np + p]; }
+    cur[t * n + i] *= nw[i] / sqrt(a / (float)n + eps);
+}
+
+// ---- iHC post: x[t][h] += c[t] * post[t][h]. grid (ceil(n/256), T), 256 threads. info: n, hc
+kernel void hy_hc_post(device float* x [[buffer(0)]], device const float* c [[buffer(1)]], device const float* post [[buffer(2)]],
+                       constant ulong* info [[buffer(3)]], uint3 tg [[threadgroup_position_in_grid]], ushort tid [[thread_index_in_threadgroup]]) {
+    const int n = (int)info[0]; const int hc = (int)info[1];
+    const ulong t = tg.y; const int i = (int)tg.x * 256 + tid;
+    if (i >= n) { return; }
+    const float v = c[t * n + i];
+    for (int h = 0; h < hc; h++) { x[(t * hc + h) * n + i] += v * post[t * hc + h]; }
+}
+
+static inline float2 hy_rope_cs(float pos, int i, int n, float base) {
+    const float th = pos * exp2(log2(base) * (-2.0f * (float)i / (float)n));
+    return float2(precise::cos(th), precise::sin(th));
+}
+
+// ---- q_a rms_norm (tg.x 0) / kv latent rms_norm + k RoPE (NeoX) stored half at its position (tg.x 1).
+// buffers qa, qnw, kv, kvnw, kc, info (q_lora, kvl, n_rot, eps, p0, base). grid (2, T), 256 threads.
+kernel void hy_qkv(device float* qa [[buffer(0)]], device const float* qnw [[buffer(1)]], device const float* kv [[buffer(2)]],
+                   device const float* kvnw [[buffer(3)]], device half* kc [[buffer(4)]], constant ulong* info [[buffer(5)]],
+                   uint3 tg [[threadgroup_position_in_grid]], ushort tid [[thread_index_in_threadgroup]]) {
+    const int ql = (int)info[0]; const int kvl = (int)info[1]; const int nr = (int)info[2];
+    const float eps = as_type<float>((uint)info[3]); const ulong p0 = info[4]; const float base = as_type<float>((uint)info[5]);
+    const ulong t = tg.y;
+    threadgroup float sh[8];
+    if (tg.x == 0) {
+        device float* r = qa + t * (ulong)ql;
+        float ss = 0.f;
+        for (int i = tid; i < ql; i += 256) { ss += r[i] * r[i]; }
+        ss = ds_tg_sum256(ss, sh, tid);
+        const float sc = 1.0f / sqrt(ss / (float)ql + eps);
+        for (int i = tid; i < ql; i += 256) { r[i] = r[i] * sc * qnw[i]; }
+        return;
+    }
+    const int row = kvl + nr;
+    device const float* r = kv + t * (ulong)row;
+    device half* o = kc + (p0 + t) * (ulong)row;
+    float ss = 0.f;
+    for (int i = tid; i < kvl; i += 256) { ss += r[i] * r[i]; }
+    ss = ds_tg_sum256(ss, sh, tid);
+    const float sc = 1.0f / sqrt(ss / (float)kvl + eps);
+    for (int i = tid; i < kvl; i += 256) { o[i] = (half)(r[i] * sc * kvnw[i]); }
+    if (tid < (ushort)(nr / 2)) {
+        const int i = tid;
+        const float2 cs = hy_rope_cs((float)(p0 + t), i, nr, base);
+        const float x0 = r[kvl + i], x1 = r[kvl + i + nr / 2];
+        o[kvl + i] = (half)(x0 * cs.x - x1 * cs.y);
+        o[kvl + i + nr / 2] = (half)(x0 * cs.y + x1 * cs.x);
+    }
+}
+
+// ---- q RoPE (NeoX) of every head's last n_rot values, in place. grid (nh, T), 32 threads.
+// info: nh, hk, n_rot, p0, base
+kernel void hy_qrope(device float* q [[buffer(0)]], constant ulong* info [[buffer(1)]],
+                     uint3 tg [[threadgroup_position_in_grid]], ushort tid [[thread_index_in_threadgroup]]) {
+    const int nh = (int)info[0]; const int hk = (int)info[1]; const int nr = (int)info[2];
+    const ulong p0 = info[3]; const float base = as_type<float>((uint)info[4]);
+    const ulong t = tg.y;
+    device float* r = q + (t * nh + tg.x) * (ulong)hk + (hk - nr);
+    for (int i = tid; i < nr / 2; i += 32) {
+        const float2 cs = hy_rope_cs((float)(p0 + t), i, nr, base);
+        const float x0 = r[i], x1 = r[i + nr / 2];
+        r[i] = x0 * cs.x - x1 * cs.y;
+        r[i + nr / 2] = x0 * cs.y + x1 * cs.x;
+    }
+}
+
+// ---- MLA-as-MQA attention, one simdgroup per head, 4 heads per threadgroup, keys [kb, ke) of the
+// token's causal range (split-key partials when nsplit > 1).
+// q: absorbed latent queries [T][nh][512]; qr: the q rows [T][nh][hk] (roped part at hk - n_rot);
+// kc: key rows [ctx][512 + 64] half; sinks [nh]. Out (nsplit 1): o [T][nh][512] normalised with the
+// sink; else partials part [T][split][nh][512] and ml [T][split][nh][2] (max, sum; no sink).
+// The query's rope part is roped here (NeoX, lane l holds the pair l, l + 32).
+// info: nh, hk, p0, scale bits, nsplit, chunk, rope base bits. grid (nh / 4, T, nsplit), 128 threads.
+kernel void hy_attn(device const float* q [[buffer(0)]], device const float* qr [[buffer(1)]], device const half* kc [[buffer(2)]],
+                    device const float* sinks [[buffer(3)]], device float* o [[buffer(4)]], device float* ml [[buffer(5)]],
+                    device const int* sel [[buffer(6)]], device const int* scnt [[buffer(7)]], constant ulong* info [[buffer(8)]],
+                    uint3 tg [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
+    const int nh = (int)info[0]; const int hk = (int)info[1]; const ulong p0 = info[2];
+    const float scale = as_type<float>((uint)info[3]); const int nsplit = (int)info[4]; const int chunk = (int)info[5];
+    const int h = (int)tg.x * 4 + sg;
+    const ulong t = tg.y;
+    // sparse (info[7] = K): the token's key list sel[t][0 .. scnt[t])
+    const int K = (int)info[7];
+    const int nk = K > 0 ? scnt[t] : (int)(p0 + t) + 1;
+    device const int* lst = sel + t * (ulong)max(K, 1);
+    const int kb = nsplit > 1 ? (int)tg.z * chunk : 0;
+    const int ke = nsplit > 1 ? min(nk, kb + chunk) : nk;
+    device const float4* qv = (device const float4*)(q + (t * nh + h) * 512ul + lane * 16);
+    float4 ql[4];
+    for (int i = 0; i < 4; i++) { ql[i] = qv[i] * scale; }
+    device const float* qp = qr + (t * nh + h) * (ulong)hk + (hk - 64);
+    const float2 cs = hy_rope_cs((float)(p0 + t), lane, 64, as_type<float>((uint)info[6]));
+    const float q0 = qp[lane], q1 = qp[lane + 32];
+    const float2 qpe = float2(q0 * cs.x - q1 * cs.y, q0 * cs.y + q1 * cs.x) * scale;
+    float m = nsplit > 1 ? -INFINITY : sinks[h];
+    float l = nsplit > 1 ? 0.f : 1.f;
+    float4 acc[4] = {float4(0.f), float4(0.f), float4(0.f), float4(0.f)};
+    for (int jj = kb; jj < ke; jj++) {
+        const int j = K > 0 ? lst[jj] : jj;
+        device const half* kr = kc + (ulong)j * 576;
+        device const half4* kv = (device const half4*)(kr + lane * 16);
+        float4 v[4];
+        float s = 0.f;
+        for (int i = 0; i < 4; i++) { v[i] = float4(kv[i]); s += dot(ql[i], v[i]); }
+        s += qpe.x * (float)kr[512 + lane] + qpe.y * (float)kr[544 + lane];
+        s = simd_sum(s);
+        if (s > m) {
+            const float c = exp(m - s);
+            l = l * c + 1.f;
+            for (int i = 0; i < 4; i++) { acc[i] = acc[i] * c + v[i]; }
+            m = s;
+        } else {
+            const float p = exp(s - m);
+            l += p;
+            for (int i = 0; i < 4; i++) { acc[i] += p * v[i]; }
+        }
+    }
+    if (nsplit > 1) {
+        device float4* out = (device float4*)(o + ((t * nsplit + tg.z) * nh + h) * 512ul + lane * 16);
+        for (int i = 0; i < 4; i++) { out[i] = acc[i]; }
+        if (lane == 0) { device float* mlr = ml + ((t * nsplit + tg.z) * nh + h) * 2; mlr[0] = m; mlr[1] = l; }
+        return;
+    }
+    const float il = 1.0f / l;
+    device float4* out = (device float4*)(o + (t * nh + h) * 512ul + lane * 16);
+    for (int i = 0; i < 4; i++) { out[i] = acc[i] * il; }
+}
+
+// ---- combine split-key partials with the sink. grid (nh, T), 128 threads (512 values).
+// info: nh, nsplit, chunk, p0
+kernel void hy_attn_comb(device const float* part [[buffer(0)]], device const float* ml [[buffer(1)]], device const float* sinks [[buffer(2)]],
+                         device float* o [[buffer(3)]], device const int* scnt [[buffer(4)]], constant ulong* info [[buffer(5)]],
+                         uint3 tg [[threadgroup_position_in_grid]], ushort tid [[thread_index_in_threadgroup]]) {
+    const int nh = (int)info[0]; const int ns = (int)info[1]; const int chunk = (int)info[2]; const ulong p0 = info[3];
+    const int h = (int)tg.x; const ulong t = tg.y;
+    const int nk = info[4] > 0 ? scnt[t] : (int)(p0 + t) + 1;
+    const int used = min(ns, (nk + chunk - 1) / chunk);
+    float m = sinks[h];
+    for (int s = 0; s < used; s++) { m = max(m, ml[((t * ns + s) * nh + h) * 2]); }
+    float l = exp(sinks[h] - m);
+    float4 acc = float4(0.f);
+    for (int s = 0; s < used; s++) {
+        device const float* mlr = ml + ((t * ns + s) * nh + h) * 2;
+        const float c = exp(mlr[0] - m);
+        l += mlr[1] * c;
+        acc += c * ((device const float4*)(part + ((t * ns + s) * nh + h) * 512ul))[tid];
+    }
+    ((device float4*)(o + (t * nh + h) * 512ul))[tid] = acc / l;
+}
+
+// ---- attention gate: a[i] *= sigmoid(g[i]). grid (ceil(N/256)), 256 threads. info: N
+kernel void hy_gate_mul(device float* a [[buffer(0)]], device const float* g [[buffer(1)]], constant ulong* info [[buffer(2)]],
+                        uint i [[thread_position_in_grid]]) {
+    if ((ulong)i >= info[0]) { return; }
+    a[i] *= 1.0f / (1.0f + exp(-g[i]));
+}
+
+// ---- sigmoid router: top-k of sigmoid(lg) + bias, weights = sigmoid (normalised, scaled).
+// buffers lg [T][ne], bias [ne], ids [T][k], wts [T][k], info (ne, k, norm, scale bits).
+// grid (T), 256 threads.
+kernel void hy_route(device const float* lg [[buffer(0)]], device const float* bias [[buffer(1)]], device int* ids [[buffer(2)]],
+                     device float* wts [[buffer(3)]], constant ulong* info [[buffer(4)]],
+                     uint3 tg [[threadgroup_position_in_grid]], ushort tid [[thread_index_in_threadgroup]],
+                     ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
+    const int ne = (int)info[0]; const int k = (int)info[1]; const bool norm = info[2] != 0;
+    const float wscale = as_type<float>((uint)info[3]);
+    const ulong t = tg.x;
+    threadgroup float pr[512];
+    threadgroup float sel[512];
+    threadgroup float bv[8]; threadgroup int bi[8];
+    threadgroup float picked[16];
+    for (int e = tid; e < ne; e += 256) {
+        const float p = 1.0f / (1.0f + exp(-lg[t * ne + e]));
+        pr[e] = p;
+        sel[e] = p + bias[e];
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (int s = 0; s < k; s++) {
+        float v = -INFINITY; int vi = 0x7fffffff;
+        for (int e = tid; e < ne; e += 256) { if (sel[e] > v) { v = sel[e]; vi = e; } }
+        float gv = simd_max(v);
+        int gi = simd_min(v == gv ? vi : 0x7fffffff);
+        if (lane == 0) { bv[sg] = gv; bi[sg] = gi; }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (tid == 0) {
+            float b = bv[0]; int x = bi[0];
+            for (int i = 1; i < 8; i++) { if (bv[i] > b || (bv[i] == b && bi[i] < x)) { b = bv[i]; x = bi[i]; } }
+            // no finite score left (NaN logits or bias): expert 0 with weight 0, never an id past ne
+            const bool ok = x >= 0 && x < ne;
+            ids[t * k + s] = ok ? x : 0;
+            picked[s] = ok ? pr[x] : 0.f;
+            if (ok) { sel[x] = -INFINITY; }
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    if (tid == 0) {
+        float sum = 0.f;
+        for (int s = 0; s < k; s++) { sum += picked[s]; }
+        sum = max(sum, 6.103515625e-5f);
+        for (int s = 0; s < k; s++) { wts[t * k + s] = (norm ? picked[s] / sum : picked[s]) * wscale; }
+    }
+}
+
+// ---- lightning indexer keys: LayerNorm (w, b) of ik[t] (128), NeoX RoPE of its last n_rot values,
+// stored half at its position. buffers ik, w, b, kci, info (D, n_rot, eps, p0, base). grid (T), 128 threads.
+kernel void hy_idx_k(device const float* ik [[buffer(0)]], device const float* w [[buffer(1)]], device const float* b [[buffer(2)]],
+                     device half* kci [[buffer(3)]], constant ulong* info [[buffer(4)]],
+                     uint3 tg [[threadgroup_position_in_grid]], ushort tid [[thread_index_in_threadgroup]],
+                     ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
+    const int D = (int)info[0]; const int nr = (int)info[1]; const float eps = as_type<float>((uint)info[2]);
+    const ulong p0 = info[3]; const float base = as_type<float>((uint)info[4]);
+    const ulong t = tg.x;
+    threadgroup float sh[4]; threadgroup float v[128];
+    const float x = tid < (ushort)D ? ik[t * D + tid] : 0.f;
+    float s = simd_sum(x);
+    if (lane == 0) { sh[sg] = s; }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    const float mean = (sh[0] + sh[1] + sh[2] + sh[3]) / (float)D;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    const float dx = tid < (ushort)D ? x - mean : 0.f;
+    s = simd_sum(dx * dx);
+    if (lane == 0) { sh[sg] = s; }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    const float var = (sh[0] + sh[1] + sh[2] + sh[3]) / (float)D;
+    if (tid < (ushort)D) { v[tid] = dx / sqrt(var + eps) * w[tid] + b[tid]; }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (tid >= (ushort)D) { return; }
+    const int off = D - nr;
+    float y = v[tid];
+    if (tid >= off) {
+        const int i = tid - off; const int hh = nr / 2;
+        const int pi = i % hh;
+        const float2 cs = hy_rope_cs((float)(p0 + t), pi, nr, base);
+        const float x0 = v[off + pi], x1 = v[off + pi + hh];
+        y = i < hh ? x0 * cs.x - x1 * cs.y : x0 * cs.y + x1 * cs.x;
+    }
+    kci[(p0 + t) * D + tid] = (half)y;
+}
+
+// ---- indexer scores: score[t][j] = scale * sum_h relu(q[t][h] . k[j]) w[t][h] for the token's causal keys
+// (-inf past them). q roped here. buffers iq [T][H][D], iw [T][H], kci [ctx][D] half, score [T][ldk],
+// info (H, D, n_rot, p0, base, scale, ldk, nk_max). grid (ceil(nk_max / 256), T), 256 threads (H = 32, D = 128).
+kernel void hy_idx_score(device const float* iq [[buffer(0)]], device const float* iw [[buffer(1)]], device const half* kci [[buffer(2)]],
+                         device float* score [[buffer(3)]], constant ulong* info [[buffer(4)]],
+                         uint3 tg [[threadgroup_position_in_grid]], ushort tid [[thread_index_in_threadgroup]],
+                         ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
+    const int H = (int)info[0]; const int D = (int)info[1]; const int nr = (int)info[2];
+    const ulong p0 = info[3]; const float base = as_type<float>((uint)info[4]); const float scale = as_type<float>((uint)info[5]);
+    const ulong ldk = info[6];
+    const ulong t = tg.y;
+    const int nk = (int)(p0 + t) + 1;
+    threadgroup float qs[32][129];
+    for (int e = tid; e < H * D; e += 256) {
+        const int h = e / D, d = e % D;
+        const int off = D - nr, hh = nr / 2;
+        float v = iq[(t * H + h) * D + d];
+        if (d >= off) {
+            const int i = d - off, pi = i % hh;
+            const float2 cs = hy_rope_cs((float)(p0 + t), pi, nr, base);
+            const float x0 = iq[(t * H + h) * D + off + pi], x1 = iq[(t * H + h) * D + off + pi + hh];
+            v = i < hh ? x0 * cs.x - x1 * cs.y : x0 * cs.y + x1 * cs.x;
+        }
+        qs[h][d] = v;
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    const float wh = lane < (ushort)H ? iw[t * H + lane] * scale : 0.f;
+    const int j0 = (int)tg.x * 256 + sg * 32;
+    for (int jj = 0; jj < 32; jj++) {
+        const int j = j0 + jj;
+        if (j >= nk) {
+            if (lane == 0 && (ulong)j < ldk) { score[t * ldk + j] = -INFINITY; }
+            continue;
+        }
+        device const half4* kr = (device const half4*)(kci + (ulong)j * D);
+        float a = 0.f;
+        if (lane < (ushort)H) {
+            for (int d4 = 0; d4 < D / 4; d4++) {
+                const float4 k4 = float4(kr[d4]);
+                a += qs[lane][4 * d4] * k4.x + qs[lane][4 * d4 + 1] * k4.y + qs[lane][4 * d4 + 2] * k4.z + qs[lane][4 * d4 + 3] * k4.w;
+            }
+        }
+        const float sc = simd_sum(max(a, 0.f) * wh);
+        if (lane == 0) { score[t * ldk + j] = sc; }
+    }
+}
+
+// ---- top-K keys of each token's scores (radix select on the float order; ties at the threshold by
+// lowest index), the list in index order; tokens with <= K causal keys take all of them.
+// buffers score [T][ldk], sel [T][K], cnt [T], info (K, p0, ldk). grid (T), 1024 threads.
+static inline uint hy_fkey(float f) { const uint u = as_type<uint>(f); return (u & 0x80000000u) ? ~u : (u | 0x80000000u); }
+kernel void hy_topk(device const float* score [[buffer(0)]], device int* sel [[buffer(1)]], device int* cnt [[buffer(2)]],
+                    constant ulong* info [[buffer(3)]], uint3 tg [[threadgroup_position_in_grid]], ushort tid [[thread_index_in_threadgroup]],
+                    ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
+    const int K = (int)info[0]; const ulong p0 = info[1]; const ulong ldk = info[2];
+    const ulong t = tg.x;
+    const int nk = (int)(p0 + t) + 1;
+    device int* out = sel + t * (ulong)K;
+    if (nk <= K) {
+        for (int j = tid; j < nk; j += 1024) { out[j] = j; }
+        if (tid == 0) { cnt[t] = nk; }
+        return;
+    }
+    device const float* sc = score + t * ldk;
+    threadgroup uint red[32];
+    threadgroup uint tot;
+    uint thr = 0;
+    for (int b = 31; b >= 0; b--) {
+        const uint cand = thr | (1u << b);
+        uint c = 0;
+        for (int j = tid; j < nk; j += 1024) { c += hy_fkey(sc[j]) >= cand ? 1u : 0u; }
+        c = simd_sum(c);
+        if (lane == 0) { red[sg] = c; }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (tid == 0) { uint a = 0; for (int i = 0; i < 32; i++) { a += red[i]; } tot = a; }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (tot >= (uint)K) { thr = cand; }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    // contiguous ranges per thread: counts of > thr and == thr, exclusive scans, then the writes
+    const int per = (nk + 1023) / 1024;
+    const int j0 = min((int)tid * per, nk), j1 = min(j0 + per, nk);
+    uint gt = 0, eq = 0;
+    for (int j = j0; j < j1; j++) { const uint k = hy_fkey(sc[j]); gt += k > thr ? 1u : 0u; eq += k == thr ? 1u : 0u; }
+    threadgroup uint sgt[32], seq[32];
+    const uint gx = simd_prefix_exclusive_sum(gt), ex = simd_prefix_exclusive_sum(eq);
+    if (lane == 31) { sgt[sg] = gx + gt; seq[sg] = ex + eq; }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    uint gbase = 0, ebase = 0, gall = 0;
+    for (int i = 0; i < 32; i++) { if (i < (int)sg) { gbase += sgt[i]; ebase += seq[i]; } gall += sgt[i]; }
+    uint g = gbase + gx, e = ebase + ex;
+    const uint need_eq = (uint)K - gall;
+    // output order: index order with the > and the first need_eq == interleaved -> positions by a second scan
+    // (count of selected before this thread = g + min(e, need_eq))
+    uint pos = g + min(e, need_eq);
+    for (int j = j0; j < j1; j++) {
+        const uint k = hy_fkey(sc[j]);
+        if (k > thr) { out[pos++] = j; }
+        else if (k == thr) { if (e < need_eq) { out[pos++] = j; } e++; }
+    }
+    if (tid == 0) { cnt[t] = K; }
+}
+
+// ---- f32 rows -> half with a per-row scale that keeps the row inside half's range (max |x| <= 2^15):
+// xa[t][k] = x[t][k] / s[t], s[t] = max(1, max|x[t]| / 32768). info: K, xs. grid (T), 256 threads.
+kernel void hy_to_half_scaled(device const float* x [[buffer(0)]], device half* xa [[buffer(1)]], device float* sc [[buffer(2)]],
+                              constant ulong* info [[buffer(3)]], uint3 tg [[threadgroup_position_in_grid]], ushort tid [[thread_index_in_threadgroup]],
+                              ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
+    const ulong K = info[0], xs = info[1]; const ulong t = tg.x;
+    device const float* r = x + t * xs;
+    float m = 0.f;
+    for (ulong k = tid; k < K; k += 256) { m = max(m, fabs(r[k])); }
+    m = simd_max(m);
+    threadgroup float sh[8];
+    if (lane == 0) { sh[sg] = m; }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    m = 0.f;
+    for (int i = 0; i < 8; i++) { m = max(m, sh[i]); }
+    const float s = m > 32768.f ? m / 32768.f : 1.f;
+    const float inv = 1.f / s;
+    for (ulong k = tid; k < K; k += 256) { xa[t * K + k] = (half)(r[k] * inv); }
+    if (tid == 0) { sc[t] = s; }
+}
+
+// ---- out[t][r] *= s[t] (the scaled GEMM's output). info: rows. grid (ceil(rows / 256), T), 256 threads.
+kernel void hy_row_unscale(device float* out [[buffer(0)]], device const float* sc [[buffer(1)]], constant ulong* info [[buffer(2)]],
+                           uint3 tg [[threadgroup_position_in_grid]], ushort tid [[thread_index_in_threadgroup]]) {
+    const ulong rows = info[0]; const ulong t = tg.y; const ulong r = tg.x * 256 + tid;
+    const float s = sc[t];
+    if (r < rows && s != 1.f) { out[t * rows + r] *= s; }
+}
+"#;

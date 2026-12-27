@@ -1,0 +1,54 @@
+[package]
+name = "konyok-plugins"
+description = "The plugin set: the ONE list of plugin crates the engine binary and the conformance suite link. Adding a plugin crate = a dependency + one entry here (under plugins/), never an edit under crates/."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+# Test-only plugins (conformance suites, examples). Never enabled by the engine binary.
+test-plugins = []
+
+[dependencies]
+konyok-core.workspace = true
+konyok-backend-cuda.workspace = true
+konyok-format-prism.workspace = true
+konyok-model-laya.workspace = true
+konyok-format-kquant.workspace = true
+# M2a X01: the graph executor serves the switched model ids (konyok-exec `arch_default`)
+konyok-exec.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+toml.workspace = true
+
+[lints]
+workspace = true
+
+# named only inside konyok_core::link_plugins! (macro args): invisible to the tools
+[package.metadata.cargo-machete]
+ignored = [
+  "konyok-backend-cuda",
+  "konyok-exec",
+  "konyok-format-kquant",
+  "konyok-format-prism",
+  "konyok-model-laya",
+]
+
+[package.metadata.cargo-shear]
+ignored = [
+  "konyok-backend-cuda",
+  "konyok-exec",
+  "konyok-format-kquant",
+  "konyok-format-prism",
+  "konyok-model-laya",
+]

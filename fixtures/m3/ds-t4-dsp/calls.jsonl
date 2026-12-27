@@ -1,0 +1,11 @@
+{"i":0,"kind":"prefill","nt":550,"p0":0,"want":[],"samp":false,"drafts":false,"first":1,"n":141}
+{"i":1,"kind":"prefill","nt":550,"p0":550,"want":[549],"samp":false,"drafts":false,"first":143,"n":150}
+{"i":2,"kind":"decode","nt":1,"p0":1100,"want":[0],"samp":false,"drafts":false,"first":294,"n":69}
+{"i":3,"kind":"decode","nt":1,"p0":1101,"want":[0],"samp":false,"drafts":false,"first":364,"n":70}
+{"i":4,"kind":"decode","nt":1,"p0":1102,"want":[0],"samp":false,"drafts":false,"first":435,"n":69}
+{"i":5,"kind":"decode","nt":1,"p0":1103,"want":[0],"samp":false,"drafts":false,"first":505,"n":70}
+{"i":6,"kind":"stretch","nt":4,"p0":1104,"want":[],"samp":false,"drafts":false,"first":576,"n":278}
+{"i":7,"kind":"draft","nt":4,"p0":1108,"want":[],"samp":false,"drafts":false,"first":855,"n":64}
+{"i":8,"kind":"verify","nt":4,"p0":1108,"want":[0,1,2,3],"samp":false,"drafts":false,"first":920,"n":82}
+{"i":9,"kind":"decode","nt":1,"p0":1112,"want":[0],"samp":true,"drafts":false,"first":1003,"n":69}
+{"i":10,"kind":"verify","nt":2,"p0":1113,"want":[0,1],"samp":true,"drafts":true,"first":1073,"n":82}

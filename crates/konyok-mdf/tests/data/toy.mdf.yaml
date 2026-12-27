@@ -1,0 +1,28 @@
+# toy llama
+mdf: 1
+opset: 1
+id: toy
+rev: 2
+family: causal_lm
+match: {gguf_architecture: [toy]}
+hparams:
+  n_layer: {key: "{a}.block_count", type: uint, max: 64}
+  n_embd: {key: "{a}.embedding_length", type: uint}
+  rms_eps: {key: "{a}.attention.layer_norm_rms_epsilon", type: float, min: 1.0e-12, max: 1}
+  n_vocab: {shape_of: token_embd.weight, dim: 0}
+derive: {two_e: "2*n_embd"}
+require: ["n_embd % 2 == 0"]
+kinds: {count: n_layer, of: {uniform: block}}
+blocks:
+  mlp: {in: [h], out: [y], body: [
+    {op: linear, id: ffn_up, in: h, out: u, w: {w: "blk.{i}.ffn_up.weight"}, attrs: {out: two_e}},
+    {op: act, in: u, out: a, attrs: {fn: silu}},
+    {op: linear, id: ffn_down, in: a, out: y, w: {w: "blk.{i}.ffn_down.weight"}, attrs: {out: n_embd}} ]}
+graph:
+  - {op: embed, id: tok_embd, in: tokens, out: x, w: {table: token_embd.weight}}
+  - layers:
+      - {op: rms_norm, id: ffn_norm, in: x, out: h, w: {g: "blk.{i}.ffn_norm.weight"}, attrs: {eps: rms_eps}}
+      - {use: mlp, in: [h], out: [m]}
+      - {op: add, in: [x, m], out: x}
+  - {op: rms_norm, id: output_norm, in: x, out: xn, w: {g: output_norm.weight}, attrs: {eps: rms_eps}}
+  - {op: linear, id: output, in: xn, out: logits, w: {w: {name: output.weight, optional: true, fallback: token_embd.weight}}, attrs: {out: n_vocab}}

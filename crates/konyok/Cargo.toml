@@ -1,0 +1,83 @@
+[package]
+name = "konyok"
+description = "The engine binary: links the runtime crates and every plugin crate and provides the command-line interface (serve, pull, inspect, mdf, plugins, golden dumps) with selectable backend features."
+readme = "README.md"
+keywords = ["inference", "llm", "cli", "server"]
+categories = ["command-line-utilities"]
+documentation = "https://docs.rs/konyok"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = true
+
+[[bin]]
+name = "konyok"
+path = "src/main.rs"
+
+[features]
+default = ["flex"]
+flex = ["konyok-backend/flex"]
+cube-cpu = ["konyok-backend/cube-cpu"]
+cuda = ["konyok-backend-cuda/cuda"]
+metal = ["konyok-backend/metal"]
+metal-native = ["metal", "konyok-backend/metal-native"]
+vulkan = ["konyok-backend/vulkan"]
+rocm = ["konyok-backend/rocm"]
+
+[dependencies]
+konyok-core.workspace = true
+konyok-config.workspace = true
+konyok-backend.workspace = true
+konyok-ops.workspace = true
+konyok-quant.workspace = true
+konyok-attn.workspace = true
+konyok-gdn.workspace = true
+konyok-loader.workspace = true
+konyok-mdf.workspace = true
+konyok-ir.workspace = true
+konyok-plan.workspace = true
+# MdfSources, the weight source of a `*.mdf.yaml` (mdf_reader.rs, konyok-m5m6 5E08)
+konyok-exec.workspace = true
+konyok-media.workspace = true
+konyok-bricks.workspace = true
+konyok-tokenizer.workspace = true
+konyok-graph.workspace = true
+konyok-cache.workspace = true
+konyok-runtime.workspace = true
+konyok-memguard.workspace = true
+konyok-decode.workspace = true
+konyok-train.workspace = true
+konyok-server.workspace = true
+konyok-pull.workspace = true
+konyok-backend-cuda.workspace = true
+konyok-plugins.workspace = true
+konyok-testkit.workspace = true
+burn.workspace = true
+serde.workspace = true
+clap.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+toml.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+# the mock Hub / CDN for the pull and serve-with-refs tests
+konyok-pull = { workspace = true, features = ["mock"] }
+konyok-laya-golden.workspace = true
+
+[lints]
+workspace = true
+
+# konyok-bricks: named only inside konyok_core::link_plugins! (macro args)
+# konyok-backend-cuda: only the `cuda` feature forwards to it
+[package.metadata.cargo-machete]
+ignored = ["konyok-bricks", "konyok-backend-cuda"]
+
+[package.metadata.cargo-shear]
+ignored = ["konyok-bricks"]

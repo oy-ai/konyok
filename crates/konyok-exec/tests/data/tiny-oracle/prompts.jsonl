@@ -1,0 +1,5 @@
+{"id": "short-en", "lang": "en", "parse_special": false, "text": "the hell in the end"}
+{"id": "mixed", "lang": "mixed", "parse_special": false, "text": "the hell in the  the   the hello Привет мир emoji 🙂 ж and the end"}
+{"id": "chat", "lang": "en", "parse_special": true, "text": "<|im_start|>user\nhello there, the hell in<|im_end|>\n<|im_start|>assistant\n<think>\n"}
+{"id": "tiled-80", "lang": "en", "parse_special": false, "text": "the quick brown fox jumps over the lazy dog; the quick brown fox jumps over the lazy dog; "}
+{"id": "split-kv", "lang": "mixed", "parse_special": false, "text": "the hell in Привет the hell in Привет the hell in Привет the hell in Привет the hell in Привет the hell in Привет the hell in Привет the hell in Привет the hell in Привет the hell in Привет the hell in Привет the hell in Привет the hell in Привет the hell in При"}

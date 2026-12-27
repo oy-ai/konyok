@@ -1,0 +1,66 @@
+# Pre-registered tolerances for konyok-gdn (task gdn, spike E1g). Written and committed BEFORE the
+# first comparison against the dumped llama.cpp-hh activations; the tests read these numbers, and
+# they are never loosened after a run (a miss is investigated as a bug or raised to the owner).
+#
+# Error measure ("rel"), per compared tensor (one call's output, or one state):
+#     rel = max_e |got_e - want_e| / max(max_e |want_e|, 1e-30)
+# i.e. the max-abs error normalised by the tensor's max-abs magnitude (an element-wise relative error
+# is meaningless at zeros of the output). "abs" is plain max_e |got_e - want_e|.
+#
+# Drift (no drift growth over 256 steps): with err_t = rel of step t's output (t = 1..256, every
+# token is one recurrent step, prefill calls and decode calls alike),
+#     max(err over steps 193..256) <= drift_factor * max(max(err over steps 1..64), drift_floor)
+# and the same for the state after each call.
+
+[oracle]
+# what the dumped activations are: llama.cpp-hh CPU GATED_DELTA_NET / SSM_CONV op inputs and outputs
+# on bonsai-2-27b (tools/gdn-dump/run.sh; provenance.json next to the dumps), raw gates, K = 1,
+# 192 prefill tokens in ubatches of 64 + 64 greedy decode steps = 256 recurrent steps per layer.
+steps = 256
+layers = [0, 1, 2, 20, 41, 62]
+
+# The reference step kernel (gdn_reference, GgmlCpu: ggml's op order, AVX2 8x4-lane FMA dot, fused
+# multiply-add updates, glibc expf/logf) against the fork's CPU op on the same inputs.
+[reference_vs_fork]
+rel = 1e-6
+drift_factor = 4.0
+drift_floor = 1e-7
+
+# The short conv reference (ggml ssm_conv order, fma accumulation) against the fork's SSM_CONV.
+[short_conv_reference_vs_fork]
+rel = 1e-6
+
+# Every other GDN kernel (CubeCL step on cube-cpu / CUDA, reference chunked, CubeCL chunked) against
+# the fork's op on the same inputs: f32 with a different summation order and runtime exp.
+[kernel_vs_fork]
+rel = 1e-4
+drift_factor = 4.0
+drift_floor = 1e-6
+
+[short_conv_kernel_vs_fork]
+rel = 1e-5
+
+# chunked (WY/UT, chunk 64) == T steps of the step kernel == the reference, T in {1, 63, 64, 65, 1000}
+# (random inputs with L2-normalised q/k and realistic gates; also the real dumps). Task bar: 1e-5 relative.
+[chunked_vs_step]
+rel = 1e-5
+lengths = [1, 63, 64, 65, 1000]
+
+# CubeCL kernels on cube-cpu == the host reference on random shapes (conformance).
+[cube_vs_reference]
+rel = 1e-5
+
+# CUDA job-runner job: same correctness gates as [kernel_vs_fork] / [chunked_vs_step] on the CUDA
+# device, and speed: engine GDN time <= 5x llama.cpp-hh's CUDA GATED_DELTA_NET time on the same
+# shapes (>= 0.20x), median of >= 20 timed runs after warm-up, decode (T = 1) and prefill (T = 512).
+[cuda]
+speed_ratio_min = 0.20
+
+# Gated DeltaProduct (src/gdp.rs; Mistral 5 NemoChonk shapes: 24 heads, d_k 128, d_v 64, R = 3).
+# Written before the first device comparison. Same bar as [chunked_vs_step] / [cube_vs_reference]:
+# the host step reference against the f64 transcription of vLLM's gdp_recur.py recurrence, the
+# chunked form and llama.cpp's GDN emulation against the step form, and every registered GDP
+# kernel (Metal scan, chunked, verify snapshots) against the step reference on random inputs.
+# The rollback is a gather: bit-exact.
+[gdp]
+rel = 1e-5

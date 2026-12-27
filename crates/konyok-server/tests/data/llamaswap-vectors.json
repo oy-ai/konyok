@@ -1,0 +1,421 @@
+{
+ "contract": "hh.upstream.llamaswap@1",
+ "version": "1.0.0",
+ "description": "HTTP vectors of hh.upstream.llamaswap@1 (contract.md next to this directory): one request each, the status and a body pattern the server must answer. mode read = never changes state (guard ready: sent only while GET /running shows {model} ready, so it cannot load anything); mode write = loads and unloads, run in file order on a server whose {model} may be evicted (konyok tests, the fake), NEVER on the live llama-swap. Placeholders: {model} a model id, {alias} an alias of it, {unknown} an unknown name. Runner and pattern grammar: hh.contracts.conformance.upstream_llamaswap. Recorded 2026-11-06: the read vectors pass on the live llama-swap v257 f00d375 (127.0.0.1:8080, model bonsai-2-27b, alias backbone); every vector passes on konyok (crates/konyok-server/tests/e2e.rs llamaswap_vectors) and on fake_llama.FakeLlama.",
+ "vectors": [
+  {
+   "id": "running-shape",
+   "method": "GET",
+   "path": "/running",
+   "mode": "read",
+   "expect": {
+    "status": 200,
+    "json": {
+     "running": {
+      "$each": {
+       "model": "$str",
+       "state": "$re:starting|ready|stopping",
+       "cmd": "$str",
+       "proxy": "$str",
+       "ttl": "$int"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "running-lists-model-ready",
+   "method": "GET",
+   "path": "/running",
+   "mode": "read",
+   "guard": "ready",
+   "expect": {
+    "status": 200,
+    "json": {
+     "running": {
+      "$some": {
+       "model": "{model}",
+       "state": "ready"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "running-never-lists-an-alias",
+   "method": "GET",
+   "path": "/running",
+   "mode": "read",
+   "expect": {
+    "status": 200,
+    "json": {
+     "running": {
+      "$none": {
+       "model": "{alias}"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "models-shape",
+   "method": "GET",
+   "path": "/v1/models",
+   "mode": "read",
+   "expect": {
+    "status": 200,
+    "json": {
+     "data": {
+      "$each": {
+       "id": "$str",
+       "object": "model",
+       "owned_by": "$str"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "models-alias-in-meta",
+   "method": "GET",
+   "path": "/v1/models",
+   "mode": "read",
+   "expect": {
+    "status": 200,
+    "json": {
+     "data": {
+      "$some": {
+       "id": "{model}",
+       "meta": {
+        "llamaswap": {
+         "aliases": {
+          "$some": "{alias}"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "health",
+   "method": "GET",
+   "path": "/health",
+   "mode": "read",
+   "expect": {
+    "status": 200
+   }
+  },
+  {
+   "id": "upstream-health-ready-model",
+   "method": "GET",
+   "path": "/upstream/{model}/health",
+   "mode": "read",
+   "guard": "ready",
+   "expect": {
+    "status": 200,
+    "json": {
+     "status": "ok"
+    }
+   }
+  },
+  {
+   "id": "upstream-health-alias",
+   "method": "GET",
+   "path": "/upstream/{alias}/health",
+   "mode": "read",
+   "guard": "ready",
+   "expect": {
+    "status": 200,
+    "json": {
+     "status": "ok"
+    }
+   }
+  },
+  {
+   "id": "upstream-health-unknown",
+   "method": "GET",
+   "path": "/upstream/{unknown}/health",
+   "mode": "read",
+   "expect": {
+    "status": 404,
+    "json": {
+     "error": {
+      "message": "$str",
+      "type": "$str",
+      "code": "not_found"
+     }
+    }
+   },
+   "note": "nothing is loaded"
+  },
+  {
+   "id": "upstream-slots-unknown",
+   "method": "GET",
+   "path": "/upstream/{unknown}/slots",
+   "mode": "read",
+   "expect": {
+    "status": 404,
+    "json": {
+     "error": {
+      "message": "$str",
+      "type": "$str",
+      "code": "not_found"
+     }
+    }
+   }
+  },
+  {
+   "id": "unload-one-is-post-only",
+   "method": "GET",
+   "path": "/api/models/unload/{unknown}",
+   "mode": "read",
+   "expect": {
+    "status": 405
+   }
+  },
+  {
+   "id": "unknown-route",
+   "method": "GET",
+   "path": "/konyok-no-such-route",
+   "mode": "read",
+   "expect": {
+    "status": 404
+   }
+  },
+  {
+   "id": "load-by-health",
+   "method": "GET",
+   "path": "/upstream/{model}/health",
+   "mode": "write",
+   "expect": {
+    "status": 200,
+    "json": {
+     "status": "ok"
+    }
+   }
+  },
+  {
+   "id": "running-after-load",
+   "method": "GET",
+   "path": "/running",
+   "mode": "write",
+   "expect": {
+    "status": 200,
+    "json": {
+     "running": {
+      "$some": {
+       "model": "{model}",
+       "state": "ready"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "unload-unknown",
+   "method": "POST",
+   "path": "/api/models/unload/{unknown}",
+   "mode": "write",
+   "expect": {
+    "status": 404,
+    "json": {
+     "error": {
+      "message": "$str",
+      "type": "$str",
+      "code": "not_found"
+     }
+    }
+   }
+  },
+  {
+   "id": "unload-one",
+   "method": "POST",
+   "path": "/api/models/unload/{model}",
+   "mode": "write",
+   "expect": {
+    "status": 200,
+    "text": "OK"
+   }
+  },
+  {
+   "id": "running-after-unload-one",
+   "method": "GET",
+   "path": "/running",
+   "mode": "write",
+   "expect": {
+    "status": 200,
+    "json": {
+     "running": {
+      "$none": {
+       "model": "{model}"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "unload-one-not-loaded",
+   "method": "POST",
+   "path": "/api/models/unload/{model}",
+   "mode": "write",
+   "expect": {
+    "status": 200,
+    "text": "OK"
+   },
+   "note": "a known model that is not loaded"
+  },
+  {
+   "id": "load-by-alias",
+   "method": "GET",
+   "path": "/upstream/{alias}/health",
+   "mode": "write",
+   "expect": {
+    "status": 200,
+    "json": {
+     "status": "ok"
+    }
+   }
+  },
+  {
+   "id": "running-after-load-by-alias",
+   "method": "GET",
+   "path": "/running",
+   "mode": "write",
+   "expect": {
+    "status": 200,
+    "json": {
+     "running": {
+      "$some": {
+       "model": "{model}",
+       "state": "ready"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "running-after-load-by-alias-no-alias-entry",
+   "method": "GET",
+   "path": "/running",
+   "mode": "write",
+   "expect": {
+    "status": 200,
+    "json": {
+     "running": {
+      "$none": {
+       "model": "{alias}"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "unload-by-alias",
+   "method": "POST",
+   "path": "/api/models/unload/{alias}",
+   "mode": "write",
+   "expect": {
+    "status": 200,
+    "text": "OK"
+   }
+  },
+  {
+   "id": "running-after-unload-by-alias",
+   "method": "GET",
+   "path": "/running",
+   "mode": "write",
+   "expect": {
+    "status": 200,
+    "json": {
+     "running": {
+      "$none": {
+       "model": "{model}"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "load-before-unload-all",
+   "method": "GET",
+   "path": "/upstream/{model}/health",
+   "mode": "write",
+   "expect": {
+    "status": 200
+   }
+  },
+  {
+   "id": "unload-all-get",
+   "method": "GET",
+   "path": "/unload",
+   "mode": "write",
+   "expect": {
+    "status": 200,
+    "text": "OK"
+   }
+  },
+  {
+   "id": "running-empty-after-unload-all",
+   "method": "GET",
+   "path": "/running",
+   "mode": "write",
+   "expect": {
+    "status": 200,
+    "json": {
+     "$exact": true,
+     "running": []
+    }
+   }
+  },
+  {
+   "id": "load-before-unload-all-post",
+   "method": "GET",
+   "path": "/upstream/{model}/health",
+   "mode": "write",
+   "expect": {
+    "status": 200
+   }
+  },
+  {
+   "id": "unload-all-post",
+   "method": "POST",
+   "path": "/api/models/unload",
+   "mode": "write",
+   "expect": {
+    "status": 200,
+    "json": {
+     "$exact": true,
+     "msg": "ok"
+    }
+   }
+  },
+  {
+   "id": "running-empty-after-unload-all-post",
+   "method": "GET",
+   "path": "/running",
+   "mode": "write",
+   "expect": {
+    "status": 200,
+    "json": {
+     "$exact": true,
+     "running": []
+    }
+   }
+  },
+  {
+   "id": "load-restores",
+   "method": "GET",
+   "path": "/upstream/{model}/health",
+   "mode": "write",
+   "expect": {
+    "status": 200,
+    "json": {
+     "status": "ok"
+    }
+   },
+   "note": "leaves the model loaded"
+  }
+ ]
+}

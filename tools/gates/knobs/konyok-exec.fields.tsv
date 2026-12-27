@@ -1,0 +1,4 @@
+# path	legacy	unset	"0"	"1"	garbage (TOML text, - = none; konyok_config::testing::check_tsv)
+exec.test.device	KONYOK_EXEC_DEVICE	-	"0"	"1"	"garbage"
+exec.graph_trace	KONYOK_GRAPH_TRACE	-	true	true	true
+exec.plan_dump	KONYOK_PLAN_DUMP	-	true	true	true

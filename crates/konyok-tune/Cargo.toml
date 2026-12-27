@@ -1,0 +1,32 @@
+[package]
+name = "konyok-tune"
+description = "Sleep-time tuning for the konyok engine: sleep modes and triggers, capture datasets, idle tune jobs, evaluation gates and adapter promotion."
+readme = "README.md"
+keywords = ["machine-learning", "deep-learning", "fine-tuning", "inference"]
+categories = ["science"]
+documentation = "https://docs.rs/konyok-tune"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = true
+
+[dependencies]
+konyok-core.workspace = true
+konyok-backend.workspace = true
+konyok-tokenizer.workspace = true
+konyok-train.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+workspace-hack.workspace = true
+
+[package.metadata.cargo-machete]
+# the tune job (job.rs) drives the backend; declared up front so that task edits only its own file
+ignored = ["konyok-backend"]
+
+[lints]
+workspace = true

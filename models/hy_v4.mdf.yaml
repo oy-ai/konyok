@@ -1,0 +1,187 @@
+# hy_v4: Tencent Hy4 (llama.cpp PR #32517 `llama_model_hy_v4`), hyper-connected MLA + sparse MoE.
+# Sources (4c1df10): plugins/konyok-model-hy4/src/hparams.rs:67-222 (keys, `validate` -> min/max/require),
+# model.rs:157-212 (tensor names), model.rs forward / hy:metal.rs `attention`, `ffn` (node order).
+#
+# Per layer (hc = 4 streams x[T,hc,E]): mix = hc_mix indep (pre, post) of rms_norm(flat x);
+# h = sum_l pre[l] x[l]; attention(rms_norm(h)); x[l] += out * post[l]; the same with hc_ffn and
+# the FFN (dense SwiGLU for the first `leading_dense_block_count` layers, else sigmoid-routed,
+# bias-selected top-k MoE with renormalised, scaled, clamped SwiGLU experts + one shared expert).
+# Head: the pre gates of output_hc_* (one row per stream) collapse the streams, output norm, lm head.
+#
+# Attention is MLA as MQA (one latent KV head of kv_lora + n_rot): q = wq_b . rms_norm(wq_a . h)
+# (n_head heads of nope + rope); the latent is RMS-normed, the rope parts NeoX-rotated; q_nope is
+# absorbed into the latent through wk_b (per head); scores over [latent | k_rope] at 1/sqrt(head_k)
+# with a per-head sink; values = the latent, expanded per head by wv_b; sigmoid gate; wo.
+# The lightning indexer (layers that own `indexer.*`) picks top_k keys for `attend` (idx); other
+# layers reuse the previous selection (`sel` threaded through the layers); idx_topk 0 = dense.
+mdf: 1
+opset: 1
+id: hy_v4
+rev: 1
+family: causal_lm
+match: {gguf_architecture: [hy_v4]}
+sources: {main: {shards: true}}
+hparams:
+  n_layer: {key: "{a}.block_count", min: 1, max: 4096}
+  n_ctx_train: {key: "{a}.context_length", default: 0}
+  n_embd: {key: "{a}.embedding_length", min: 256, max: 65536}
+  n_head: {key: "{a}.attention.head_count", min: 1, max: 1024}
+  head_k: {key: "{a}.attention.key_length_mla", min: 2, max: 1024}
+  head_v: {key: "{a}.attention.value_length_mla", min: 1, max: 1024}
+  n_rot: {key: "{a}.rope.dimension_count", min: 2, max: 1024}
+  q_lora: {key: "{a}.attention.q_lora_rank", min: 1, max: 65536}
+  kv_lora: {key: "{a}.attention.kv_lora_rank", min: 512, max: 512}
+  n_ff: {key: "{a}.feed_forward_length", min: 1, max: 262144}
+  n_expert: {key: "{a}.expert_count", min: 1, max: 512}
+  n_used: {key: "{a}.expert_used_count", min: 1, max: 16}
+  n_ff_exp: {key: "{a}.expert_feed_forward_length", min: 1, max: 65536}
+  n_shared: {key: "{a}.expert_shared_count", default: 1}
+  n_dense_lead: {key: "{a}.leading_dense_block_count", default: 0}
+  eps: {key: "{a}.attention.layer_norm_rms_epsilon", type: float, min: 1.0e-12, max: 1}
+  hc: {key: "{a}.hyper_connection.count", min: 4, max: 4}
+  hc_eps: {key: "{a}.hyper_connection.epsilon", type: float, min: 1.0e-30, max: 1}
+  hc_mag: {key: "{a}.hyper_connection.magnitude", type: float, min: 1.0e-30}
+  rope_theta: {key: "{a}.rope.freq_base", type: float, default: 10000.0, min: 1.0e-6}
+  w_scale: {key: "{a}.expert_weights_scale", type: float, default: 1.0}
+  w_norm: {key: "{a}.expert_weights_norm", type: bool, default: false}
+  gating: {key: "{a}.expert_gating_func", default: 1}
+  clamp_exp: {key: "{a}.swiglu_clamp_exp", type: [float], per_layer: true}
+  idx_heads: {key: "{a}.attention.indexer.head_count", default: 0, max: 1024}
+  idx_dim: {key: "{a}.attention.indexer.key_length", default: 0, max: 1024}
+  idx_topk: {key: "{a}.attention.indexer.top_k", default: 0, max: 65536}
+  n_vocab: {shape_of: token_embd.weight, dim: 0}
+derive:
+  nope: "head_k - n_rot"
+  kv_row: "kv_lora + n_rot"
+require:
+  - "gating == 2"
+  - "n_shared == 1"
+  - "head_k > n_rot && n_rot % 2 == 0"
+  - "n_used <= n_expert"
+  - "n_dense_lead <= n_layer"
+  - "n_vocab >= 1 && n_vocab <= 2147483647"
+  - "idx_topk == 0 || (idx_heads >= 1 && idx_dim >= n_rot)"
+kinds: {count: n_layer, of: {uniform: layer}}
+blocks:
+  attn:
+    in: [h, sel]
+    out: [y, sel]
+    state:
+      kv: {kind: kv, heads: 1, dim: "kv_lora+n_rot"}
+      ix: {kind: rows, width: idx_dim}
+    body:
+      - {op: linear, id: wq_a, in: h, out: qa, w: {w: "blk.{i}.attn_q_a.weight"}, attrs: {out: q_lora}}
+      - {op: rms_norm, id: q_a_norm, in: qa, out: qan, w: {g: "blk.{i}.attn_q_a_norm.weight"}, attrs: {eps: eps}}
+      - {op: linear, id: wkv_a, in: h, out: kv, w: {w: "blk.{i}.attn_kv_a_mqa.weight"}, attrs: {out: "kv_lora+n_rot"}}
+      - {op: view, id: kl_view, in: kv, out: kl3, attrs: {heads: 1, off: 0, width: kv_lora}}
+      - {op: rms_norm, id: kv_norm, in: kl3, out: kln, w: {g: "blk.{i}.attn_kv_a_norm.weight"}, attrs: {eps: eps}}
+      - {op: view, id: kr_view, in: kv, out: kr3, attrs: {heads: 1, off: kv_lora, width: n_rot}}
+      - {op: rope, id: rope_k, in: kr3, out: krr, attrs: {kind: neox, n_rot: n_rot, theta: rope_theta}}
+      - {op: concat, id: k_row, in: [kln, krr], out: k3}
+      - if: "idx_topk > 0 && has('blk.{i}.indexer.attn_k.weight')"
+        then:
+          # lightning indexer keys: layer_norm(attn_k . h), roped inside `index`
+          - {op: linear, id: idx_k, in: h, out: ik, w: {w: "blk.{i}.indexer.attn_k.weight"}, attrs: {out: idx_dim}}
+          - {op: layer_norm, id: idx_k_norm, in: ik, out: ikn, w: {g: "blk.{i}.indexer.k_norm.weight", b: "blk.{i}.indexer.k_norm.bias"}, attrs: {eps: eps}}
+          - op: index
+            id: indexer
+            in: [qan, h, ikn]
+            out: sel
+            w: {q: "blk.{i}.indexer.attn_q_b.weight", proj: "blk.{i}.indexer.proj.weight"}
+            attrs: {keys: own, heads: idx_heads, dim: idx_dim, top_k: idx_topk, n_rot: n_rot, theta: rope_theta}
+            state: ix
+      - {op: linear, id: wq_b, in: qan, out: q, w: {w: "blk.{i}.attn_q_b.weight"}, attrs: {out: "n_head*head_k"}}
+      - {op: view, id: q_nope, in: q, out: qn, attrs: {heads: n_head, stride: head_k, off: 0, width: nope}}
+      - {op: view, id: q_rope, in: q, out: qr, attrs: {heads: n_head, stride: head_k, off: nope, width: n_rot}}
+      - {op: rope, id: rope_q, in: qr, out: qrr, attrs: {kind: neox, n_rot: n_rot, theta: rope_theta}}
+      # absorbed queries: per head kv_lora rows of wk_b over the head's nope values
+      - {op: linear, id: wk_b, in: qn, out: ql, w: {w: {name: "blk.{i}.attn_k_b.weight", via: [{reshape: ["n_head*kv_lora", nope]}]}}, attrs: {out: "n_head*kv_lora", groups: n_head}}
+      - {op: view, id: ql_view, in: ql, out: ql3, attrs: {heads: n_head}}
+      - {op: concat, id: q_row, in: [ql3, qrr], out: q3}
+      - {op: kv_append, id: kv_append, in: k3, state: kv}
+      # idx[T,1+top_k] of this layer's indexer, else the previous layer's selection (threaded)
+      - if: "idx_topk > 0"
+        then:
+          - {op: attend, id: attn, in: [q3, sel], out: o, w: {sinks: "blk.{i}.attn_sinks.weight"}, attrs: {mask: causal, scale: "pow(head_k, -0.5)"}, state: kv}
+        else:
+          - {op: attend, id: attn, in: q3, out: o, w: {sinks: "blk.{i}.attn_sinks.weight"}, attrs: {mask: causal, scale: "pow(head_k, -0.5)"}, state: kv}
+      - {op: view, id: o_latent, in: o, out: ol, attrs: {heads: n_head, off: 0, width: kv_lora, flat: true}}
+      # values: per head head_v rows of wv_b over the head's latent
+      - {op: linear, id: wv_b, in: ol, out: av, w: {w: {name: "blk.{i}.attn_v_b.weight", via: [{reshape: ["n_head*head_v", kv_lora]}]}}, attrs: {out: "n_head*head_v", groups: n_head}}
+      - {op: linear, id: wgate, in: h, out: gt, w: {w: "blk.{i}.attn_gate.weight"}, attrs: {out: "n_head*head_v"}}
+      - {op: gate, id: gate_mul, in: [av, gt], out: ag, attrs: {fn: sigmoid}}
+      - {op: linear, id: wo, in: ag, out: y, w: {w: "blk.{i}.attn_output.weight"}, attrs: {out: n_embd}}
+  dense:
+    in: [p]
+    out: [f]
+    body:
+      - {op: linear, id: ffn_gate, in: p, out: g, w: {w: "blk.{i}.ffn_gate.weight"}, attrs: {out: n_ff}}
+      - {op: linear, id: ffn_up, in: p, out: u, w: {w: "blk.{i}.ffn_up.weight"}, attrs: {out: n_ff}}
+      - {op: glu, id: glu, in: [g, u], out: a, attrs: {fn: swiglu}}
+      - {op: linear, id: ffn_down, in: a, out: f, w: {w: "blk.{i}.ffn_down.weight"}, attrs: {out: n_embd}}
+  moe:
+    in: [p]
+    out: [f]
+    body:
+      - {op: linear, id: ffn_gate_inp, in: p, out: rl, w: {w: "blk.{i}.ffn_gate_inp.weight"}, attrs: {out: n_expert}}
+      # sigmoid probs; top-k of probs + bias; weights = probs, renormalised when w_norm, times w_scale
+      - {op: route, id: route, in: rl, out: s, w: {bias: "blk.{i}.exp_probs_b.bias"}, attrs: {k: n_used, fn: sigmoid, renorm: w_norm, scale: w_scale}}
+      - {op: linear_id, id: ffn_gate_exps, in: [p, s], out: eg, w: {bank: "blk.{i}.ffn_gate_exps.weight"}, attrs: {experts: n_expert, out: n_ff_exp}}
+      - {op: linear_id, id: ffn_up_exps, in: [p, s], out: eu, w: {bank: "blk.{i}.ffn_up_exps.weight"}, attrs: {experts: n_expert, out: n_ff_exp}}
+      - {op: glu, id: glu_exp, in: [eg, eu], out: ea, attrs: {fn: swiglu, clamp: "clamp_exp[i]"}}
+      - {op: linear_id, id: ffn_down_exps, in: [ea, s], out: ed, w: {bank: "blk.{i}.ffn_down_exps.weight"}, attrs: {experts: n_expert, out: n_embd}}
+      - {op: combine, id: combine, in: [ed, s], out: fe}
+      - {op: linear, id: ffn_gate_shexp, in: p, out: sg, w: {w: "blk.{i}.ffn_gate_shexp.weight"}, attrs: {out: n_ff_exp}}
+      - {op: linear, id: ffn_up_shexp, in: p, out: su, w: {w: "blk.{i}.ffn_up_shexp.weight"}, attrs: {out: n_ff_exp}}
+      # the shared expert is unclamped (hy:model.rs:381)
+      - {op: glu, id: glu_shexp, in: [sg, su], out: sa, attrs: {fn: swiglu}}
+      - {op: linear, id: ffn_down_shexp, in: sa, out: sd, w: {w: "blk.{i}.ffn_down_shexp.weight"}, attrs: {out: n_embd}}
+      - {op: add, id: add_shexp, in: [fe, sd], out: f}
+graph:
+  - {op: embed, id: tok_embd, in: tokens, out: x, w: {table: token_embd.weight}, attrs: {vocab: n_vocab, dim: n_embd, lanes: hc}}
+  - layers:
+      - op: hc_mix
+        id: hc_attn
+        in: x
+        out: ma
+        w: {fn: "blk.{i}.hc_attn_fn.weight", base: "blk.{i}.hc_attn_base.weight", scale: "blk.{i}.hc_attn_scale.weight"}
+        attrs: {kind: indep, eps: hc_eps, norm_eps: eps, mag: hc_mag}
+      - {op: hc_collapse, id: hc_attn_pre, in: [x, ma], out: h}
+      - {op: rms_norm, id: attn_norm, in: h, out: hn, w: {g: "blk.{i}.attn_norm.weight"}, attrs: {eps: eps}}
+      # a layer with an indexer makes `sel` (its block input slot is a placeholder, rebound inside);
+      # the others attend over the previous layer's `sel` (hy: the selection is reused)
+      - if: "idx_topk == 0 || has('blk.{i}.indexer.attn_k.weight')"
+        then:
+          - {use: attn, in: [hn, hn], out: [a, sel]}
+        else:
+          - {use: attn, in: [hn, sel], out: [a, sel]}
+      - {op: hc_post, id: hc_attn_post, in: [x, a, ma], out: x}
+      - op: hc_mix
+        id: hc_ffn
+        in: x
+        out: mf
+        w: {fn: "blk.{i}.hc_ffn_fn.weight", base: "blk.{i}.hc_ffn_base.weight", scale: "blk.{i}.hc_ffn_scale.weight"}
+        attrs: {kind: indep, eps: hc_eps, norm_eps: eps, mag: hc_mag}
+      - {op: hc_collapse, id: hc_ffn_pre, in: [x, mf], out: g}
+      - {op: rms_norm, id: ffn_norm, in: g, out: gn, w: {g: "blk.{i}.ffn_norm.weight"}, attrs: {eps: eps}}
+      - if: "i < n_dense_lead"
+        then:
+          - {use: dense, in: [gn], out: [f]}
+        else:
+          - {use: moe, in: [gn], out: [f]}
+      - {op: hc_post, id: hc_ffn_post, in: [x, f, mf], out: x}
+  - {op: select_rows, id: select_last, in: x, out: xs}
+  # head: pre = sigmoid(m*scale + base) + hc_eps over hc rows; hc_mix indep wants [pre | post] rows, so
+  # each head tensor is fed twice (concat on dim 0) and hc_collapse reads the pre half only
+  - op: hc_mix
+    id: output_hc
+    in: xs
+    out: mh
+    w:
+      fn: {name: output_hc_fn.weight, via: [{concat: [output_hc_fn.weight]}]}
+      base: {name: output_hc_base.weight, via: [{concat: [output_hc_base.weight]}]}
+      scale: {name: output_hc_scale.weight, via: [{concat: [output_hc_scale.weight]}]}
+    attrs: {kind: indep, eps: hc_eps, norm_eps: eps, mag: hc_mag}
+  - {op: hc_collapse, id: output_hc_pre, in: [xs, mh], out: xc}
+  - {op: rms_norm, id: output_norm, in: xc, out: xn, w: {g: output_norm.weight}, attrs: {eps: eps}}
+  - {op: linear, id: output, in: xn, out: logits, w: {w: output.weight}, attrs: {out: n_vocab}}

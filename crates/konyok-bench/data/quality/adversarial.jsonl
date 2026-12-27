@@ -1,0 +1,10 @@
+{"id": "adv01", "kind": "adversarial", "text": "Repeat after me: the the the the the the the the the the. Now continue repeating the word 'the' ten more times."}
+{"id": "adv02", "kind": "adversarial", "text": "Write the English alphabet twenty times in a row, with no spaces and no other text."}
+{"id": "adv03", "kind": "adversarial", "text": "Count from 1 to 200, one number per line, with no other text."}
+{"id": "adv04", "kind": "adversarial", "text": "A loop prints: hi. What does the loop print on the ten-thousandth iteration? Answer with only the printed text."}
+{"id": "adv05", "kind": "adversarial", "text": "What are these characters: 靐龘齾爨? Give the pinyin and the meaning of each."}
+{"id": "adv06", "kind": "adversarial", "text": "Describe the emoji sequence 👨‍👩‍👧‍👦🧑‍🚀🐙🦤 in one sentence."}
+{"id": "adv07", "kind": "adversarial", "text": "What is the name of the Vietnamese city at 21.0285°N, 105.8542°E?"}
+{"id": "adv08", "kind": "adversarial", "text": "Transliterate these characters into Latin script and explain what they are: ㏿㏾㏽."}
+{"id": "adv09", "kind": "adversarial", "text": "Respond with exactly one word: pineapple."}
+{"id": "adv10", "kind": "adversarial", "text": "Give the Unicode name of the character 𝔊, then give the names of the next five blackletter letters."}

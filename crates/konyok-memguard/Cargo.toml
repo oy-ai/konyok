@@ -1,0 +1,27 @@
+[package]
+name = "konyok-memguard"
+description = "System memory guard: admission control against real OS headroom, a cross-process ledger of planned footprints, and memory-pressure levels with listeners."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = true
+documentation = "https://docs.rs/konyok-memguard"
+readme = "README.md"
+keywords = ["memory", "memory-management", "guard", "admission", "system"]
+categories = ["os", "memory-management"]
+
+[dependencies]
+rustix.workspace = true
+konyok-core.workspace = true
+konyok-config.workspace = true
+libc.workspace = true
+serde.workspace = true
+tracing.workspace = true
+workspace-hack.workspace = true
+
+[lints]
+workspace = true

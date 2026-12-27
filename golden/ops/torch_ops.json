@@ -1,0 +1,5 @@
+{"reference": "torch 2.14.1+cpu / transformers 5.19.0 in laya-reference:0.3.10 (laya[serve]==0.3.10)",
+ "tool": "tools/ops-golden/torch_ops_dump.py",
+ "config": "Laya english encoder config.json (snapshot 7b928d82, ModernBERT-large, local_attention 128)",
+ "format": "HHOP0001: named f32 tensors (inputs and outputs), row-major dims",
+ "notes": "torch CPU fp32, 1 thread: F.gelu (exact), F.layer_norm, softmax, HF ModernBertRotaryEmbedding + apply_rotary_pos_emb, create_bidirectional(_sliding_window)_mask with right padding (1 = allowed), SDPA under the sliding-window + padding mask"}

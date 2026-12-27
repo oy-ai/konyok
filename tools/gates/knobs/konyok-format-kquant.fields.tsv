@@ -1,0 +1,2 @@
+# path	legacy	unset	"0"	"1"	garbage (TOML text, - = none; konyok_config::testing::check_tsv)
+kquant.test.device	KONYOK_TEST_DEVICE	-	"0"	"1"	"garbage"

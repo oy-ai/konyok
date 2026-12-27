@@ -1,0 +1,96 @@
+# gemma4v: the Gemma 4 vision encoder (mmproj, clip.vision.projector_type gemma4v), as llama.cpp's
+# mtmd builds it (tools/mtmd/models/gemma4v.cpp). Source: konyok-m3v.md Appendix A3 (V14-03), checked
+# against the gemma4 mmproj header (fixtures/headers/mmproj-gemma4.json) and the tiny mmproj (NV3).
+#
+# Graph: one conv patch embedding of 2·x − 1 (no bias) plus learned x and y position tables, L
+# pre-norm ViT blocks with RMS norms (q / k norms per head, V normed without a weight), a 2-D rope
+# (x on dims [0, D/2), y on [D/2, D), theta 100), full attention with scale 1, a gated GELU MLP,
+# post norms; an m×m average pool, (h·√E − std_bias)·std_scale, an RMS norm and the projection.
+# GELU: geglu_tanh = HF gelu_pytorch_tanh = mtmd's FFN_GELU (ggml_gelu, the tanh form): llama.cpp
+# v1.1.1 tools/mtmd/mtmd-model.cpp:629-634 sets hparams.ffn_op = FFN_GELU for GEMMA4V / GEMMA4UV, so
+# the quick-GELU fallback of a file without clip.use_gelu does not apply (older mtmd builds lack the override).
+# The position tables: the `split` takes [1, P, E]; the leading 1 binds as [P, E].
+mdf: 1
+opset: 1
+id: gemma4v
+rev: 1
+family: vision
+match: {gguf_architecture: [clip], metadata_equals: {clip.vision.projector_type: gemma4v}}
+hparams:
+  p: {key: clip.vision.patch_size, min: 2, max: 64}
+  m: {key: clip.vision.projector.scale_factor, default: 3, min: 1, max: 8}
+  L: {key: clip.vision.block_count, max: 64}
+  E: {key: clip.vision.embedding_length, max: 4096}
+  H: {key: clip.vision.attention.head_count, max: 64}
+  F: {key: clip.vision.feed_forward_length, max: 65536}
+  O: {key: clip.vision.projection_dim, max: 65536}
+  eps: {key: clip.vision.attention.layer_norm_epsilon, type: float, min: 1.0e-12, max: 1}
+  mean: {key: clip.vision.image_mean, type: [float], len: [3, 3]}
+  std: {key: clip.vision.image_std, type: [float], len: [3, 3]}
+  P: {shape_of: v.position_embd.weight, dim: 1}
+derive:
+  D: "E / H"
+  u: "p * m"
+require: ["E % H == 0", "D % 4 == 0"]
+preprocess:
+  patch: p
+  merge: m
+  plan: smart_resize
+  min_pixels: "70*u*u"
+  max_pixels: "1120*u*u"
+  resize: {filter: pillow_bicubic}
+  normalize: {mean: mean, std: std}
+kinds: {count: L, of: {uniform: vit}}
+blocks:
+  attn:
+    in: [h, pos]
+    out: [y]
+    state:
+      kv: {kind: kv, heads: H, dim: D}
+    body:
+      - {op: linear, id: wq, in: h, out: q0, w: {w: "v.blk.{i}.attn_q.weight"}, attrs: {out: E}}
+      - {op: linear, id: wk, in: h, out: k0, w: {w: "v.blk.{i}.attn_k.weight"}, attrs: {out: E}}
+      - {op: linear, id: wv, in: h, out: v0, w: {w: "v.blk.{i}.attn_v.weight"}, attrs: {out: E}}
+      - {op: view, id: q_view, in: q0, out: q, attrs: {heads: H}}
+      - {op: view, id: k_view, in: k0, out: k, attrs: {heads: H}}
+      - {op: view, id: v_view, in: v0, out: v, attrs: {heads: H}}
+      - {op: rms_norm, id: q_norm, in: q, out: qn, w: {g: "v.blk.{i}.attn_q_norm.weight"}, attrs: {eps: eps}}
+      - {op: rms_norm, id: k_norm, in: k, out: kn, w: {g: "v.blk.{i}.attn_k_norm.weight"}, attrs: {eps: eps}}
+      - {op: rms_norm, id: v_norm, in: v, out: vn, attrs: {eps: eps}}
+      # NeoX halves: x (stream 2) on dims [0, D/2), y (stream 1) on [D/2, D)
+      - {op: rope, id: rope_qx, in: [qn, pos], out: qx, attrs: {kind: multi, n_rot: "D/2", theta: 100, sections: [0, 0, "D/4", 0]}}
+      - {op: rope, id: rope_qy, in: [qx, pos], out: qr, attrs: {kind: multi, n_rot: "D/2", off: "D/2", theta: 100, sections: [0, "D/4", 0, 0]}}
+      - {op: rope, id: rope_kx, in: [kn, pos], out: kx, attrs: {kind: multi, n_rot: "D/2", theta: 100, sections: [0, 0, "D/4", 0]}}
+      - {op: rope, id: rope_ky, in: [kx, pos], out: kr, attrs: {kind: multi, n_rot: "D/2", off: "D/2", theta: 100, sections: [0, "D/4", 0, 0]}}
+      - {op: kv_append, id: kv_append, in: [kr, vn], state: kv}
+      - {op: attend, id: attn, in: qr, out: a, attrs: {mask: none, scale: 1.0}, state: kv}
+      - {op: linear, id: wo, in: a, out: y, w: {w: "v.blk.{i}.attn_out.weight"}, attrs: {out: E}}
+graph:
+  # v.patch_embd.weight is ne [p, p, 3, E] = w[E, 3, p, p]; v.position_embd.weight [2, P, E]: x then y
+  - op: patch_embed
+    id: patch
+    in: image
+    out: [x, pos]
+    attrs: {patch: p, dim: E, pos: learned_xy, grid: P, scale: 2, shift: -1, w_layout: conv}
+    w:
+      w: v.patch_embd.weight
+      pos_x: {name: v.position_embd.weight, via: [{split: {axis: 0, sizes: [1, 1], take: 0}}]}
+      pos_y: {name: v.position_embd.weight, via: [{split: {axis: 0, sizes: [1, 1], take: 1}}]}
+  - layers:
+      - {op: rms_norm, id: ln1, in: x, out: h, w: {g: "v.blk.{i}.ln1.weight"}, attrs: {eps: eps}}
+      - {use: attn, in: [h, pos], out: [a]}
+      - {op: rms_norm, id: attn_post_norm, in: a, out: an, w: {g: "v.blk.{i}.attn_post_norm.weight"}, attrs: {eps: eps}}
+      - {op: add, id: add_attn, in: [x, an], out: r}
+      - {op: rms_norm, id: ln2, in: r, out: g, w: {g: "v.blk.{i}.ln2.weight"}, attrs: {eps: eps}}
+      - {op: linear, id: ffn_gate, in: g, out: fg, w: {w: "v.blk.{i}.ffn_gate.weight"}, attrs: {out: F}}
+      - {op: linear, id: ffn_up, in: g, out: fu, w: {w: "v.blk.{i}.ffn_up.weight"}, attrs: {out: F}}
+      - {op: glu, id: ffn_glu, in: [fg, fu], out: fa, attrs: {fn: geglu_tanh}}
+      - {op: linear, id: ffn_down, in: fa, out: f, w: {w: "v.blk.{i}.ffn_down.weight"}, attrs: {out: E}}
+      - {op: rms_norm, id: ffn_post_norm, in: f, out: fn, w: {g: "v.blk.{i}.ffn_post_norm.weight"}, attrs: {eps: eps}}
+      - {op: add, id: add_ffn, in: [r, fn], out: x}
+  # Gemma4VisionPooler: the mean of each m×m cell, then (h·√E − std_bias)·std_scale
+  - {op: pixel_merge, id: pool, in: [x, pos], out: [pm, rows_pos], attrs: {r: m, mode: avg}}
+  - {op: scale, id: std, in: pm, out: st, w: {b: v.std_bias, s: v.std_scale}, attrs: {by: sqrt_width}}
+  # Gemma4MultimodalEmbedder: the pre-projection RMS norm (no weight), the projection
+  - {op: rms_norm, id: proj_norm, in: st, out: sn, attrs: {eps: eps}}
+  - {op: linear, id: proj, in: sn, out: rows, w: {w: mm.input_projection.weight}, attrs: {out: O}}

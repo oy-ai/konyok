@@ -1,0 +1,90 @@
+[package]
+name = "konyok-quant"
+description = "Block-quantised weight formats with bit-exact reference codecs and quantised matmul kernels (host reference plus GPU) for LLM inference."
+readme = "README.md"
+keywords = ["quantization", "llm", "machine-learning", "inference", "gpu"]
+categories = ["machine-learning"]
+documentation = "https://docs.rs/konyok-quant"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# The cube kernel tests also run on `cuda:0` (the CUDA runtime + the CUDA backend plugin, dev only:
+# no core->plugin dependency). Off by default, so a host without CUDA (the Mac) builds nothing CUDA.
+cuda = ["konyok-backend-cuda/cuda"]
+
+[dependencies]
+konyok-memguard.workspace = true
+rustix.workspace = true
+konyok-core.workspace = true
+konyok-config.workspace = true
+konyok-backend.workspace = true
+konyok-kernel.workspace = true
+konyok-ops.workspace = true
+burn.workspace = true
+half.workspace = true
+serde.workspace = true
+rayon.workspace = true
+tracing.workspace = true
+bytemuck.workspace = true
+workspace-hack.workspace = true
+
+# madvise on uploaded weight pages (cube::release_host_pages)
+[target.'cfg(target_os = "macos")'.dependencies]
+libc.workspace = true
+
+[dev-dependencies]
+# konyok M4 tests/kk.rs (fixtures/kk/shapes.json)
+serde_json.workspace = true
+# without its `cuda` feature the plugin is CUDA-free (no cudarc, no CubeCL CUDA runtime)
+konyok-backend-cuda.workspace = true
+konyok-bench.workspace = true
+# linked so the quant bench also runs konyok-attn's #[konyok_kernel] kernels (rope/norm_rope)
+konyok-attn.workspace = true
+# konyok M4: the decoders' host twins (`tests/dq16.rs`, golden blocks)
+konyok-format-kquant.workspace = true
+konyok-format-prism.workspace = true
+criterion.workspace = true
+
+# these open the CubeCL CPU device: without its runtime (the Metal lane) they are not built
+[[test]]
+name = "dq16"
+required-features = ["konyok-backend/cube-cpu"]
+
+[[test]]
+name = "kk"
+required-features = ["konyok-backend/cube-cpu"]
+
+[[test]]
+name = "sk_exact"
+required-features = ["konyok-backend/cube-cpu"]
+
+[[test]]
+name = "sk_fast"
+required-features = ["konyok-backend/cube-cpu"]
+
+[[test]]
+name = "sk_launch"
+required-features = ["konyok-backend/cube-cpu"]
+
+[[test]]
+name = "sk_moe_aux"
+required-features = ["konyok-backend/cube-cpu"]
+
+# `cargo bench -p konyok-quant --features konyok-backend/metal` (README "cargo bench")
+[[bench]]
+name = "quant"
+harness = false
+
+[lints]
+workspace = true
+
+# named only inside konyok_core::link_plugins! (macro args): invisible to the tools
+[package.metadata.cargo-shear]
+ignored = ["konyok-format-kquant", "konyok-format-prism"]

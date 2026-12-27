@@ -1,0 +1,505 @@
+{
+ "clock": "GPU device timestamps (median per call, MAD)",
+ "device": "Apple M5 Ultra",
+ "gpu_util_at_update": 83,
+ "note": "2026-12-03 short run (10 samples, 1 s) while the GPU was shared with DeepSeek serving (~97 % busy): provisional, re-take on an idle GPU with KONYOK_BENCH_FULL=1",
+ "results": {
+  "attn-decode/f32-kv/hh/bonsai-27b h24/4x256 ctx16384": {
+   "bytes": 134217728.0,
+   "flops": 0.0,
+   "mad_ns": 179.6934523809614,
+   "median_ns": 236179.70136054422,
+   "min_ns": 235757.5380952381,
+   "samples": 10
+  },
+  "attn-decode/f32-kv/hh/bonsai-27b h24/4x256 ctx4096": {
+   "bytes": 33554432.0,
+   "flops": 0.0,
+   "mad_ns": 15.605555555550382,
+   "median_ns": 84410.25296296296,
+   "min_ns": 84342.61111111111,
+   "samples": 10
+  },
+  "attn-decode/f32-kv/hh/bonsai-27b h24/4x256 ctx512": {
+   "bytes": 4194304.0,
+   "flops": 0.0,
+   "mad_ns": 14.196932006634597,
+   "median_ns": 31939.00155472637,
+   "min_ns": 31818.62907683803,
+   "samples": 10
+  },
+  "attn-decode/f32-kv/hh/qwen3-8b h32/8x128 ctx4096": {
+   "bytes": 33554432.0,
+   "flops": 0.0,
+   "mad_ns": 14.60217391304468,
+   "median_ns": 67848.42347826087,
+   "min_ns": 67824.63671497584,
+   "samples": 10
+  },
+  "gemm/pq2_0/ggml/bonsai-27b.attn_qkv 10240x5120 t512": {
+   "bytes": 0.0,
+   "flops": 53687091200.0,
+   "mad_ns": 1144.0401785714203,
+   "median_ns": 898138.3964285714,
+   "min_ns": 889026.485,
+   "samples": 10
+  },
+  "gemm/pq2_0/ggml/bonsai-27b.ffn_down 5120x17408 t512": {
+   "bytes": 0.0,
+   "flops": 91268055040.0,
+   "mad_ns": 7432.671428571455,
+   "median_ns": 2029702.1875,
+   "min_ns": 2005848.1333333333,
+   "samples": 10
+  },
+  "gemm/pq2_0/ggml/bonsai-27b.ffn_up 17408x5120 t512": {
+   "bytes": 0.0,
+   "flops": 91268055040.0,
+   "mad_ns": 988.1348039215663,
+   "median_ns": 1103482.112745098,
+   "min_ns": 1100409.3529411764,
+   "samples": 10
+  },
+  "gemm/pq2_0/konyok-tops-half/bonsai-27b.attn_qkv 10240x5120 t512": {
+   "bytes": 0.0,
+   "flops": 53687091200.0,
+   "mad_ns": 2983.4106280193664,
+   "median_ns": 802032.7521739131,
+   "min_ns": 777282.6086956522,
+   "samples": 10
+  },
+  "gemm/pq2_0/konyok-tops-half/bonsai-27b.ffn_down 5120x17408 t512": {
+   "bytes": 0.0,
+   "flops": 91268055040.0,
+   "mad_ns": 1224.671875,
+   "median_ns": 1152980.740625,
+   "min_ns": 1151544.2916666667,
+   "samples": 10
+  },
+  "gemm/pq2_0/konyok-tops-half/bonsai-27b.ffn_up 17408x5120 t512": {
+   "bytes": 0.0,
+   "flops": 91268055040.0,
+   "mad_ns": 752.2826797383605,
+   "median_ns": 1057161.4967320263,
+   "min_ns": 1054227.2411764706,
+   "samples": 10
+  },
+  "gemm/pq2_0/konyok-tops-hilo/bonsai-27b.attn_qkv 10240x5120 t512": {
+   "bytes": 0.0,
+   "flops": 53687091200.0,
+   "mad_ns": 9368.341326530557,
+   "median_ns": 1281983.0841836734,
+   "min_ns": 1270966.0714285714,
+   "samples": 10
+  },
+  "gemm/pq2_0/konyok-tops-hilo/bonsai-27b.ffn_down 5120x17408 t512": {
+   "bytes": 0.0,
+   "flops": 91268055040.0,
+   "mad_ns": 1421.7322222222574,
+   "median_ns": 1902724.4625,
+   "min_ns": 1900545.5,
+   "samples": 10
+  },
+  "gemm/pq2_0/konyok-tops-hilo/bonsai-27b.ffn_up 17408x5120 t512": {
+   "bytes": 0.0,
+   "flops": 91268055040.0,
+   "mad_ns": 4055.8100649351254,
+   "median_ns": 1773419.5303030303,
+   "min_ns": 1767659.2272727273,
+   "samples": 10
+  },
+  "gemm/pq2_0/konyok-uni-cmma/bonsai-27b.attn_qkv 10240x5120 t512": {
+   "bytes": 0.0,
+   "flops": 53687091200.0,
+   "mad_ns": 3928.306547619053,
+   "median_ns": 840276.5243386243,
+   "min_ns": 834435.7142857143,
+   "samples": 10
+  },
+  "gemm/pq2_0/konyok-uni-cmma/bonsai-27b.ffn_down 5120x17408 t512": {
+   "bytes": 0.0,
+   "flops": 91268055040.0,
+   "mad_ns": 39972.88229166658,
+   "median_ns": 1188315.9589285715,
+   "min_ns": 1139518.25,
+   "samples": 10
+  },
+  "gemm/pq2_0/konyok-uni-cmma/bonsai-27b.ffn_up 17408x5120 t512": {
+   "bytes": 0.0,
+   "flops": 91268055040.0,
+   "mad_ns": 290.9663194444729,
+   "median_ns": 1129325.1649305555,
+   "min_ns": 1128833.2916666667,
+   "samples": 10
+  },
+  "gemv/iq3_xxs/ggml/deepseek.dense_up 18432x7168": {
+   "bytes": 50577408.0,
+   "flops": 0.0,
+   "mad_ns": 18.779573170730146,
+   "median_ns": 77962.22940379404,
+   "min_ns": 77811.58048780488,
+   "samples": 10
+  },
+  "gemv/iq3_xxs/ggml/deepseek.expert_down 7168x2048": {
+   "bytes": 5619712.0,
+   "flops": 0.0,
+   "mad_ns": 9.831671415005076,
+   "median_ns": 14204.2371320038,
+   "min_ns": 14153.358363858364,
+   "samples": 10
+  },
+  "gemv/iq3_xxs/ggml/deepseek.expert_up 2048x7168": {
+   "bytes": 5619712.0,
+   "flops": 0.0,
+   "mad_ns": 5.288828611612189,
+   "median_ns": 24382.797649186257,
+   "min_ns": 24374.781193490053,
+   "samples": 10
+  },
+  "gemv/mxfp4/ggml/deepseek.dense_up 18432x7168": {
+   "bytes": 70189056.0,
+   "flops": 0.0,
+   "mad_ns": 96.79318684356986,
+   "median_ns": 81397.70584577115,
+   "min_ns": 81239.64676616916,
+   "samples": 10
+  },
+  "gemv/mxfp4/ggml/deepseek.expert_down 7168x2048": {
+   "bytes": 7798784.0,
+   "flops": 0.0,
+   "mad_ns": 11.428226053640174,
+   "median_ns": 14276.273325670498,
+   "min_ns": 14240.182068965518,
+   "samples": 10
+  },
+  "gemv/mxfp4/ggml/deepseek.expert_up 2048x7168": {
+   "bytes": 7798784.0,
+   "flops": 0.0,
+   "mad_ns": 6.9804455445537315,
+   "median_ns": 16997.710258525854,
+   "min_ns": 16989.225522552257,
+   "samples": 10
+  },
+  "gemv/pq2_0/ggml/bonsai-27b.attn_k 1024x5120": {
+   "bytes": 1392640.0,
+   "flops": 0.0,
+   "mad_ns": 2151.845192667417,
+   "median_ns": 30264.343920688363,
+   "min_ns": 24096.055555555555,
+   "samples": 10
+  },
+  "gemv/pq2_0/ggml/bonsai-27b.attn_qkv 10240x5120": {
+   "bytes": 13926400.0,
+   "flops": 0.0,
+   "mad_ns": 386.08112679211445,
+   "median_ns": 26961.082157258064,
+   "min_ns": 26461.060483870966,
+   "samples": 10
+  },
+  "gemv/pq2_0/ggml/bonsai-27b.ffn_down 5120x17408": {
+   "bytes": 23674880.0,
+   "flops": 0.0,
+   "mad_ns": 62.11643638457099,
+   "median_ns": 44090.37737478411,
+   "min_ns": 43590.95466321243,
+   "samples": 10
+  },
+  "gemv/pq2_0/ggml/bonsai-27b.ffn_up 17408x5120": {
+   "bytes": 23674880.0,
+   "flops": 0.0,
+   "mad_ns": 80.48239942528744,
+   "median_ns": 36967.72018678161,
+   "min_ns": 36823.650862068964,
+   "samples": 10
+  },
+  "gemv/pq2_0/konyok-uni/bonsai-27b.attn_k 1024x5120": {
+   "bytes": 1392640.0,
+   "flops": 0.0,
+   "mad_ns": 21.27102974186164,
+   "median_ns": 17804.852398989897,
+   "min_ns": 17782.989898989897,
+   "samples": 10
+  },
+  "gemv/pq2_0/konyok-uni/bonsai-27b.attn_qkv 10240x5120": {
+   "bytes": 13926400.0,
+   "flops": 0.0,
+   "mad_ns": 110.21152131264353,
+   "median_ns": 28480.71339397182,
+   "min_ns": 28334.463171036205,
+   "samples": 10
+  },
+  "gemv/pq2_0/konyok-uni/bonsai-27b.ffn_down 5120x17408": {
+   "bytes": 23674880.0,
+   "flops": 0.0,
+   "mad_ns": 52.163040123457904,
+   "median_ns": 43110.581661522636,
+   "min_ns": 42967.2662037037,
+   "samples": 10
+  },
+  "gemv/pq2_0/konyok-uni/bonsai-27b.ffn_up 17408x5120": {
+   "bytes": 23674880.0,
+   "flops": 0.0,
+   "mad_ns": 70.59041591320056,
+   "median_ns": 39494.86807313643,
+   "min_ns": 39180.775105485234,
+   "samples": 10
+  },
+  "gemv/pq2_0/hh/bonsai-27b.attn_k 1024x5120": {
+   "bytes": 1392640.0,
+   "flops": 0.0,
+   "mad_ns": 53.95583333333343,
+   "median_ns": 17646.25625,
+   "min_ns": 14754.71,
+   "samples": 10
+  },
+  "gemv/pq2_0/hh/bonsai-27b.attn_qkv 10240x5120": {
+   "bytes": 13926400.0,
+   "flops": 0.0,
+   "mad_ns": 2103.3423188405795,
+   "median_ns": 27613.281320450886,
+   "min_ns": 24399.797101449276,
+   "samples": 10
+  },
+  "gemv/pq2_0/hh/bonsai-27b.ffn_down 5120x17408": {
+   "bytes": 23674880.0,
+   "flops": 0.0,
+   "mad_ns": 96.62421939041815,
+   "median_ns": 36999.49195171026,
+   "min_ns": 36789.95539906103,
+   "samples": 10
+  },
+  "gemv/pq2_0/hh/bonsai-27b.ffn_up 17408x5120": {
+   "bytes": 23674880.0,
+   "flops": 0.0,
+   "mad_ns": 170.58333333333212,
+   "median_ns": 36056.94478383458,
+   "min_ns": 35832.963450292395,
+   "samples": 10
+  },
+  "gemv/q2_0/ggml/bonsai-27b.ffn_down 5120x17408": {
+   "bytes": 25067520.0,
+   "flops": 0.0,
+   "mad_ns": 24.89826106594046,
+   "median_ns": 42622.38245257453,
+   "min_ns": 42574.9891598916,
+   "samples": 10
+  },
+  "gemv/q2_0/ggml/bonsai-27b.ffn_up 17408x5120": {
+   "bytes": 25067520.0,
+   "flops": 0.0,
+   "mad_ns": 86.58001120447807,
+   "median_ns": 36064.20275630252,
+   "min_ns": 35974.93725490196,
+   "samples": 10
+  },
+  "gemv/q2_0/konyok-uni/bonsai-27b.ffn_down 5120x17408": {
+   "bytes": 25067520.0,
+   "flops": 0.0,
+   "mad_ns": 11.580730593606859,
+   "median_ns": 42016.31382093934,
+   "min_ns": 41982.11780821918,
+   "samples": 10
+  },
+  "gemv/q2_0/konyok-uni/bonsai-27b.ffn_up 17408x5120": {
+   "bytes": 25067520.0,
+   "flops": 0.0,
+   "mad_ns": 26.098290598292806,
+   "median_ns": 38559.81132478632,
+   "min_ns": 38492.316666666666,
+   "samples": 10
+  },
+  "gemv/q2_0/hh/bonsai-27b.ffn_down 5120x17408": {
+   "bytes": 25067520.0,
+   "flops": 0.0,
+   "mad_ns": 16.933885383808956,
+   "median_ns": 47930.4576104101,
+   "min_ns": 47905.01397025687,
+   "samples": 10
+  },
+  "gemv/q2_0/hh/bonsai-27b.ffn_up 17408x5120": {
+   "bytes": 25067520.0,
+   "flops": 0.0,
+   "mad_ns": 50.137917407628265,
+   "median_ns": 44568.37911479945,
+   "min_ns": 44502.61687413554,
+   "samples": 10
+  },
+  "gemv/q4_K/ggml/qwen3-8b.attn_k 1024x4096": {
+   "bytes": 2359296.0,
+   "flops": 0.0,
+   "mad_ns": 8.981408946413467,
+   "median_ns": 9950.038941871026,
+   "min_ns": 9927.566757493189,
+   "samples": 10
+  },
+  "gemv/q4_K/ggml/qwen3-8b.attn_q 4096x4096": {
+   "bytes": 9437184.0,
+   "flops": 0.0,
+   "mad_ns": 9.719050433411212,
+   "median_ns": 15853.09095744681,
+   "min_ns": 15751.310638297873,
+   "samples": 10
+  },
+  "gemv/q4_K/ggml/qwen3-8b.ffn_up 12288x4096": {
+   "bytes": 28311552.0,
+   "flops": 0.0,
+   "mad_ns": 50.23665353431352,
+   "median_ns": 35998.81025179856,
+   "min_ns": 35942.308667351834,
+   "samples": 10
+  },
+  "gemv/q6_K/ggml/qwen3-8b.attn_v 1024x4096": {
+   "bytes": 3440640.0,
+   "flops": 0.0,
+   "mad_ns": 23.286100118717513,
+   "median_ns": 12565.824176669745,
+   "min_ns": 12523.199445983379,
+   "samples": 10
+  },
+  "gemv/q6_K/ggml/qwen3-8b.ffn_down 4096x12288": {
+   "bytes": 41287680.0,
+   "flops": 0.0,
+   "mad_ns": 39.09146620847605,
+   "median_ns": 53668.93256013746,
+   "min_ns": 53626.4833906071,
+   "samples": 10
+  },
+  "gemv/q8_0/ggml/qwen3-8b.attn_k 1024x4096": {
+   "bytes": 4456448.0,
+   "flops": 0.0,
+   "mad_ns": 1554.631257975686,
+   "median_ns": 14372.692430653502,
+   "min_ns": 12810.731452750353,
+   "samples": 10
+  },
+  "gemv/q8_0/ggml/qwen3-8b.attn_q 4096x4096": {
+   "bytes": 17825792.0,
+   "flops": 0.0,
+   "mad_ns": 62.31753859348282,
+   "median_ns": 24524.221228457078,
+   "min_ns": 24430.280874785592,
+   "samples": 10
+  },
+  "gemv/q8_0/ggml/qwen3-8b.ffn_down 4096x12288": {
+   "bytes": 53477376.0,
+   "flops": 0.0,
+   "mad_ns": 1705.8780711206928,
+   "median_ns": 69758.33561422414,
+   "min_ns": 67686.16163793103,
+   "samples": 10
+  },
+  "gemv/q8_0/ggml/qwen3-8b.ffn_up 12288x4096": {
+   "bytes": 53477376.0,
+   "flops": 0.0,
+   "mad_ns": 45.983133472367626,
+   "median_ns": 59490.94631995134,
+   "min_ns": 59266.5802919708,
+   "samples": 10
+  },
+  "gemv/q8_0/hh/qwen3-8b.attn_k 1024x4096": {
+   "bytes": 4456448.0,
+   "flops": 0.0,
+   "mad_ns": 9.422742587600624,
+   "median_ns": 15762.739111635221,
+   "min_ns": 15740.657756813418,
+   "samples": 10
+  },
+  "gemv/q8_0/hh/qwen3-8b.attn_q 4096x4096": {
+   "bytes": 17825792.0,
+   "flops": 0.0,
+   "mad_ns": 23.88792908762298,
+   "median_ns": 27994.856142728095,
+   "min_ns": 27953.611788617887,
+   "samples": 10
+  },
+  "gemv/q8_0/hh/qwen3-8b.ffn_down 4096x12288": {
+   "bytes": 53477376.0,
+   "flops": 0.0,
+   "mad_ns": 43.28238546603825,
+   "median_ns": 75326.39844278945,
+   "min_ns": 75239.82464454976,
+   "samples": 10
+  },
+  "gemv/q8_0/hh/qwen3-8b.ffn_up 12288x4096": {
+   "bytes": 53477376.0,
+   "flops": 0.0,
+   "mad_ns": 94.48711484593878,
+   "median_ns": 65219.724177170865,
+   "min_ns": 65044.11344537815,
+   "samples": 10
+  },
+  "moe-gemm/q8_0/konyok-loop/qwen36-a3b.expert_up 512x2048 e256 k8 t512": {
+   "bytes": 0.0,
+   "flops": 8589934592.0,
+   "mad_ns": 659720.75,
+   "median_ns": 55811405.25,
+   "min_ns": 54885766.0,
+   "samples": 10
+  },
+  "moe-gemv/iq3_xxs/ggml/deepseek.expert_up 2048x7168 e64 k8": {
+   "bytes": 44957696.0,
+   "flops": 0.0,
+   "mad_ns": 542.6754591836725,
+   "median_ns": 93464.37,
+   "min_ns": 92158.24761904762,
+   "samples": 10
+  },
+  "moe-gemv/mxfp4/ggml/deepseek.expert_up 2048x7168 e64 k8": {
+   "bytes": 62390272.0,
+   "flops": 0.0,
+   "mad_ns": 1672.076014637394,
+   "median_ns": 101698.25306886228,
+   "min_ns": 94393.58083832335,
+   "samples": 10
+  },
+  "moe-gemv/q4_K/ggml/qwen36-a3b.expert_up 512x2048 e256 k8": {
+   "bytes": 4718592.0,
+   "flops": 0.0,
+   "mad_ns": 7.9828486730666555,
+   "median_ns": 9976.80404197252,
+   "min_ns": 9939.011638120333,
+   "samples": 10
+  },
+  "moe-gemv/q6_K/ggml/qwen36-a3b.expert_down 2048x512 e256 k8": {
+   "bytes": 6881280.0,
+   "flops": 0.0,
+   "mad_ns": 202.6488377609112,
+   "median_ns": 25093.54433902593,
+   "min_ns": 24748.362428842505,
+   "samples": 10
+  },
+  "moe-gemv/q8_0/ggml/qwen36-a3b.expert_down 2048x512 e256 k8": {
+   "bytes": 8912896.0,
+   "flops": 0.0,
+   "mad_ns": 9.412172328215092,
+   "median_ns": 19671.19657980456,
+   "min_ns": 19631.55374592834,
+   "samples": 10
+  },
+  "moe-gemv/q8_0/ggml/qwen36-a3b.expert_up 512x2048 e256 k8": {
+   "bytes": 8912896.0,
+   "flops": 0.0,
+   "mad_ns": 382.37684108527174,
+   "median_ns": 13451.031330749354,
+   "min_ns": 13064.252454780362,
+   "samples": 10
+  },
+  "moe-gemv/q8_0/konyok-loop/qwen36-a3b.expert_down 2048x512 e256 k8": {
+   "bytes": 8912896.0,
+   "flops": 0.0,
+   "mad_ns": 250.87004716981028,
+   "median_ns": 51764.49648098233,
+   "min_ns": 51271.17452830189,
+   "samples": 10
+  },
+  "moe-gemv/q8_0/konyok-loop/qwen36-a3b.expert_up 512x2048 e256 k8": {
+   "bytes": 8912896.0,
+   "flops": 0.0,
+   "mad_ns": 154.00152777777112,
+   "median_ns": 78226.23402777777,
+   "min_ns": 77765.71296296296,
+   "samples": 10
+  }
+ },
+ "updated": "2026-12-03 13:03:24"
+}

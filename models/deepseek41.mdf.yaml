@@ -1,0 +1,431 @@
+# deepseek41: DeepSeek-V4.1 Flash (llama.cpp general.architecture = deepseek41) as llama.cpp
+# v0.9.0 writes it. Four hyper-connection streams (mHC, sinkhorn mixes); MQA attention with one
+# latent KV head (K = V = norm(wkv.h)), per-head sinks, a sliding window over raw keys, and on
+# compressed layers (compress_ratios[i] > 0) the compressed rows of the KV-source layer
+# (kv_source_layers) picked by the lightning indexer of the index-source layer
+# (indexer.source_layers); grouped low-rank output (wo_a in output_group_count groups, wo_b); a
+# sqrt-softplus top-k MoE with a bias, clamped SwiGLU experts and one shared expert; Engram (hashed
+# n-gram rows of a 161 GB table, a host island) on ple.layers.
+# Sources (4c1df10, plugins/konyok-model-deepseek41/src/): hparams.rs:101–383 (keys; `validate` →
+# min / max / require), model.rs:195–255 (tensor names; host forward 258–923), node order =
+# metal/mod.rs:1617–2079 (engram, attention mix, collapse + attn_norm, q_a + kv, q_a norm, q_b,
+# kv norm + rope, compressor, indexer, attention, wo_a, wo_b, hc_post; ffn mix, collapse +
+# ffn_norm, router, experts, shared expert, hc_post; output: collapse + output_norm, then the
+# selected rows), konyok-modeldef.md §2.7 (b).
+#
+# Single-pass mHC: the attention input of layer i is the streams collapsed with the FFN mix of
+# layer i-1 (layer 0: stream 0, the engine's mode 0; its attention mix is computed first); the FFN
+# input is collapsed with the attention mix of the same layer; the output with the last FFN mix.
+#
+# Compressed layers (deepseek41 attention, docs/m3-seams.md "compressed rows"): the KV-source layer
+# (kv_source_layers) appends its compressed rows (kv latent + indexer key, f16) to its `rows` state
+# (kv_compress, idx_dim); the index-source layer (indexer.source_layers) scores the rows of its KV
+# source (`state: rows@last_le(kvl, i)`) and yields the picks and the picked rows (`sel`); layer
+# candidate_source_layer also yields candidate blocks (`picks`), which later index sources take as
+# `cand`; every compressed layer attends over its own window keys plus the picked rows of its
+# index source (attend idx + rows, window n_swa, round f16). Values cross layers by name (`ix`,
+# `sel`, `picks`), so each attention variant is its own block, all under scope `attn`.
+# YaRN: compressed layers rope with compress_rope_freq_base and YaRN; without rope.scaling.type
+# yarn the YaRN factor is 1, which is the plain rope (ds:rope.rs `Rope::new` with freq_scale 1).
+#
+# Images (attach.vision, deepseek41v): the encoder's rows and their grid positions are the reserved
+# inputs `media` / `media_pos`; `inject` (layout grid_newline, pos sequential) replaces each
+# run of the placeholder `<｜deepseek_image｜>` with `[START] ([IMAGE]·w [NEWLINE])·h [END]` in
+# every hc lane; the three marker rows are tensors of the mmproj (source attach.vision; absent
+# without it, and then an image is refused). The media route keys on the same placeholder id.
+mdf: 1
+opset: 1
+id: deepseek41
+rev: 2
+family: causal_lm
+match: {gguf_architecture: [deepseek41]}
+sources:
+  main: {shards: true}
+hparams:
+  n_layer: {key: "{a}.block_count", min: 1, max: 4096}
+  n_ctx_train: {key: "{a}.context_length", default: 0}
+  n_embd: {key: "{a}.embedding_length", min: 256, max: 65536}
+  n_head: {key: "{a}.attention.head_count", min: 1, max: 1024}
+  head_dim: {key: "{a}.attention.key_length", min: 512, max: 512}
+  n_rot: {key: "{a}.rope.dimension_count", min: 2, max: 512}
+  q_lora: {key: "{a}.attention.q_lora_rank", min: 1, max: 65536}
+  o_groups: {key: "{a}.attention.output_group_count", min: 1, max: 1024}
+  o_lora: {key: "{a}.attention.output_lora_rank", min: 1, max: 65536}
+  n_expert: {key: "{a}.expert_count", min: 1, max: 512}
+  n_used: {key: "{a}.expert_used_count", min: 1, max: 16}
+  n_ff_exp: {key: "{a}.expert_feed_forward_length", min: 1, max: 65536}
+  rms_eps: {key: "{a}.attention.layer_norm_rms_epsilon", type: float, max: 1}
+  hc: {key: "{a}.hyper_connection.count", min: 4, max: 4}
+  hc_iters: {key: "{a}.hyper_connection.sinkhorn_iterations", min: 1, max: 20}
+  hc_eps: {key: "{a}.hyper_connection.epsilon", type: float, max: 1}
+  n_swa: {key: "{a}.attention.sliding_window", min: 1, max: 1048576}
+  # hparams.rs: 43 entries for 40 layers in the released files (per_layer: at least n_layer)
+  ratios: {key: "{a}.attention.compress_ratios", type: [uint], per_layer: true, max: 2}
+  kvl: {key: "{a}.attention.kv_source_layers", type: [uint]}
+  ixl: {key: "{a}.attention.indexer.source_layers", type: [uint]}
+  cand_src: {key: "{a}.attention.indexer.candidate_source_layer", type: int, default: -1}
+  cand_blocks: {key: "{a}.attention.indexer.candidate_top_k_blocks", default: 1, min: 1, max: 65536}
+  cand_bs: {key: "{a}.attention.indexer.candidate_block_size", default: 1, min: 1, max: 65536}
+  idx_heads: {key: "{a}.attention.indexer.head_count", min: 1, max: 1024}
+  idx_dim: {key: "{a}.attention.indexer.key_length", min: 1, max: 1024}
+  idx_topk: {key: "{a}.attention.indexer.top_k", min: 1, max: 65536}
+  rope_theta: {key: "{a}.rope.freq_base", type: float, min: 1}
+  comp_theta: {key: "{a}.attention.compress_rope_freq_base", type: float, min: 1}
+  rope_type: {key: "{a}.rope.scaling.type", type: str, default: none}
+  rope_factor: {key: "{a}.rope.scaling.factor", type: float, default: 1.0}
+  n_ctx_orig: {key: "{a}.rope.scaling.original_context_length", default: 0}
+  beta_fast: {key: "{a}.rope.scaling.yarn_beta_fast", type: float, default: 32.0}
+  beta_slow: {key: "{a}.rope.scaling.yarn_beta_slow", type: float, default: 1.0}
+  w_scale: {key: "{a}.expert_weights_scale", type: float}
+  w_norm: {key: "{a}.expert_weights_norm", type: bool, default: false}
+  clamp_exp: {key: "{a}.swiglu_clamp_exp", type: [float], per_layer: true}
+  clamp_shexp: {key: "{a}.swiglu_clamp_shexp", type: [float], per_layer: true}
+  ngl: {key: "{a}.ple.layers", type: [uint], default: []}
+  ng: {key: "{a}.ple.ngram_size", default: 0, max: 8}
+  hpn: {key: "{a}.ple.heads_per_ngram", default: 0, max: 64}
+  phd: {key: "{a}.embedding_length_per_layer_input", default: 0, max: 4096}
+  ple_mult: {key: "{a}.ple.layer_multipliers", type: [uint], default: [], max: 9223372036854775807}
+  ple_offs: {key: "{a}.ple.head_offsets", type: [uint], default: [], max: 4294967295}
+  ple_primes: {key: "{a}.ple.head_vocab_sizes", type: [uint], default: [], min: 1, max: 4294967295}
+  eng_pad: {key: "{a}.engram.pad_token_id", default: 0}
+  # engram.token_map: one entry per vocabulary id (129,280), -1 = no row
+  token_map: {key: "{a}.engram.token_map", type: [int], default: [], len: [0, 1048576], min: -1}
+  # `<｜deepseek_image｜>` (tokenizer.ggml.tokens[129264]): the rows of an image block
+  media_token: {value: 129264}
+  n_vocab: {shape_of: token_embd.weight, dim: 0}
+derive:
+  nc: "if(ng >= 2, (ng - 1)*hpn, 0)"
+  row_w: "head_dim + idx_dim"
+  nope: "head_dim - n_rot"
+  yarn_f: "if(rope_type == 'yarn', rope_factor, 1.0)"
+  yarn_ctx: "max(n_ctx_orig, 1)"
+require:
+  - "n_rot % 2 == 0 && n_rot <= head_dim && n_rot <= idx_dim"
+  - "n_used <= n_expert"
+  - "o_groups <= n_head && (n_head*head_dim) % o_groups == 0"
+  - "cand_src < n_layer"
+  - "rope_factor > 0 && beta_fast > beta_slow && beta_slow > 0"
+  - "rms_eps > 0 && hc_eps > 0"
+  - "len(ngl) == 0 || (ng >= 2 && hpn >= 1 && phd >= 1 && len(token_map) > eng_pad)"
+  - "len(ngl) == 0 || (len(ple_mult) >= len(ngl)*ng && len(ple_primes) >= len(ngl)*nc && len(ple_offs) >= len(ngl)*nc)"
+kinds: {count: n_layer, of: {uniform: layer}}
+blocks:
+  engram:
+    # model.rs:376–416 (engram_ids), 418–455 (engram); metal/mod.rs:1215–1252, 1439–1470, 1624–1650
+    # Image rows (the placeholder `media_token`): the old engine ran them as embedding rows with token -1
+    # (metal/mod.rs `forward_embd`, 1473–1476): Engram adds nothing there and the positions are dead
+    # history for later windows; both bricks take `media_token` for that.
+    in: [ids, x]
+    out: [y]
+    state:
+      hist: {kind: rows, width: 1}
+    body:
+      - repeat:
+          n: len(ngl)
+          as: e
+          do:
+            - if: "i == ngl[e]"
+              then:
+                - op: ngram_rows
+                  id: engram_rows
+                  in: ids
+                  out: er
+                  w: {table: per_layer_token_embd.weight}
+                  attrs:
+                    n: ng
+                    heads: hpn
+                    mult: "slice(ple_mult, e*ng, e*ng + ng)"
+                    primes: "slice(ple_primes, e*nc, e*nc + nc)"
+                    offs: "slice(ple_offs, e*nc, e*nc + nc)"
+                    rows: "ple_offs[len(ple_offs) - 1] + ple_primes[len(ple_primes) - 1]"
+                    dim: phd
+                    map: token_map
+                    pad: eng_pad
+                    media_token: media_token
+                  state: hist
+                - {op: linear, id: engram_kv, in: er, out: ek, w: {w: "blk.{i}.engram_kv.weight"}, attrs: {out: "(hc + 1)*n_embd"}}
+                - {op: ngram_gate, id: engram_gate, in: [x, ek, ids], out: y, w: {g: "blk.{i}.engram_gate.weight"}, attrs: {eps: rms_eps, media_token: media_token}}
+  proj:
+    # model.rs:530–562; metal/mod.rs:1660–1740 (q_a + kv, q_a norm, q_b, kv norm + rope); the rope
+    # sits on the last n_rot dims of a head (`off: nope`), compressed layers rope with YaRN
+    in: [h]
+    out: [qr, qp, kr]
+    body:
+      - {op: linear, id: wq_a, in: h, out: qa, w: {w: "blk.{i}.attn_q_a.weight"}, attrs: {out: q_lora}}
+      - {op: linear, id: wkv, in: h, out: kv, w: {w: "blk.{i}.attn_kv.weight"}, attrs: {out: head_dim}}
+      - {op: rms_norm, id: q_a_norm, in: qa, out: qr, w: {g: "blk.{i}.attn_q_a_norm.weight"}, attrs: {eps: rms_eps}}
+      - {op: linear, id: wq_b, in: qr, out: q, w: {w: "blk.{i}.attn_q_b.weight"}, attrs: {out: "n_head*head_dim"}}
+      - {op: view, id: q_view, in: q, out: q3, attrs: {heads: n_head}}
+      - {op: view, id: kv_view, in: kv, out: kv3, attrs: {heads: 1}}
+      - {op: rms_norm, id: kv_norm, in: kv3, out: kvn, w: {g: "blk.{i}.attn_kv_a_norm.weight"}, attrs: {eps: rms_eps}}
+      - if: "ratios[i] > 0"
+        then:
+          - {op: rope, id: rope_q, in: q3, out: qp, attrs: {kind: normal, n_rot: n_rot, off: nope, theta: comp_theta, yarn: [yarn_f, beta_fast, beta_slow, yarn_ctx]}}
+          - {op: rope, id: rope_k, in: kvn, out: kr, attrs: {kind: normal, n_rot: n_rot, off: nope, theta: comp_theta, yarn: [yarn_f, beta_fast, beta_slow, yarn_ctx]}}
+        else:
+          - {op: rope, id: rope_q, in: q3, out: qp, attrs: {kind: normal, n_rot: n_rot, off: nope, theta: rope_theta}}
+          - {op: rope, id: rope_k, in: kvn, out: kr, attrs: {kind: normal, n_rot: n_rot, off: nope, theta: rope_theta}}
+  attn_win:
+    # uncompressed layers (ratio 0): the window keys only; model.rs:648–694
+    in: [q, k]
+    out: [o]
+    state:
+      kv: {kind: kv, heads: 1, dim: head_dim}
+    body:
+      - {op: kv_append, id: kv_append, in: k, state: kv}
+      - {op: attend, id: attn, in: q, out: o, w: {sinks: "blk.{i}.attn_sinks.weight"}, attrs: {mask: causal, window: n_swa}, state: kv}
+  attn_ix:
+    # an index source with no candidate blocks (cand_src < 0, or before it): compressor (KV source),
+    # indexer over the KV source's rows, attention over the window plus the picked rows;
+    # model.rs:570–632 (compressor), 633–647 + 718–826 (index_topk), 648–694 (attention)
+    in: [qr, h, q, k]
+    out: [o, ix, sel]
+    state:
+      kv: {kind: kv, heads: 1, dim: head_dim}
+      rows: {kind: rows, width: row_w}
+    body:
+      - {op: kv_append, id: kv_append, in: k, state: kv}
+      - if: "i == last_le(kvl, i)"
+        then:
+          - if: "ratios[i] > 1"
+            then:
+              - op: kv_compress
+                id: compressor
+                in: h
+                out: crows
+                w:
+                  w: "blk.{i}.attn_compressor_kv.weight"
+                  gate: "blk.{i}.attn_compressor_gate.weight"
+                  g: "blk.{i}.attn_compressor_norm.weight"
+                  idx_k: "blk.{i}.indexer.attn_k.weight"
+                  idx_k_norm: "blk.{i}.indexer.k_norm.weight"
+                attrs: {ratio: "ratios[i]", dim: head_dim, eps: rms_eps, idx_dim: idx_dim, n_rot: n_rot, theta: comp_theta, yarn: [yarn_f, beta_fast, beta_slow, yarn_ctx], round: f16}
+                state: rows
+            else:
+              - op: kv_compress
+                id: compressor
+                in: h
+                out: crows
+                w:
+                  w: "blk.{i}.attn_compressor_kv.weight"
+                  g: "blk.{i}.attn_compressor_norm.weight"
+                  idx_k: "blk.{i}.indexer.attn_k.weight"
+                  idx_k_norm: "blk.{i}.indexer.k_norm.weight"
+                attrs: {ratio: "ratios[i]", dim: head_dim, eps: rms_eps, idx_dim: idx_dim, n_rot: n_rot, theta: comp_theta, yarn: [yarn_f, beta_fast, beta_slow, yarn_ctx], round: f16}
+                state: rows
+      - op: index
+        id: indexer
+        in: [qr, h]
+        out: [ix, sel]
+        w: {q: "blk.{i}.indexer.attn_q_b.weight", proj: "blk.{i}.indexer.proj.weight"}
+        attrs: {heads: idx_heads, dim: idx_dim, top_k: idx_topk, ratio: "ratios[i]", row_w: row_w, off: head_dim, n_rot: n_rot, theta: comp_theta, yarn: [yarn_f, beta_fast, beta_slow, yarn_ctx], sel: true}
+        state: "rows@last_le(kvl, i)"
+      - {op: attend, id: attn, in: [q, ix, sel], out: o, w: {sinks: "blk.{i}.attn_sinks.weight"}, attrs: {mask: causal, window: n_swa, ratio: "ratios[i]", round: f16}, state: kv}
+  attn_pick:
+    # the candidate source layer (candidate_source_layer): as attn_ix, and the indexer also picks the
+    # candidate blocks (`picks`, cand_blocks blocks of cand_bs rows) for the later index sources
+    in: [qr, h, q, k]
+    out: [o, ix, sel, picks]
+    state:
+      kv: {kind: kv, heads: 1, dim: head_dim}
+      rows: {kind: rows, width: row_w}
+    body:
+      - {op: kv_append, id: kv_append, in: k, state: kv}
+      - if: "i == last_le(kvl, i)"
+        then:
+          - if: "ratios[i] > 1"
+            then:
+              - op: kv_compress
+                id: compressor
+                in: h
+                out: crows
+                w:
+                  w: "blk.{i}.attn_compressor_kv.weight"
+                  gate: "blk.{i}.attn_compressor_gate.weight"
+                  g: "blk.{i}.attn_compressor_norm.weight"
+                  idx_k: "blk.{i}.indexer.attn_k.weight"
+                  idx_k_norm: "blk.{i}.indexer.k_norm.weight"
+                attrs: {ratio: "ratios[i]", dim: head_dim, eps: rms_eps, idx_dim: idx_dim, n_rot: n_rot, theta: comp_theta, yarn: [yarn_f, beta_fast, beta_slow, yarn_ctx], round: f16}
+                state: rows
+            else:
+              - op: kv_compress
+                id: compressor
+                in: h
+                out: crows
+                w:
+                  w: "blk.{i}.attn_compressor_kv.weight"
+                  g: "blk.{i}.attn_compressor_norm.weight"
+                  idx_k: "blk.{i}.indexer.attn_k.weight"
+                  idx_k_norm: "blk.{i}.indexer.k_norm.weight"
+                attrs: {ratio: "ratios[i]", dim: head_dim, eps: rms_eps, idx_dim: idx_dim, n_rot: n_rot, theta: comp_theta, yarn: [yarn_f, beta_fast, beta_slow, yarn_ctx], round: f16}
+                state: rows
+      - op: index
+        id: indexer
+        in: [qr, h]
+        out: [ix, picks, sel]
+        w: {q: "blk.{i}.indexer.attn_q_b.weight", proj: "blk.{i}.indexer.proj.weight"}
+        attrs: {heads: idx_heads, dim: idx_dim, top_k: idx_topk, ratio: "ratios[i]", row_w: row_w, off: head_dim, n_rot: n_rot, theta: comp_theta, yarn: [yarn_f, beta_fast, beta_slow, yarn_ctx], sel: true, cand_bs: cand_bs, cand_blocks: cand_blocks}
+        state: "rows@last_le(kvl, i)"
+      - {op: attend, id: attn, in: [q, ix, sel], out: o, w: {sinks: "blk.{i}.attn_sinks.weight"}, attrs: {mask: causal, window: n_swa, ratio: "ratios[i]", round: f16}, state: kv}
+  attn_cand:
+    # an index source after the candidate source: its scores are restricted to the candidate blocks
+    in: [qr, h, q, k, picks]
+    out: [o, ix, sel]
+    state:
+      kv: {kind: kv, heads: 1, dim: head_dim}
+      rows: {kind: rows, width: row_w}
+    body:
+      - {op: kv_append, id: kv_append, in: k, state: kv}
+      - if: "i == last_le(kvl, i)"
+        then:
+          - if: "ratios[i] > 1"
+            then:
+              - op: kv_compress
+                id: compressor
+                in: h
+                out: crows
+                w:
+                  w: "blk.{i}.attn_compressor_kv.weight"
+                  gate: "blk.{i}.attn_compressor_gate.weight"
+                  g: "blk.{i}.attn_compressor_norm.weight"
+                  idx_k: "blk.{i}.indexer.attn_k.weight"
+                  idx_k_norm: "blk.{i}.indexer.k_norm.weight"
+                attrs: {ratio: "ratios[i]", dim: head_dim, eps: rms_eps, idx_dim: idx_dim, n_rot: n_rot, theta: comp_theta, yarn: [yarn_f, beta_fast, beta_slow, yarn_ctx], round: f16}
+                state: rows
+            else:
+              - op: kv_compress
+                id: compressor
+                in: h
+                out: crows
+                w:
+                  w: "blk.{i}.attn_compressor_kv.weight"
+                  g: "blk.{i}.attn_compressor_norm.weight"
+                  idx_k: "blk.{i}.indexer.attn_k.weight"
+                  idx_k_norm: "blk.{i}.indexer.k_norm.weight"
+                attrs: {ratio: "ratios[i]", dim: head_dim, eps: rms_eps, idx_dim: idx_dim, n_rot: n_rot, theta: comp_theta, yarn: [yarn_f, beta_fast, beta_slow, yarn_ctx], round: f16}
+                state: rows
+      - op: index
+        id: indexer
+        in: [qr, h, picks]
+        out: [ix, sel]
+        w: {q: "blk.{i}.indexer.attn_q_b.weight", proj: "blk.{i}.indexer.proj.weight"}
+        attrs: {heads: idx_heads, dim: idx_dim, top_k: idx_topk, ratio: "ratios[i]", row_w: row_w, off: head_dim, n_rot: n_rot, theta: comp_theta, yarn: [yarn_f, beta_fast, beta_slow, yarn_ctx], sel: true, cand_bs: cand_bs, cand_blocks: cand_blocks}
+        state: "rows@last_le(kvl, i)"
+      - {op: attend, id: attn, in: [q, ix, sel], out: o, w: {sinks: "blk.{i}.attn_sinks.weight"}, attrs: {mask: causal, window: n_swa, ratio: "ratios[i]", round: f16}, state: kv}
+  attn_sel:
+    # a compressed layer that is not an index source: the picks and rows of its index source
+    # (last_le(ixl, i), carried by name)
+    in: [q, k, ix, sel]
+    out: [o]
+    state:
+      kv: {kind: kv, heads: 1, dim: head_dim}
+    body:
+      - {op: kv_append, id: kv_append, in: k, state: kv}
+      - {op: attend, id: attn, in: [q, ix, sel], out: o, w: {sinks: "blk.{i}.attn_sinks.weight"}, attrs: {mask: causal, window: n_swa, ratio: "ratios[i]", round: f16}, state: kv}
+  oproj:
+    # de-rope at the query position (ggml_rope_ext_back), grouped wo_a, wo_b; model.rs:695–717
+    in: [o]
+    out: [y]
+    body:
+      - if: "ratios[i] > 0"
+        then:
+          - {op: rope, id: derope, in: o, out: od, attrs: {kind: normal, n_rot: n_rot, off: nope, theta: comp_theta, yarn: [yarn_f, beta_fast, beta_slow, yarn_ctx], inverse: true}}
+        else:
+          - {op: rope, id: derope, in: o, out: od, attrs: {kind: normal, n_rot: n_rot, off: nope, theta: rope_theta, inverse: true}}
+      - {op: linear, id: wo_a, in: od, out: oa, w: {w: "blk.{i}.attn_output_a.weight"}, attrs: {out: "o_groups*o_lora", groups: o_groups}}
+      - {op: linear, id: wo_b, in: oa, out: y, w: {w: "blk.{i}.attn_output_b.weight"}, attrs: {out: n_embd}}
+  moe:
+    # model.rs:827–923 (ffn); metal/mod.rs 1931–2049; image rows route with exp_probs_b_vl
+    # (llama.cpp deepseek4 `is_media`; ds:hparams.rs:370 declares it)
+    in: [p, ids]
+    out: [f]
+    body:
+      - {op: linear, id: ffn_gate_inp, in: p, out: rl, w: {w: "blk.{i}.ffn_gate_inp.weight"}, attrs: {out: n_expert}}
+      - op: route
+        id: route
+        in: [rl, ids]
+        out: s
+        w: {bias: "blk.{i}.exp_probs_b.bias", bias_media: {name: "blk.{i}.exp_probs_b_vl.bias", optional: true}}
+        attrs: {k: n_used, fn: sqrt_softplus, renorm: "w_norm && n_used > 1", scale: w_scale, media_token: media_token}
+      - {op: linear_id, id: ffn_gate_exps, in: [p, s], out: eg, w: {bank: "blk.{i}.ffn_gate_exps.weight"}, attrs: {experts: n_expert, out: n_ff_exp}}
+      - {op: linear_id, id: ffn_up_exps, in: [p, s], out: eu, w: {bank: "blk.{i}.ffn_up_exps.weight"}, attrs: {experts: n_expert, out: n_ff_exp}}
+      - {op: glu, id: glu_exp, in: [eg, eu], out: ea, attrs: {fn: swiglu, clamp: "clamp_exp[i]"}}
+      - {op: linear_id, id: ffn_down_exps, in: [ea, s], out: ed, w: {bank: "blk.{i}.ffn_down_exps.weight"}, attrs: {experts: n_expert, out: n_embd}}
+      - {op: combine, id: combine, in: [ed, s], out: fe}
+      - {op: linear, id: ffn_gate_shexp, in: p, out: sg, w: {w: "blk.{i}.ffn_gate_shexp.weight"}, attrs: {out: n_ff_exp}}
+      - {op: linear, id: ffn_up_shexp, in: p, out: su, w: {w: "blk.{i}.ffn_up_shexp.weight"}, attrs: {out: n_ff_exp}}
+      - {op: glu, id: glu_shexp, in: [sg, su], out: sa, attrs: {fn: swiglu, clamp: "clamp_shexp[i]"}}
+      - {op: linear, id: ffn_down_shexp, in: sa, out: sd, w: {w: "blk.{i}.ffn_down_shexp.weight"}, attrs: {out: n_embd}}
+      - {op: add, id: add_shexp, in: [fe, sd], out: f}
+graph:
+  - {op: embed, id: tok_embd, in: tokens, out: x, w: {table: token_embd.weight}, attrs: {vocab: n_vocab, dim: n_embd, lanes: hc}}
+  # `media` / `media_pos` (reserved inputs): the attached encoder's rows and their grid positions;
+  # ds:vision/mod.rs:426–438 (block_layout), metal/mod.rs `Engine::forward_embd`
+  - op: inject
+    id: inject
+    in: [tokens, x, media, media_pos]
+    out: [x, pos]
+    w:
+      start: {name: v.token_embd.img_start, src: attach.vision, optional: true}
+      end: {name: v.token_embd.img_end, src: attach.vision, optional: true}
+      newline: {name: v.image_newline, src: attach.vision, optional: true}
+    attrs: {token: media_token, layout: grid_newline}
+  - layers:
+      - if: "contains(ngl, i)"
+        then:
+          - {use: engram, in: [tokens, x], out: [x]}
+      - op: hc_mix
+        id: hc_attn
+        in: x
+        out: ma
+        w: {fn: "blk.{i}.hc_attn_fn.weight", base: "blk.{i}.hc_attn_base.weight", scale: "blk.{i}.hc_attn_scale.weight"}
+        attrs: {kind: sinkhorn, iters: hc_iters, eps: hc_eps, norm_eps: rms_eps}
+      - if: "i == 0"
+        then:
+          # layer 0: stream 0 (the engine's mode 0); the attention mix is computed first
+          - {op: hc_collapse, id: hc_attn_pre, in: [x, ma], out: hx, attrs: {lane: 0}}
+        else:
+          - {op: hc_collapse, id: hc_attn_pre, in: [x, mf], out: hx}
+      - {op: rms_norm, id: attn_norm, in: hx, out: hn, w: {g: "blk.{i}.attn_norm.weight"}, attrs: {eps: rms_eps}}
+      - {use: proj, in: [hn], out: [qr, qp, kr], scope: attn}
+      - if: "ratios[i] == 0"
+        then:
+          - {use: attn_win, in: [qp, kr], out: [o], scope: attn}
+        else:
+          - if: "i == last_le(ixl, i)"
+            then:
+              - if: "cand_src >= 0 && i == cand_src"
+                then:
+                  - {use: attn_pick, in: [qr, hn, qp, kr], out: [o, ix, sel, picks], scope: attn}
+                else:
+                  - if: "cand_src >= 0 && i > cand_src"
+                    then:
+                      - {use: attn_cand, in: [qr, hn, qp, kr, picks], out: [o, ix, sel], scope: attn}
+                    else:
+                      - {use: attn_ix, in: [qr, hn, qp, kr], out: [o, ix, sel], scope: attn}
+            else:
+              - {use: attn_sel, in: [qp, kr, ix, sel], out: [o], scope: attn}
+      - {use: oproj, in: [o], out: [a], scope: attn}
+      - {op: hc_post, id: hc_attn_post, in: [x, a, ma], out: x}
+      - op: hc_mix
+        id: hc_ffn
+        in: x
+        out: mf
+        w: {fn: "blk.{i}.hc_ffn_fn.weight", base: "blk.{i}.hc_ffn_base.weight", scale: "blk.{i}.hc_ffn_scale.weight"}
+        attrs: {kind: sinkhorn, iters: hc_iters, eps: hc_eps, norm_eps: rms_eps}
+      - {op: hc_collapse, id: hc_ffn_pre, in: [x, ma], out: gx}
+      - {op: rms_norm, id: ffn_norm, in: gx, out: gn, w: {g: "blk.{i}.ffn_norm.weight"}, attrs: {eps: rms_eps}}
+      - {use: moe, in: [gn, tokens], out: [f]}
+      - {op: hc_post, id: hc_ffn_post, in: [x, f, mf], out: x}
+  - {op: hc_collapse, id: hc_out, in: [x, mf], out: xc}
+  - {op: rms_norm, id: output_norm, in: xc, out: xn, w: {g: output_norm.weight}, attrs: {eps: rms_eps}}
+  - {op: select_rows, id: select_last, in: xn, out: xs}
+  - {op: linear, id: output, in: xs, out: logits, w: {w: output.weight}, attrs: {out: n_vocab}}
+  # the device pick of every wanted row (metal/mod.rs:2093-2116): greedy argmax, or the request's
+  # sampling chain; the plan runs the one the call asks for (mk/ds_head.rs)
+  - {op: argmax, id: pick, in: logits, out: chosen}
+  - {op: sample, id: pick_sample, in: logits, out: sampled}
+spec: {mode: auto, n_max: 7, n_min: 1, adaptive: true, p_min: 0.0}
+attach:
+  draft: {kind: drafter, src: {sibling: "dspark-*.gguf"}, mdf: dflash, taps: ["n_layer - 3", "n_layer - 2", "n_layer - 1"], opts: {block: 5}}
+  vision: {kind: vision, src: {sibling: "mmproj-*.gguf"}, mdf: deepseek41v, opts: {max_tokens: 1024}}

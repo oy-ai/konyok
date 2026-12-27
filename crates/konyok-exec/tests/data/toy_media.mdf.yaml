@@ -1,0 +1,57 @@
+# toymedia: a test-only language model with an image span (NV4, konyok-m3v.md §4, tests/media_lm.rs).
+# toyllama's blocks with M-RoPE: `inject` puts the encoder rows (`media`, grid positions `media_pos`)
+# over the runs of token `img` and yields the positions; `rope` `imrope` reads them.
+mdf: 1
+opset: 1
+id: toymedia
+rev: 1
+family: causal_lm
+match: {gguf_architecture: [toymedia]}
+hparams:
+  n_layer: {key: "{a}.block_count", type: uint, max: 4096}
+  n_ctx_train: {key: "{a}.context_length", type: uint}
+  n_embd: {key: "{a}.embedding_length", type: uint}
+  n_ff: {key: "{a}.feed_forward_length", type: uint}
+  n_head: {key: "{a}.attention.head_count", type: uint, max: 1024}
+  n_head_kv: {key: "{a}.attention.head_count_kv", type: uint, max: 1024}
+  rms_eps: {key: "{a}.attention.layer_norm_rms_epsilon", type: float, min: 1.0e-12, max: 1}
+  rope_theta: {key: "{a}.rope.freq_base", type: float, min: 1, default: 10000.0}
+  n_vocab: {shape_of: token_embd.weight, dim: 0}
+  img: {value: 9}
+derive: {head_dim: "n_embd / n_head"}
+require: ["n_embd % n_head == 0", "n_head % n_head_kv == 0", "head_dim == 32"]
+kinds: {count: n_layer, of: {uniform: block}}
+blocks:
+  block:
+    in: [x, pos]
+    out: [y]
+    state:
+      kv: {kind: kv, heads: n_head_kv, dim: head_dim}
+    body: [
+      {op: rms_norm, id: attn_norm, in: x, out: hn, w: {g: "blk.{i}.attn_norm.weight"}, attrs: {eps: rms_eps}},
+      {op: linear, id: wq, in: hn, out: q, w: {w: "blk.{i}.attn_q.weight"}, attrs: {out: "n_head*head_dim"}},
+      {op: linear, id: wk, in: hn, out: k, w: {w: "blk.{i}.attn_k.weight"}, attrs: {out: "n_head_kv*head_dim"}},
+      {op: linear, id: wv, in: hn, out: v, w: {w: "blk.{i}.attn_v.weight"}, attrs: {out: "n_head_kv*head_dim"}},
+      {op: view, in: q, out: q3, attrs: {heads: n_head, stride: head_dim, off: 0, width: head_dim}},
+      {op: view, in: k, out: k3, attrs: {heads: n_head_kv, stride: head_dim, off: 0, width: head_dim}},
+      {op: view, in: v, out: v3, attrs: {heads: n_head_kv, stride: head_dim, off: 0, width: head_dim}},
+      {op: rope, in: [q3, pos], out: qr, attrs: {kind: imrope, n_rot: head_dim, theta: rope_theta, sections: [6, 5, 5, 0]}},
+      {op: rope, in: [k3, pos], out: kr, attrs: {kind: imrope, n_rot: head_dim, theta: rope_theta, sections: [6, 5, 5, 0]}},
+      {op: kv_append, in: [kr, v3], state: kv},
+      {op: attend, in: qr, out: a, attrs: {mask: causal}, state: kv},
+      {op: linear, id: wo, in: a, out: ao, w: {w: "blk.{i}.attn_output.weight"}, attrs: {out: n_embd}},
+      {op: add, in: [x, ao], out: h},
+      {op: rms_norm, id: ffn_norm, in: h, out: gn, w: {g: "blk.{i}.ffn_norm.weight"}, attrs: {eps: rms_eps}},
+      {op: linear, id: ffn_gate, in: gn, out: fg, w: {w: "blk.{i}.ffn_gate.weight"}, attrs: {out: n_ff}},
+      {op: linear, id: ffn_up, in: gn, out: fu, w: {w: "blk.{i}.ffn_up.weight"}, attrs: {out: n_ff}},
+      {op: glu, in: [fg, fu], out: fa, attrs: {fn: swiglu}},
+      {op: linear, id: ffn_down, in: fa, out: fd, w: {w: "blk.{i}.ffn_down.weight"}, attrs: {out: n_embd}},
+      {op: add, in: [h, fd], out: y} ]
+graph:
+  - {op: embed, id: tok_embd, in: tokens, out: x, w: {table: token_embd.weight}, attrs: {vocab: n_vocab, dim: n_embd}}
+  - {op: inject, in: [tokens, x, media, media_pos], out: [x, pos], attrs: {token: img, layout: rows, pos: mrope}}
+  - layers:
+      - {use: block, in: [x, pos], out: [x]}
+  - {op: select_rows, id: select_last, in: x, out: xs}
+  - {op: rms_norm, id: output_norm, in: xs, out: xn, w: {g: output_norm.weight}, attrs: {eps: rms_eps}}
+  - {op: linear, id: output, in: xn, out: logits, w: {w: output.weight}, attrs: {out: n_vocab}}

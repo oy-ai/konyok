@@ -1,0 +1,78 @@
+# Pre-registered acceptance for Laya's decision-head LoRA (task laya, DoD L6), committed BEFORE the
+# first training run. tests/train.rs reads this file; changing a number after seeing results needs an
+# `[[amendment]]` entry below saying why, never a silent edit.
+
+[model]
+# konyok_testkit::tiny::laya::write(dir, seed): english checkpoint = 3-layer ModernBERT (d 32, 2 heads,
+# FFN 48) + the full decision head (2 TransformerEncoderLayers, scorer, act head 36 -> 256 -> 2), F16.
+seed = 7
+checkpoint = "english"
+
+[data]
+# 8 examples (tests/train.rs::examples()): 4 choice (3 options), 2 score (4 levels), 2 noul; each with
+# a fixed target option; one batch = all 8 (`{"examples": [...]}`).
+examples = 8
+
+[lora]
+targets = ["head.*", "scorer.*", "act_head.*"]   # head-only: 8 sites, the encoder stays frozen
+rank = 4
+alpha = 8.0
+seed = 3
+learning_rate = 1e-2
+weight_decay = 0.0
+batch_size = 1
+steps = 30                                       # N
+
+[bars]
+# initial = batch loss with the fresh adapter (B = 0 = the base model); final = after N steps.
+final_over_initial_max = 0.8
+# the trained adapter, saved and loaded again, served per request through /v1/systemone: the
+# argmax of every training example equals its target in at least this fraction of examples
+served_target_accuracy_min = 0.75
+
+[[amendment]]
+# Before any loss was computed (the first run stopped at the site-count assertion): the `targets`
+# comment above says "8 sites"; the patterns match 12 (4 per head layer x 2, scorer.fc1/fc2,
+# act_head.fc1/fc2). The targets and every number are unchanged; only the test's count is corrected.
+date = "2026-11-05"
+what = "site count in the targets comment: 12, not 8"
+
+[[amendment]]
+# Before any loss was computed (the second run stopped before step 1: "site act_head.fc1 received no
+# gradient"): the option cross-entropy does not reach the act head, so adapting `act_head.*` needs an
+# act target. Each example now also carries an act-head class (`act`: 0 for the 4 choice and 2 noul
+# examples, 1 = escalate for the 2 score examples) and the loss adds the mean act cross-entropy.
+# Targets, rank, steps, learning rate and both bars are unchanged.
+date = "2026-11-05"
+what = "examples carry an act class; loss = option CE + act CE"
+
+[[amendment]]
+# Result of the tiny-model run (after amendment 2), recorded before any change to the test: bar
+# `final_over_initial_max` PASSED (initial 1.77734, final 1.06887, ratio 0.6014); bar
+# `served_target_accuracy_min` FAILED (4/8 targets, base model 3/8). Finding: the tiny random
+# checkpoint's option logits do not depend on the state (every example's probabilities are equal to
+# 4 decimals before and after training; the loss converges to the uniform-prediction value
+# 1.0690 = mean of ln 3, ln 4, ln 2 with the act term at 0), so no head adapter can separate its
+# examples. The bar is NOT loosened: it stays failed for the tiny model and the test reports it
+# without asserting it; the served-accuracy question moves to the real english checkpoint ([real]).
+date = "2026-11-05"
+what = "tiny model: loss bar passed; served-accuracy bar failed (reported, not loosened)"
+
+[real]
+# Pre-registered before its first run: the same head-only LoRA on the REAL english checkpoint
+# (snapshot 7b928d82, needs KONYOK_MOUNT_MODELS=1). Data: the first 8 cases of golden/laya/corpus.jsonl
+# (file order) answered 200 with valid auth, routed `english`, no `model` field, exactly one
+# `choice` question with 2-4 options; target = the option the live reply gave the LOWEST
+# probability (so the base model hits 0/8 by construction); act class 0 for all.
+examples = 8
+targets = ["head.*", "scorer.*", "act_head.*"]
+rank = 4
+alpha = 8.0
+seed = 3
+learning_rate = 1e-2
+weight_decay = 0.0
+batch_size = 1
+steps = 30
+final_over_initial_max = 0.8
+served_target_accuracy_min = 0.75
+# without the adapter, the 8 replies are unchanged (bit-identical to before training)

@@ -1,0 +1,7 @@
+# path	legacy	unset	"0"	"1"	garbage (TOML text, - = none; konyok_config::testing::check_tsv)
+benchkit.ggml_src	KONYOK_GGML_SRC	-	"0"	"1"	"garbage"
+benchkit.debug	KONYOK_BENCH_DEBUG	-	true	true	true
+benchkit.sweep	KONYOK_BENCH_SWEEP	-	false	true	true
+benchkit.cold_mb	KONYOK_BENCH_COLD_MB	-	0	1	-
+benchkit.full	KONYOK_BENCH_FULL	-	false	true	true
+benchkit.out	KONYOK_BENCH_OUT	-	"0"	"1"	"garbage"

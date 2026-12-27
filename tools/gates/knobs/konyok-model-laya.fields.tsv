@@ -1,0 +1,5 @@
+# path	legacy	unset	"0"	"1"	garbage (TOML text, - = none; konyok_config::testing::check_tsv)
+laya.profile	KONYOK_LAYA_PROFILE	-	false	true	false
+laya.models	KONYOK_MODELS_LAYA	-	"0"	"1"	"garbage"
+laya.l1_report	KONYOK_L1_REPORT	-	"0"	"1"	"garbage"
+laya.l1_max_call_s	KONYOK_L1_MAX_CALL_S	-	0.0	1.0	-

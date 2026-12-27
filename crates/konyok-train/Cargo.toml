@@ -1,0 +1,36 @@
+[package]
+name = "konyok-train"
+description = "Fine-tuning inside the engine: LoRA-style adapter methods on burn autodiff, safetensors adapters with PEFT naming, and the serving hook that applies an adapter per request."
+readme = "README.md"
+keywords = ["machine-learning", "deep-learning", "neural-network", "inference"]
+categories = ["science", "mathematics"]
+documentation = "https://docs.rs/konyok-train"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = true
+
+[dependencies]
+konyok-core.workspace = true
+konyok-backend = { workspace = true, features = ["autodiff"] }
+konyok-ops.workspace = true
+konyok-quant.workspace = true
+konyok-loader.workspace = true
+konyok-graph.workspace = true
+burn = { workspace = true, features = ["autodiff", "optim"] }
+serde.workspace = true
+serde_json.workspace = true
+safetensors.workspace = true
+sha2.workspace = true
+half.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+toml.workspace = true
+
+[lints]
+workspace = true

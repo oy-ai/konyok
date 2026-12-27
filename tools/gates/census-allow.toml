@@ -1,0 +1,12 @@
+allow = [
+    "c_fan_kq_gemv c_fan_pairs c_fan_pairs_plain2 c_fan_plain_msl",
+    "c_fan_kq_gemm c_fan_q8_multi c_fan_tops",
+    "c_attn_many c_attn_one",
+    "c_moe_many c_moe_many_cube c_moe_many_q8",
+    "c_gdn_chunk c_gdn_conv_scan c_gdn_step",
+    "c_linear_kq_cube c_linear_kq_gemv c_linear_pairs c_linear_pairs_tok c_linear_plain_msl",
+    "c_linear_cmma c_linear_kq_gemm c_linear_tops c_linear_uni",
+    "c_linear_gemm_q8 c_linear_mmq c_linear_q8f c_linear_skinny",
+    "c_norm_lead_add c_norm_lead_add_cube",
+    "c_route c_route_cube",
+]

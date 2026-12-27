@@ -1,0 +1,39 @@
+[package]
+name = "konyok-ops"
+description = "L1: core tensor ops (norms, activations, softmax, l2norm, Hadamard/FWHT, embedding), kernel selection and numerics profiles; pure-Rust references for every op."
+readme = "README.md"
+keywords = ["tensor", "numerics", "inference", "machine-learning"]
+categories = ["science", "algorithms"]
+documentation = "https://docs.rs/konyok-ops"
+repository.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+# The `#[konyok_kernel]` tests also run on `cuda:0` (the CUDA backend plugin, dev only). Off by
+# default, so a host without CUDA builds nothing CUDA.
+cuda = ["konyok-backend-cuda/cuda"]
+
+[dependencies]
+konyok-core.workspace = true
+konyok-config.workspace = true
+konyok-backend.workspace = true
+konyok-kernel.workspace = true
+burn.workspace = true
+serde.workspace = true
+rayon.workspace = true
+libm.workspace = true
+half.workspace = true
+gemm.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+konyok-backend-cuda.workspace = true
+
+[lints]
+workspace = true

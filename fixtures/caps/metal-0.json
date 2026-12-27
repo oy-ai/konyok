@@ -1,0 +1,49 @@
+{
+  "kind": "metal",
+  "runtime": "wgpu<msl>",
+  "plane": [
+    32,
+    32
+  ],
+  "plane_ops": true,
+  "max_units": 1024,
+  "max_cube_dim": [
+    1024,
+    1024,
+    1024
+  ],
+  "f16": true,
+  "f64": false,
+  "dp4a": false,
+  "cmma": [
+    [
+      8,
+      8,
+      8
+    ],
+    [
+      16,
+      32,
+      16
+    ],
+    [
+      16,
+      32,
+      32
+    ],
+    [
+      32,
+      32,
+      16
+    ],
+    [
+      32,
+      32,
+      32
+    ]
+  ],
+  "mma_i8": false,
+  "tensor_ops": true,
+  "msl": true,
+  "unified_memory": true
+}

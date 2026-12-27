@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- productbuild distribution of konyok; @VERSION@ / @PKGID@ / @COMPONENT@ are filled in by tools/macos-sign.sh -->
+<installer-gui-script minSpecVersion="2">
+    <title>konyok</title>
+    <license file="LICENSE.txt" mime-type="text/plain"/>
+    <options customize="never" require-scripts="false" hostArchitectures="arm64"/>
+    <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+    <volume-check>
+        <allowed-os-versions>
+            <os-version min="15.0"/>
+        </allowed-os-versions>
+    </volume-check>
+    <choices-outline>
+        <line choice="default">
+            <line choice="@PKGID@"/>
+        </line>
+    </choices-outline>
+    <choice id="default"/>
+    <choice id="@PKGID@" visible="false">
+        <pkg-ref id="@PKGID@"/>
+    </choice>
+    <pkg-ref id="@PKGID@" version="@VERSION@" onConclusion="none">@COMPONENT@</pkg-ref>
+</installer-gui-script>

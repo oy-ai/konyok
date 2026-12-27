@@ -1,0 +1,17 @@
+# path	legacy	unset	"0"	"1"	garbage (TOML text, - = none; konyok_config::testing::check_tsv)
+ops.kernels.norm_pf	KONYOK_NORM_PF	-	"0"	"1"	"garbage"
+ops.kernels.norm_had_bpc	KONYOK_NORM_HAD_BPC	-	0	1	-
+ops.kernels.norm_gated_256	KONYOK_NORM_GATED_256	-	true	true	true
+ops.kernels.ngpt_plane	KONYOK_NGPT_PLANE	-	false	true	true
+ops.kernels.q8_fuse	KONYOK_Q8_FUSE	-	false	true	true
+ops.kernels.gemv_q8	KONYOK_GEMV_Q8	-	false	true	-
+ops.kernels.plain_gemv	KONYOK_PLAIN_GEMV	-	"0"	"1"	"garbage"
+ops.kernels.plain_acc	KONYOK_PLAIN_ACC	-	-	-	-
+ops.run.moe_ref	KONYOK_MOE	-	-	-	-
+ops.run.zeros_fresh	KONYOK_ZEROS_FRESH	-	true	true	true
+ops.run.gdn_gates_gemv	KONYOK_GDN_GATES	-	-	-	-
+ops.run.kvq8_compose	KONYOK_KVQ8_COMPOSE	-	true	true	true
+ops.run.moe_hostmap	KONYOK_MOE_HOSTMAP	-	false	true	false
+ops.run.skip_normed	KONYOK_SKIP_NORMED	-	false	true	true
+ops.run.graph_warmup	KONYOK_GRAPH_WARMUP	-	0	1	-
+ops.run.graph_prep_steps	KONYOK_GRAPH_PREP_STEPS	-	0	1	-

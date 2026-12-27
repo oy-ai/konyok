@@ -1,0 +1,1225 @@
+{"call":"call","nt":0,"pos":0}
+{"call":"chunk","nt":1050,"pos":0}
+{"name":"embed","grid":[24,1050,1],"threads":256,"params":[6144, 6528, 4, 120832],"buffers":["b0", "b1", "b2"]}
+{"name":"hc_dots","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 26112, 1],"buffers":["b2", "b2", "b3", "b4", "b5"]}
+{"name":"hc_mix","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b6", "b7", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1050,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b10"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b12", "b11", "b11", "b13"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_576x6144","grid":[17,5,1],"threads":128,"params":[6144, 1050, 576, 6528, 5],"buffers":["b14", "b11", "b11", "b15"]}
+{"name":"qkv","grid":[2,1050,1],"threads":256,"params":[2048, 512, 64, 925353388, 0, 1259902592],"buffers":["b13", "b16", "b15", "b17", "b18"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_128x6144","grid":[17,1,1],"threads":128,"params":[6144, 1050, 128, 6528, 1],"buffers":["b19", "b11", "b11", "b20"]}
+{"name":"idx_k","grid":[1050,1,1],"threads":128,"params":[128, 64, 925353388, 0, 1259902592],"buffers":["b20", "b21", "b22", "b23"]}
+{"name":"to_half","grid":[8,1050,1],"threads":256,"params":[2048, 1050, 0, 2048, 0, 0],"buffers":["b13", "b11"]}
+{"name":"gemm_q8_16384x2048","grid":[17,256,1],"threads":128,"params":[2048, 1050, 16384, 2176, 256],"buffers":["b24", "b11", "b11", "b25"]}
+{"name":"to_half","grid":[64,1050,1],"threads":256,"params":[16384, 1050, 0, 16384, 0, 0],"buffers":["b25", "b11"]}
+{"name":"gemm_q8_32768x192_grouped","grid":[17,512,1],"threads":128,"params":[192, 1050, 32768, 204, 512, 16384, 512, 256],"buffers":["b26", "b11", "b11", "b27"]}
+{"name":"attn","grid":[16,1050,1],"threads":128,"params":[64, 256, 0, 1031798784, 1, 0, 1259902592, 0],"buffers":["b27", "b25", "b18", "b28", "b29", "b30", "b31", "b32"]}
+{"name":"to_half","grid":[128,1050,1],"threads":256,"params":[32768, 1050, 0, 32768, 0, 0],"buffers":["b29", "b11"]}
+{"name":"gemm_q8_16384x512_grouped","grid":[17,256,1],"threads":128,"params":[512, 1050, 16384, 544, 256, 32768, 256, 512],"buffers":["b33", "b11", "b11", "b34"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_16384x6144","grid":[17,256,1],"threads":128,"params":[6144, 1050, 16384, 6528, 256],"buffers":["b35", "b11", "b11", "b36"]}
+{"name":"gate_mul","grid":[67200,1,1],"threads":256,"params":[17203200],"buffers":["b34", "b36"]}
+{"name":"to_half_scaled","grid":[1050,1,1],"threads":256,"params":[16384, 16384],"buffers":["b34", "b11", "b37"]}
+{"name":"gemm_q8_6144x16384","grid":[17,48,1],"threads":128,"params":[16384, 1050, 6144, 17408, 48],"buffers":["b38", "b11", "b11", "b39"]}
+{"name":"row_unscale","grid":[24,1050,1],"threads":256,"params":[6144],"buffers":["b39", "b37"]}
+{"name":"hc_post_dots","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b40", "b5"]}
+{"name":"hc_mix","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b41", "b42", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1050,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b43"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_18432x6144","grid":[17,288,1],"threads":128,"params":[6144, 1050, 18432, 6528, 288],"buffers":["b44", "b11", "b11", "b45"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_18432x6144","grid":[17,288,1],"threads":128,"params":[6144, 1050, 18432, 6528, 288],"buffers":["b46", "b11", "b11", "b47"]}
+{"name":"swiglu_f","grid":[75600,1,1],"threads":256,"params":[19353600, 0, 1],"buffers":["b45", "b47", "b48", "b48"]}
+{"name":"to_half_scaled","grid":[1050,1,1],"threads":256,"params":[18432, 18432],"buffers":["b48", "b11", "b37"]}
+{"name":"gemm_q8_6144x18432","grid":[17,48,1],"threads":128,"params":[18432, 1050, 6144, 19584, 48],"buffers":["b49", "b11", "b11", "b50"]}
+{"name":"row_unscale","grid":[24,1050,1],"threads":256,"params":[6144],"buffers":["b50", "b37"]}
+{"name":"hc_post_dots","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b51", "b5"]}
+{"name":"hc_mix","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b52", "b53", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1050,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b54"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b55", "b11", "b11", "b13"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_576x6144","grid":[17,5,1],"threads":128,"params":[6144, 1050, 576, 6528, 5],"buffers":["b56", "b11", "b11", "b15"]}
+{"name":"qkv","grid":[2,1050,1],"threads":256,"params":[2048, 512, 64, 925353388, 0, 1259902592],"buffers":["b13", "b57", "b15", "b58", "b59"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_128x6144","grid":[17,1,1],"threads":128,"params":[6144, 1050, 128, 6528, 1],"buffers":["b60", "b11", "b11", "b20"]}
+{"name":"idx_k","grid":[1050,1,1],"threads":128,"params":[128, 64, 925353388, 0, 1259902592],"buffers":["b20", "b61", "b62", "b63"]}
+{"name":"to_half","grid":[8,1050,1],"threads":256,"params":[2048, 1050, 0, 2048, 0, 0],"buffers":["b13", "b11"]}
+{"name":"gemm_q8_16384x2048","grid":[17,256,1],"threads":128,"params":[2048, 1050, 16384, 2176, 256],"buffers":["b64", "b11", "b11", "b25"]}
+{"name":"to_half","grid":[64,1050,1],"threads":256,"params":[16384, 1050, 0, 16384, 0, 0],"buffers":["b25", "b11"]}
+{"name":"gemm_q8_32768x192_grouped","grid":[17,512,1],"threads":128,"params":[192, 1050, 32768, 204, 512, 16384, 512, 256],"buffers":["b65", "b11", "b11", "b27"]}
+{"name":"attn","grid":[16,1050,1],"threads":128,"params":[64, 256, 0, 1031798784, 1, 0, 1259902592, 0],"buffers":["b27", "b25", "b59", "b66", "b29", "b30", "b31", "b32"]}
+{"name":"to_half","grid":[128,1050,1],"threads":256,"params":[32768, 1050, 0, 32768, 0, 0],"buffers":["b29", "b11"]}
+{"name":"gemm_q8_16384x512_grouped","grid":[17,256,1],"threads":128,"params":[512, 1050, 16384, 544, 256, 32768, 256, 512],"buffers":["b67", "b11", "b11", "b34"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_16384x6144","grid":[17,256,1],"threads":128,"params":[6144, 1050, 16384, 6528, 256],"buffers":["b68", "b11", "b11", "b36"]}
+{"name":"gate_mul","grid":[67200,1,1],"threads":256,"params":[17203200],"buffers":["b34", "b36"]}
+{"name":"to_half_scaled","grid":[1050,1,1],"threads":256,"params":[16384, 16384],"buffers":["b34", "b11", "b37"]}
+{"name":"gemm_q8_6144x16384","grid":[17,48,1],"threads":128,"params":[16384, 1050, 6144, 17408, 48],"buffers":["b69", "b11", "b11", "b39"]}
+{"name":"row_unscale","grid":[24,1050,1],"threads":256,"params":[6144],"buffers":["b39", "b37"]}
+{"name":"hc_post_dots","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b70", "b5"]}
+{"name":"hc_mix","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b71", "b72", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1050,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b73"]}
+{"name":"router_f32ks","grid":[128,1,1050],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b74", "b8", "b75"]}
+{"name":"route","grid":[1050,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b76", "b77", "b78"]}
+{"name":"moe_map","grid":[256,1,1],"threads":256,"params":[8400, 256, 8],"buffers":["b77", "b79", "b80", "b81"]}
+{"name":"gather_half","grid":[24,8400,1],"threads":256,"params":[6144],"buffers":["b8", "b79", "b82"]}
+{"name":"gemm_id_pair_iq3s","grid":[2,16,512],"threads":128,"params":[6144, 8400, 2048, 2640, 5406720, 256],"buffers":["b83", "b82", "b82", "b45", "b81", "b84", "b47"]}
+{"name":"swiglu_h","grid":[67200,1,1],"threads":256,"params":[17203200, 1092616192, 0],"buffers":["b45", "b47", "b85", "b45"]}
+{"name":"gemm_id_down_iq4xs","grid":[2,96,256],"threads":128,"params":[2048, 8400, 6144, 1088, 6684672, 256],"buffers":["b86", "b85", "b85", "b87", "b81", "b86", "b87"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b88", "b11", "b11", "b89"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b90", "b11", "b11", "b91"]}
+{"name":"swiglu_f","grid":[8400,1,1],"threads":256,"params":[2150400, 0, 1],"buffers":["b89", "b91", "b85", "b92"]}
+{"name":"to_half_scaled","grid":[1050,1,1],"threads":256,"params":[2048, 2048],"buffers":["b92", "b11", "b37"]}
+{"name":"gemm_q8_6144x2048","grid":[17,96,1],"threads":128,"params":[2048, 1050, 6144, 2176, 96],"buffers":["b93", "b11", "b11", "b94"]}
+{"name":"row_unscale","grid":[24,1050,1],"threads":256,"params":[6144],"buffers":["b94", "b37"]}
+{"name":"combine","grid":[24,1050,1],"threads":256,"params":[6144, 8],"buffers":["b87", "b80", "b78", "b94", "b50"]}
+{"name":"hc_post_dots","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b95", "b5"]}
+{"name":"hc_mix","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b96", "b97", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1050,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b98"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b99", "b11", "b11", "b13"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_576x6144","grid":[17,5,1],"threads":128,"params":[6144, 1050, 576, 6528, 5],"buffers":["b100", "b11", "b11", "b15"]}
+{"name":"qkv","grid":[2,1050,1],"threads":256,"params":[2048, 512, 64, 925353388, 0, 1259902592],"buffers":["b13", "b101", "b15", "b102", "b103"]}
+{"name":"to_half","grid":[8,1050,1],"threads":256,"params":[2048, 1050, 0, 2048, 0, 0],"buffers":["b13", "b11"]}
+{"name":"gemm_q8_16384x2048","grid":[17,256,1],"threads":128,"params":[2048, 1050, 16384, 2176, 256],"buffers":["b104", "b11", "b11", "b25"]}
+{"name":"to_half","grid":[64,1050,1],"threads":256,"params":[16384, 1050, 0, 16384, 0, 0],"buffers":["b25", "b11"]}
+{"name":"gemm_q8_32768x192_grouped","grid":[17,512,1],"threads":128,"params":[192, 1050, 32768, 204, 512, 16384, 512, 256],"buffers":["b105", "b11", "b11", "b27"]}
+{"name":"attn","grid":[16,1050,1],"threads":128,"params":[64, 256, 0, 1031798784, 1, 0, 1259902592, 0],"buffers":["b27", "b25", "b103", "b106", "b29", "b30", "b31", "b32"]}
+{"name":"to_half","grid":[128,1050,1],"threads":256,"params":[32768, 1050, 0, 32768, 0, 0],"buffers":["b29", "b11"]}
+{"name":"gemm_q8_16384x512_grouped","grid":[17,256,1],"threads":128,"params":[512, 1050, 16384, 544, 256, 32768, 256, 512],"buffers":["b107", "b11", "b11", "b34"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_16384x6144","grid":[17,256,1],"threads":128,"params":[6144, 1050, 16384, 6528, 256],"buffers":["b108", "b11", "b11", "b36"]}
+{"name":"gate_mul","grid":[67200,1,1],"threads":256,"params":[17203200],"buffers":["b34", "b36"]}
+{"name":"to_half_scaled","grid":[1050,1,1],"threads":256,"params":[16384, 16384],"buffers":["b34", "b11", "b37"]}
+{"name":"gemm_q8_6144x16384","grid":[17,48,1],"threads":128,"params":[16384, 1050, 6144, 17408, 48],"buffers":["b109", "b11", "b11", "b39"]}
+{"name":"row_unscale","grid":[24,1050,1],"threads":256,"params":[6144],"buffers":["b39", "b37"]}
+{"name":"hc_post_dots","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b110", "b5"]}
+{"name":"hc_mix","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b111", "b112", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1050,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b113"]}
+{"name":"router_f32ks","grid":[128,1,1050],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b114", "b8", "b75"]}
+{"name":"route","grid":[1050,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b115", "b77", "b78"]}
+{"name":"moe_map","grid":[256,1,1],"threads":256,"params":[8400, 256, 8],"buffers":["b77", "b79", "b80", "b81"]}
+{"name":"gather_half","grid":[24,8400,1],"threads":256,"params":[6144],"buffers":["b8", "b79", "b82"]}
+{"name":"gemm_id_pair_iq3s","grid":[2,16,512],"threads":128,"params":[6144, 8400, 2048, 2640, 5406720, 256],"buffers":["b116", "b82", "b82", "b45", "b81", "b117", "b47"]}
+{"name":"swiglu_h","grid":[67200,1,1],"threads":256,"params":[17203200, 1092616192, 0],"buffers":["b45", "b47", "b85", "b45"]}
+{"name":"gemm_id_down_iq4xs","grid":[2,96,256],"threads":128,"params":[2048, 8400, 6144, 1088, 6684672, 256],"buffers":["b118", "b85", "b85", "b87", "b81", "b118", "b87"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b119", "b11", "b11", "b89"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b120", "b11", "b11", "b91"]}
+{"name":"swiglu_f","grid":[8400,1,1],"threads":256,"params":[2150400, 0, 1],"buffers":["b89", "b91", "b85", "b92"]}
+{"name":"to_half_scaled","grid":[1050,1,1],"threads":256,"params":[2048, 2048],"buffers":["b92", "b11", "b37"]}
+{"name":"gemm_q8_6144x2048","grid":[17,96,1],"threads":128,"params":[2048, 1050, 6144, 2176, 96],"buffers":["b121", "b11", "b11", "b94"]}
+{"name":"row_unscale","grid":[24,1050,1],"threads":256,"params":[6144],"buffers":["b94", "b37"]}
+{"name":"combine","grid":[24,1050,1],"threads":256,"params":[6144, 8],"buffers":["b87", "b80", "b78", "b94", "b50"]}
+{"name":"hc_post_dots","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b122", "b5"]}
+{"name":"hc_mix","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b123", "b124", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1050,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b125"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b126", "b11", "b11", "b13"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_576x6144","grid":[17,5,1],"threads":128,"params":[6144, 1050, 576, 6528, 5],"buffers":["b127", "b11", "b11", "b15"]}
+{"name":"qkv","grid":[2,1050,1],"threads":256,"params":[2048, 512, 64, 925353388, 0, 1259902592],"buffers":["b13", "b128", "b15", "b129", "b130"]}
+{"name":"to_half","grid":[8,1050,1],"threads":256,"params":[2048, 1050, 0, 2048, 0, 0],"buffers":["b13", "b11"]}
+{"name":"gemm_q8_16384x2048","grid":[17,256,1],"threads":128,"params":[2048, 1050, 16384, 2176, 256],"buffers":["b131", "b11", "b11", "b25"]}
+{"name":"to_half","grid":[64,1050,1],"threads":256,"params":[16384, 1050, 0, 16384, 0, 0],"buffers":["b25", "b11"]}
+{"name":"gemm_q8_32768x192_grouped","grid":[17,512,1],"threads":128,"params":[192, 1050, 32768, 204, 512, 16384, 512, 256],"buffers":["b132", "b11", "b11", "b27"]}
+{"name":"attn","grid":[16,1050,1],"threads":128,"params":[64, 256, 0, 1031798784, 1, 0, 1259902592, 0],"buffers":["b27", "b25", "b130", "b133", "b29", "b30", "b31", "b32"]}
+{"name":"to_half","grid":[128,1050,1],"threads":256,"params":[32768, 1050, 0, 32768, 0, 0],"buffers":["b29", "b11"]}
+{"name":"gemm_q8_16384x512_grouped","grid":[17,256,1],"threads":128,"params":[512, 1050, 16384, 544, 256, 32768, 256, 512],"buffers":["b134", "b11", "b11", "b34"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_16384x6144","grid":[17,256,1],"threads":128,"params":[6144, 1050, 16384, 6528, 256],"buffers":["b135", "b11", "b11", "b36"]}
+{"name":"gate_mul","grid":[67200,1,1],"threads":256,"params":[17203200],"buffers":["b34", "b36"]}
+{"name":"to_half_scaled","grid":[1050,1,1],"threads":256,"params":[16384, 16384],"buffers":["b34", "b11", "b37"]}
+{"name":"gemm_q8_6144x16384","grid":[17,48,1],"threads":128,"params":[16384, 1050, 6144, 17408, 48],"buffers":["b136", "b11", "b11", "b39"]}
+{"name":"row_unscale","grid":[24,1050,1],"threads":256,"params":[6144],"buffers":["b39", "b37"]}
+{"name":"hc_post_dots","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b137", "b5"]}
+{"name":"hc_mix","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b138", "b139", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1050,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b140"]}
+{"name":"router_f32ks","grid":[128,1,1050],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b141", "b8", "b75"]}
+{"name":"route","grid":[1050,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b142", "b77", "b78"]}
+{"name":"moe_map","grid":[256,1,1],"threads":256,"params":[8400, 256, 8],"buffers":["b77", "b79", "b80", "b81"]}
+{"name":"gather_half","grid":[24,8400,1],"threads":256,"params":[6144],"buffers":["b8", "b79", "b82"]}
+{"name":"gemm_id_pair_iq3s","grid":[2,16,512],"threads":128,"params":[6144, 8400, 2048, 2640, 5406720, 256],"buffers":["b143", "b82", "b82", "b45", "b81", "b144", "b47"]}
+{"name":"swiglu_h","grid":[67200,1,1],"threads":256,"params":[17203200, 1092616192, 0],"buffers":["b45", "b47", "b85", "b45"]}
+{"name":"gemm_id_down_iq4xs","grid":[2,96,256],"threads":128,"params":[2048, 8400, 6144, 1088, 6684672, 256],"buffers":["b145", "b85", "b85", "b87", "b81", "b145", "b87"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b146", "b11", "b11", "b89"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b147", "b11", "b11", "b91"]}
+{"name":"swiglu_f","grid":[8400,1,1],"threads":256,"params":[2150400, 0, 1],"buffers":["b89", "b91", "b85", "b92"]}
+{"name":"to_half_scaled","grid":[1050,1,1],"threads":256,"params":[2048, 2048],"buffers":["b92", "b11", "b37"]}
+{"name":"gemm_q8_6144x2048","grid":[17,96,1],"threads":128,"params":[2048, 1050, 6144, 2176, 96],"buffers":["b148", "b11", "b11", "b94"]}
+{"name":"row_unscale","grid":[24,1050,1],"threads":256,"params":[6144],"buffers":["b94", "b37"]}
+{"name":"combine","grid":[24,1050,1],"threads":256,"params":[6144, 8],"buffers":["b87", "b80", "b78", "b94", "b50"]}
+{"name":"hc_post_dots","grid":[24,1050,1],"threads":256,"params":[6144, 4, 4, 26112, 0],"buffers":["b2", "b50", "b3", "b149", "b5"]}
+{"call":"call","nt":1,"pos":0}
+{"call":"chunk","nt":1050,"pos":1050}
+{"name":"embed","grid":[24,1050,1],"threads":256,"params":[6144, 6528, 4, 120832],"buffers":["b0", "b1", "b2"]}
+{"name":"hc_dots","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 26112, 1],"buffers":["b2", "b2", "b3", "b4", "b5"]}
+{"name":"hc_mix","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b6", "b7", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1050,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b10"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b12", "b11", "b11", "b13"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_576x6144","grid":[17,5,1],"threads":128,"params":[6144, 1050, 576, 6528, 5],"buffers":["b14", "b11", "b11", "b15"]}
+{"name":"qkv","grid":[2,1050,1],"threads":256,"params":[2048, 512, 64, 925353388, 1050, 1259902592],"buffers":["b13", "b16", "b15", "b17", "b18"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_128x6144","grid":[17,1,1],"threads":128,"params":[6144, 1050, 128, 6528, 1],"buffers":["b19", "b11", "b11", "b20"]}
+{"name":"idx_k","grid":[1050,1,1],"threads":128,"params":[128, 64, 925353388, 1050, 1259902592],"buffers":["b20", "b21", "b22", "b23"]}
+{"name":"to_half","grid":[8,1050,1],"threads":256,"params":[2048, 1050, 0, 2048, 0, 0],"buffers":["b13", "b11"]}
+{"name":"gemm_q8_4096x2048","grid":[17,64,1],"threads":128,"params":[2048, 1050, 4096, 2176, 64],"buffers":["b150", "b11", "b11", "b151"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_32x6144","grid":[17,1,1],"threads":128,"params":[6144, 1050, 32, 6528, 1],"buffers":["b152", "b11", "b11", "b153"]}
+{"name":"idx_score","grid":[9,1050,1],"threads":256,"params":[32, 128, 64, 1050, 1259902592, 1015021568, 4096, 2100],"buffers":["b151", "b153", "b23", "b154"]}
+{"name":"idx_topk","grid":[1050,1,1],"threads":1024,"params":[2048, 1050, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"to_half","grid":[8,1050,1],"threads":256,"params":[2048, 1050, 0, 2048, 0, 0],"buffers":["b13", "b11"]}
+{"name":"gemm_q8_16384x2048","grid":[17,256,1],"threads":128,"params":[2048, 1050, 16384, 2176, 256],"buffers":["b24", "b11", "b11", "b25"]}
+{"name":"to_half","grid":[64,1050,1],"threads":256,"params":[16384, 1050, 0, 16384, 0, 0],"buffers":["b25", "b11"]}
+{"name":"gemm_q8_32768x192_grouped","grid":[17,512,1],"threads":128,"params":[192, 1050, 32768, 204, 512, 16384, 512, 256],"buffers":["b26", "b11", "b11", "b27"]}
+{"name":"attn","grid":[16,1050,1],"threads":128,"params":[64, 256, 1050, 1031798784, 1, 0, 1259902592, 2048],"buffers":["b27", "b25", "b18", "b28", "b29", "b30", "b31", "b32"]}
+{"name":"to_half","grid":[128,1050,1],"threads":256,"params":[32768, 1050, 0, 32768, 0, 0],"buffers":["b29", "b11"]}
+{"name":"gemm_q8_16384x512_grouped","grid":[17,256,1],"threads":128,"params":[512, 1050, 16384, 544, 256, 32768, 256, 512],"buffers":["b33", "b11", "b11", "b34"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_16384x6144","grid":[17,256,1],"threads":128,"params":[6144, 1050, 16384, 6528, 256],"buffers":["b35", "b11", "b11", "b36"]}
+{"name":"gate_mul","grid":[67200,1,1],"threads":256,"params":[17203200],"buffers":["b34", "b36"]}
+{"name":"to_half_scaled","grid":[1050,1,1],"threads":256,"params":[16384, 16384],"buffers":["b34", "b11", "b37"]}
+{"name":"gemm_q8_6144x16384","grid":[17,48,1],"threads":128,"params":[16384, 1050, 6144, 17408, 48],"buffers":["b38", "b11", "b11", "b39"]}
+{"name":"row_unscale","grid":[24,1050,1],"threads":256,"params":[6144],"buffers":["b39", "b37"]}
+{"name":"hc_post_dots","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b40", "b5"]}
+{"name":"hc_mix","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b41", "b42", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1050,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b43"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_18432x6144","grid":[17,288,1],"threads":128,"params":[6144, 1050, 18432, 6528, 288],"buffers":["b44", "b11", "b11", "b45"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_18432x6144","grid":[17,288,1],"threads":128,"params":[6144, 1050, 18432, 6528, 288],"buffers":["b46", "b11", "b11", "b47"]}
+{"name":"swiglu_f","grid":[75600,1,1],"threads":256,"params":[19353600, 0, 1],"buffers":["b45", "b47", "b48", "b48"]}
+{"name":"to_half_scaled","grid":[1050,1,1],"threads":256,"params":[18432, 18432],"buffers":["b48", "b11", "b37"]}
+{"name":"gemm_q8_6144x18432","grid":[17,48,1],"threads":128,"params":[18432, 1050, 6144, 19584, 48],"buffers":["b49", "b11", "b11", "b50"]}
+{"name":"row_unscale","grid":[24,1050,1],"threads":256,"params":[6144],"buffers":["b50", "b37"]}
+{"name":"hc_post_dots","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b51", "b5"]}
+{"name":"hc_mix","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b52", "b53", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1050,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b54"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b55", "b11", "b11", "b13"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_576x6144","grid":[17,5,1],"threads":128,"params":[6144, 1050, 576, 6528, 5],"buffers":["b56", "b11", "b11", "b15"]}
+{"name":"qkv","grid":[2,1050,1],"threads":256,"params":[2048, 512, 64, 925353388, 1050, 1259902592],"buffers":["b13", "b57", "b15", "b58", "b59"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_128x6144","grid":[17,1,1],"threads":128,"params":[6144, 1050, 128, 6528, 1],"buffers":["b60", "b11", "b11", "b20"]}
+{"name":"idx_k","grid":[1050,1,1],"threads":128,"params":[128, 64, 925353388, 1050, 1259902592],"buffers":["b20", "b61", "b62", "b63"]}
+{"name":"to_half","grid":[8,1050,1],"threads":256,"params":[2048, 1050, 0, 2048, 0, 0],"buffers":["b13", "b11"]}
+{"name":"gemm_q8_4096x2048","grid":[17,64,1],"threads":128,"params":[2048, 1050, 4096, 2176, 64],"buffers":["b155", "b11", "b11", "b151"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_32x6144","grid":[17,1,1],"threads":128,"params":[6144, 1050, 32, 6528, 1],"buffers":["b156", "b11", "b11", "b153"]}
+{"name":"idx_score","grid":[9,1050,1],"threads":256,"params":[32, 128, 64, 1050, 1259902592, 1015021568, 4096, 2100],"buffers":["b151", "b153", "b63", "b154"]}
+{"name":"idx_topk","grid":[1050,1,1],"threads":1024,"params":[2048, 1050, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"to_half","grid":[8,1050,1],"threads":256,"params":[2048, 1050, 0, 2048, 0, 0],"buffers":["b13", "b11"]}
+{"name":"gemm_q8_16384x2048","grid":[17,256,1],"threads":128,"params":[2048, 1050, 16384, 2176, 256],"buffers":["b64", "b11", "b11", "b25"]}
+{"name":"to_half","grid":[64,1050,1],"threads":256,"params":[16384, 1050, 0, 16384, 0, 0],"buffers":["b25", "b11"]}
+{"name":"gemm_q8_32768x192_grouped","grid":[17,512,1],"threads":128,"params":[192, 1050, 32768, 204, 512, 16384, 512, 256],"buffers":["b65", "b11", "b11", "b27"]}
+{"name":"attn","grid":[16,1050,1],"threads":128,"params":[64, 256, 1050, 1031798784, 1, 0, 1259902592, 2048],"buffers":["b27", "b25", "b59", "b66", "b29", "b30", "b31", "b32"]}
+{"name":"to_half","grid":[128,1050,1],"threads":256,"params":[32768, 1050, 0, 32768, 0, 0],"buffers":["b29", "b11"]}
+{"name":"gemm_q8_16384x512_grouped","grid":[17,256,1],"threads":128,"params":[512, 1050, 16384, 544, 256, 32768, 256, 512],"buffers":["b67", "b11", "b11", "b34"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_16384x6144","grid":[17,256,1],"threads":128,"params":[6144, 1050, 16384, 6528, 256],"buffers":["b68", "b11", "b11", "b36"]}
+{"name":"gate_mul","grid":[67200,1,1],"threads":256,"params":[17203200],"buffers":["b34", "b36"]}
+{"name":"to_half_scaled","grid":[1050,1,1],"threads":256,"params":[16384, 16384],"buffers":["b34", "b11", "b37"]}
+{"name":"gemm_q8_6144x16384","grid":[17,48,1],"threads":128,"params":[16384, 1050, 6144, 17408, 48],"buffers":["b69", "b11", "b11", "b39"]}
+{"name":"row_unscale","grid":[24,1050,1],"threads":256,"params":[6144],"buffers":["b39", "b37"]}
+{"name":"hc_post_dots","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b70", "b5"]}
+{"name":"hc_mix","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b71", "b72", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1050,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b73"]}
+{"name":"router_f32ks","grid":[128,1,1050],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b74", "b8", "b75"]}
+{"name":"route","grid":[1050,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b76", "b77", "b78"]}
+{"name":"moe_map","grid":[256,1,1],"threads":256,"params":[8400, 256, 8],"buffers":["b77", "b79", "b80", "b81"]}
+{"name":"gather_half","grid":[24,8400,1],"threads":256,"params":[6144],"buffers":["b8", "b79", "b82"]}
+{"name":"gemm_id_pair_iq3s","grid":[2,16,512],"threads":128,"params":[6144, 8400, 2048, 2640, 5406720, 256],"buffers":["b83", "b82", "b82", "b45", "b81", "b84", "b47"]}
+{"name":"swiglu_h","grid":[67200,1,1],"threads":256,"params":[17203200, 1092616192, 0],"buffers":["b45", "b47", "b85", "b45"]}
+{"name":"gemm_id_down_iq4xs","grid":[2,96,256],"threads":128,"params":[2048, 8400, 6144, 1088, 6684672, 256],"buffers":["b86", "b85", "b85", "b87", "b81", "b86", "b87"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b88", "b11", "b11", "b89"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b90", "b11", "b11", "b91"]}
+{"name":"swiglu_f","grid":[8400,1,1],"threads":256,"params":[2150400, 0, 1],"buffers":["b89", "b91", "b85", "b92"]}
+{"name":"to_half_scaled","grid":[1050,1,1],"threads":256,"params":[2048, 2048],"buffers":["b92", "b11", "b37"]}
+{"name":"gemm_q8_6144x2048","grid":[17,96,1],"threads":128,"params":[2048, 1050, 6144, 2176, 96],"buffers":["b93", "b11", "b11", "b94"]}
+{"name":"row_unscale","grid":[24,1050,1],"threads":256,"params":[6144],"buffers":["b94", "b37"]}
+{"name":"combine","grid":[24,1050,1],"threads":256,"params":[6144, 8],"buffers":["b87", "b80", "b78", "b94", "b50"]}
+{"name":"hc_post_dots","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b95", "b5"]}
+{"name":"hc_mix","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b96", "b97", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1050,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b98"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b99", "b11", "b11", "b13"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_576x6144","grid":[17,5,1],"threads":128,"params":[6144, 1050, 576, 6528, 5],"buffers":["b100", "b11", "b11", "b15"]}
+{"name":"qkv","grid":[2,1050,1],"threads":256,"params":[2048, 512, 64, 925353388, 1050, 1259902592],"buffers":["b13", "b101", "b15", "b102", "b103"]}
+{"name":"to_half","grid":[8,1050,1],"threads":256,"params":[2048, 1050, 0, 2048, 0, 0],"buffers":["b13", "b11"]}
+{"name":"gemm_q8_16384x2048","grid":[17,256,1],"threads":128,"params":[2048, 1050, 16384, 2176, 256],"buffers":["b104", "b11", "b11", "b25"]}
+{"name":"to_half","grid":[64,1050,1],"threads":256,"params":[16384, 1050, 0, 16384, 0, 0],"buffers":["b25", "b11"]}
+{"name":"gemm_q8_32768x192_grouped","grid":[17,512,1],"threads":128,"params":[192, 1050, 32768, 204, 512, 16384, 512, 256],"buffers":["b105", "b11", "b11", "b27"]}
+{"name":"attn","grid":[16,1050,1],"threads":128,"params":[64, 256, 1050, 1031798784, 1, 0, 1259902592, 2048],"buffers":["b27", "b25", "b103", "b106", "b29", "b30", "b31", "b32"]}
+{"name":"to_half","grid":[128,1050,1],"threads":256,"params":[32768, 1050, 0, 32768, 0, 0],"buffers":["b29", "b11"]}
+{"name":"gemm_q8_16384x512_grouped","grid":[17,256,1],"threads":128,"params":[512, 1050, 16384, 544, 256, 32768, 256, 512],"buffers":["b107", "b11", "b11", "b34"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_16384x6144","grid":[17,256,1],"threads":128,"params":[6144, 1050, 16384, 6528, 256],"buffers":["b108", "b11", "b11", "b36"]}
+{"name":"gate_mul","grid":[67200,1,1],"threads":256,"params":[17203200],"buffers":["b34", "b36"]}
+{"name":"to_half_scaled","grid":[1050,1,1],"threads":256,"params":[16384, 16384],"buffers":["b34", "b11", "b37"]}
+{"name":"gemm_q8_6144x16384","grid":[17,48,1],"threads":128,"params":[16384, 1050, 6144, 17408, 48],"buffers":["b109", "b11", "b11", "b39"]}
+{"name":"row_unscale","grid":[24,1050,1],"threads":256,"params":[6144],"buffers":["b39", "b37"]}
+{"name":"hc_post_dots","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b110", "b5"]}
+{"name":"hc_mix","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b111", "b112", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1050,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b113"]}
+{"name":"router_f32ks","grid":[128,1,1050],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b114", "b8", "b75"]}
+{"name":"route","grid":[1050,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b115", "b77", "b78"]}
+{"name":"moe_map","grid":[256,1,1],"threads":256,"params":[8400, 256, 8],"buffers":["b77", "b79", "b80", "b81"]}
+{"name":"gather_half","grid":[24,8400,1],"threads":256,"params":[6144],"buffers":["b8", "b79", "b82"]}
+{"name":"gemm_id_pair_iq3s","grid":[2,16,512],"threads":128,"params":[6144, 8400, 2048, 2640, 5406720, 256],"buffers":["b116", "b82", "b82", "b45", "b81", "b117", "b47"]}
+{"name":"swiglu_h","grid":[67200,1,1],"threads":256,"params":[17203200, 1092616192, 0],"buffers":["b45", "b47", "b85", "b45"]}
+{"name":"gemm_id_down_iq4xs","grid":[2,96,256],"threads":128,"params":[2048, 8400, 6144, 1088, 6684672, 256],"buffers":["b118", "b85", "b85", "b87", "b81", "b118", "b87"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b119", "b11", "b11", "b89"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b120", "b11", "b11", "b91"]}
+{"name":"swiglu_f","grid":[8400,1,1],"threads":256,"params":[2150400, 0, 1],"buffers":["b89", "b91", "b85", "b92"]}
+{"name":"to_half_scaled","grid":[1050,1,1],"threads":256,"params":[2048, 2048],"buffers":["b92", "b11", "b37"]}
+{"name":"gemm_q8_6144x2048","grid":[17,96,1],"threads":128,"params":[2048, 1050, 6144, 2176, 96],"buffers":["b121", "b11", "b11", "b94"]}
+{"name":"row_unscale","grid":[24,1050,1],"threads":256,"params":[6144],"buffers":["b94", "b37"]}
+{"name":"combine","grid":[24,1050,1],"threads":256,"params":[6144, 8],"buffers":["b87", "b80", "b78", "b94", "b50"]}
+{"name":"hc_post_dots","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b122", "b5"]}
+{"name":"hc_mix","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b123", "b124", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1050,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b125"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b126", "b11", "b11", "b13"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_576x6144","grid":[17,5,1],"threads":128,"params":[6144, 1050, 576, 6528, 5],"buffers":["b127", "b11", "b11", "b15"]}
+{"name":"qkv","grid":[2,1050,1],"threads":256,"params":[2048, 512, 64, 925353388, 1050, 1259902592],"buffers":["b13", "b128", "b15", "b129", "b130"]}
+{"name":"to_half","grid":[8,1050,1],"threads":256,"params":[2048, 1050, 0, 2048, 0, 0],"buffers":["b13", "b11"]}
+{"name":"gemm_q8_16384x2048","grid":[17,256,1],"threads":128,"params":[2048, 1050, 16384, 2176, 256],"buffers":["b131", "b11", "b11", "b25"]}
+{"name":"to_half","grid":[64,1050,1],"threads":256,"params":[16384, 1050, 0, 16384, 0, 0],"buffers":["b25", "b11"]}
+{"name":"gemm_q8_32768x192_grouped","grid":[17,512,1],"threads":128,"params":[192, 1050, 32768, 204, 512, 16384, 512, 256],"buffers":["b132", "b11", "b11", "b27"]}
+{"name":"attn","grid":[16,1050,1],"threads":128,"params":[64, 256, 1050, 1031798784, 1, 0, 1259902592, 2048],"buffers":["b27", "b25", "b130", "b133", "b29", "b30", "b31", "b32"]}
+{"name":"to_half","grid":[128,1050,1],"threads":256,"params":[32768, 1050, 0, 32768, 0, 0],"buffers":["b29", "b11"]}
+{"name":"gemm_q8_16384x512_grouped","grid":[17,256,1],"threads":128,"params":[512, 1050, 16384, 544, 256, 32768, 256, 512],"buffers":["b134", "b11", "b11", "b34"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_16384x6144","grid":[17,256,1],"threads":128,"params":[6144, 1050, 16384, 6528, 256],"buffers":["b135", "b11", "b11", "b36"]}
+{"name":"gate_mul","grid":[67200,1,1],"threads":256,"params":[17203200],"buffers":["b34", "b36"]}
+{"name":"to_half_scaled","grid":[1050,1,1],"threads":256,"params":[16384, 16384],"buffers":["b34", "b11", "b37"]}
+{"name":"gemm_q8_6144x16384","grid":[17,48,1],"threads":128,"params":[16384, 1050, 6144, 17408, 48],"buffers":["b136", "b11", "b11", "b39"]}
+{"name":"row_unscale","grid":[24,1050,1],"threads":256,"params":[6144],"buffers":["b39", "b37"]}
+{"name":"hc_post_dots","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b137", "b5"]}
+{"name":"hc_mix","grid":[24,1050,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b138", "b139", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1050,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b140"]}
+{"name":"router_f32ks","grid":[128,1,1050],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b141", "b8", "b75"]}
+{"name":"route","grid":[1050,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b142", "b77", "b78"]}
+{"name":"moe_map","grid":[256,1,1],"threads":256,"params":[8400, 256, 8],"buffers":["b77", "b79", "b80", "b81"]}
+{"name":"gather_half","grid":[24,8400,1],"threads":256,"params":[6144],"buffers":["b8", "b79", "b82"]}
+{"name":"gemm_id_pair_iq3s","grid":[2,16,512],"threads":128,"params":[6144, 8400, 2048, 2640, 5406720, 256],"buffers":["b143", "b82", "b82", "b45", "b81", "b144", "b47"]}
+{"name":"swiglu_h","grid":[67200,1,1],"threads":256,"params":[17203200, 1092616192, 0],"buffers":["b45", "b47", "b85", "b45"]}
+{"name":"gemm_id_down_iq4xs","grid":[2,96,256],"threads":128,"params":[2048, 8400, 6144, 1088, 6684672, 256],"buffers":["b145", "b85", "b85", "b87", "b81", "b145", "b87"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b146", "b11", "b11", "b89"]}
+{"name":"to_half","grid":[24,1050,1],"threads":256,"params":[6144, 1050, 0, 6144, 0, 0],"buffers":["b8", "b11"]}
+{"name":"gemm_q8_2048x6144","grid":[17,16,1],"threads":128,"params":[6144, 1050, 2048, 6528, 16],"buffers":["b147", "b11", "b11", "b91"]}
+{"name":"swiglu_f","grid":[8400,1,1],"threads":256,"params":[2150400, 0, 1],"buffers":["b89", "b91", "b85", "b92"]}
+{"name":"to_half_scaled","grid":[1050,1,1],"threads":256,"params":[2048, 2048],"buffers":["b92", "b11", "b37"]}
+{"name":"gemm_q8_6144x2048","grid":[17,96,1],"threads":128,"params":[2048, 1050, 6144, 2176, 96],"buffers":["b148", "b11", "b11", "b94"]}
+{"name":"row_unscale","grid":[24,1050,1],"threads":256,"params":[6144],"buffers":["b94", "b37"]}
+{"name":"combine","grid":[24,1050,1],"threads":256,"params":[6144, 8],"buffers":["b87", "b80", "b78", "b94", "b50"]}
+{"name":"hc_post_dots","grid":[24,1050,1],"threads":256,"params":[6144, 4, 4, 26112, 0],"buffers":["b2", "b50", "b3", "b149", "b5"]}
+{"name":"hc_head","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 24, 925353388, 897988541, 1073741824, 1],"buffers":["b157", "b158", "b159", "b160", "b161", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b161", "b9", "b162"]}
+{"name":"gemv_q8_120832x6144","grid":[120832,1,1],"threads":128,"params":[6144, 120832, 6528, 6144, 120832, 0, 0],"buffers":["b163", "b161", "b164"]}
+{"name":"argmax","grid":[1,1,1],"threads":1024,"params":[120832],"buffers":["b164", "b165"]}
+{"call":"call","nt":2,"pos":0}
+{"call":"chunk","nt":1,"pos":2100}
+{"name":"embed","grid":[24,1,1],"threads":256,"params":[6144, 6528, 4, 120832],"buffers":["b0", "b1", "b2"]}
+{"name":"hc_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 1],"buffers":["b2", "b2", "b3", "b4", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b6", "b7", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b10"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b12", "b14", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2100, 1259902592],"buffers":["b13", "b16", "b15", "b17", "b18"]}
+{"name":"gemv_q8_128x6144","grid":[128,1,1],"threads":128,"params":[6144, 128, 6528, 6144, 128, 0, 0],"buffers":["b19", "b8", "b20"]}
+{"name":"idx_k","grid":[1,1,1],"threads":128,"params":[128, 64, 925353388, 2100, 1259902592],"buffers":["b20", "b21", "b22", "b23"]}
+{"name":"gemv_q8r4_4096x2048","grid":[1024,1,1],"threads":128,"params":[2048, 4096, 2176, 2048, 4096, 0, 0],"buffers":["b150", "b13", "b151"]}
+{"name":"gemv_q8_32x6144","grid":[32,1,1],"threads":128,"params":[6144, 32, 6528, 6144, 32, 0, 0],"buffers":["b152", "b8", "b153"]}
+{"name":"idx_score","grid":[9,1,1],"threads":256,"params":[32, 128, 64, 2100, 1259902592, 1015021568, 4096, 2101],"buffers":["b151", "b153", "b23", "b154"]}
+{"name":"idx_topk","grid":[1,1,1],"threads":1024,"params":[2048, 2100, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b24", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b26", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2100, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b18", "b28", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2100, 2048],"buffers":["b166", "b30", "b28", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b33", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b35", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b38", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b40", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b41", "b42", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b43"]}
+{"name":"glu_q8","grid":[9216,1,1],"threads":64,"params":[6144, 18432, 6528, 6528, 120324096, 120324096, 1, 0, 0],"buffers":["b44", "b46", "b8", "b8", "b48"]}
+{"name":"gemv_q8_6144x18432","grid":[6144,1,1],"threads":128,"params":[18432, 6144, 19584, 18432, 6144, 0, 0],"buffers":["b49", "b48", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b51", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b52", "b53", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b54"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b55", "b56", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2100, 1259902592],"buffers":["b13", "b57", "b15", "b58", "b59"]}
+{"name":"gemv_q8_128x6144","grid":[128,1,1],"threads":128,"params":[6144, 128, 6528, 6144, 128, 0, 0],"buffers":["b60", "b8", "b20"]}
+{"name":"idx_k","grid":[1,1,1],"threads":128,"params":[128, 64, 925353388, 2100, 1259902592],"buffers":["b20", "b61", "b62", "b63"]}
+{"name":"gemv_q8r4_4096x2048","grid":[1024,1,1],"threads":128,"params":[2048, 4096, 2176, 2048, 4096, 0, 0],"buffers":["b155", "b13", "b151"]}
+{"name":"gemv_q8_32x6144","grid":[32,1,1],"threads":128,"params":[6144, 32, 6528, 6144, 32, 0, 0],"buffers":["b156", "b8", "b153"]}
+{"name":"idx_score","grid":[9,1,1],"threads":256,"params":[32, 128, 64, 2100, 1259902592, 1015021568, 4096, 2101],"buffers":["b151", "b153", "b63", "b154"]}
+{"name":"idx_topk","grid":[1,1,1],"threads":1024,"params":[2048, 2100, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b64", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b65", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2100, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b59", "b66", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2100, 2048],"buffers":["b166", "b30", "b66", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b67", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b68", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b69", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b70", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b71", "b72", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b73"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b74", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b76", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b83", "b84", "b8", "b77", "b48", "b88", "b90", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b86", "b48", "b77", "b78", "b93", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b95", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b96", "b97", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b98"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b99", "b100", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2100, 1259902592],"buffers":["b13", "b101", "b15", "b102", "b103"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b104", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b105", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2100, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b103", "b106", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2100, 2048],"buffers":["b166", "b30", "b106", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b107", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b108", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b109", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b110", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b111", "b112", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b113"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b114", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b115", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b116", "b117", "b8", "b77", "b48", "b119", "b120", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b118", "b48", "b77", "b78", "b121", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b122", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b123", "b124", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b125"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b126", "b127", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2100, 1259902592],"buffers":["b13", "b128", "b15", "b129", "b130"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b131", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b132", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2100, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b130", "b133", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2100, 2048],"buffers":["b166", "b30", "b133", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b134", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b135", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b136", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b137", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b138", "b139", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b140"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b141", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b142", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b143", "b144", "b8", "b77", "b48", "b146", "b147", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b145", "b48", "b77", "b78", "b148", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 26112, 0],"buffers":["b2", "b50", "b3", "b149", "b5"]}
+{"name":"hc_head","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 24, 925353388, 897988541, 1073741824, 1],"buffers":["b2", "b5", "b159", "b160", "b161", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b161", "b9", "b162"]}
+{"name":"gemv_q8_120832x6144","grid":[120832,1,1],"threads":128,"params":[6144, 120832, 6528, 6144, 120832, 0, 0],"buffers":["b163", "b161", "b164"]}
+{"name":"argmax","grid":[1,1,1],"threads":1024,"params":[120832],"buffers":["b164", "b165"]}
+{"call":"call","nt":3,"pos":0}
+{"call":"chunk","nt":1,"pos":2101}
+{"name":"embed","grid":[24,1,1],"threads":256,"params":[6144, 6528, 4, 120832],"buffers":["b0", "b1", "b2"]}
+{"name":"hc_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 1],"buffers":["b2", "b2", "b3", "b4", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b6", "b7", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b10"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b12", "b14", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2101, 1259902592],"buffers":["b13", "b16", "b15", "b17", "b18"]}
+{"name":"gemv_q8_128x6144","grid":[128,1,1],"threads":128,"params":[6144, 128, 6528, 6144, 128, 0, 0],"buffers":["b19", "b8", "b20"]}
+{"name":"idx_k","grid":[1,1,1],"threads":128,"params":[128, 64, 925353388, 2101, 1259902592],"buffers":["b20", "b21", "b22", "b23"]}
+{"name":"gemv_q8r4_4096x2048","grid":[1024,1,1],"threads":128,"params":[2048, 4096, 2176, 2048, 4096, 0, 0],"buffers":["b150", "b13", "b151"]}
+{"name":"gemv_q8_32x6144","grid":[32,1,1],"threads":128,"params":[6144, 32, 6528, 6144, 32, 0, 0],"buffers":["b152", "b8", "b153"]}
+{"name":"idx_score","grid":[9,1,1],"threads":256,"params":[32, 128, 64, 2101, 1259902592, 1015021568, 4096, 2102],"buffers":["b151", "b153", "b23", "b154"]}
+{"name":"idx_topk","grid":[1,1,1],"threads":1024,"params":[2048, 2101, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b24", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b26", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2101, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b18", "b28", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2101, 2048],"buffers":["b166", "b30", "b28", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b33", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b35", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b38", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b40", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b41", "b42", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b43"]}
+{"name":"glu_q8","grid":[9216,1,1],"threads":64,"params":[6144, 18432, 6528, 6528, 120324096, 120324096, 1, 0, 0],"buffers":["b44", "b46", "b8", "b8", "b48"]}
+{"name":"gemv_q8_6144x18432","grid":[6144,1,1],"threads":128,"params":[18432, 6144, 19584, 18432, 6144, 0, 0],"buffers":["b49", "b48", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b51", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b52", "b53", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b54"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b55", "b56", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2101, 1259902592],"buffers":["b13", "b57", "b15", "b58", "b59"]}
+{"name":"gemv_q8_128x6144","grid":[128,1,1],"threads":128,"params":[6144, 128, 6528, 6144, 128, 0, 0],"buffers":["b60", "b8", "b20"]}
+{"name":"idx_k","grid":[1,1,1],"threads":128,"params":[128, 64, 925353388, 2101, 1259902592],"buffers":["b20", "b61", "b62", "b63"]}
+{"name":"gemv_q8r4_4096x2048","grid":[1024,1,1],"threads":128,"params":[2048, 4096, 2176, 2048, 4096, 0, 0],"buffers":["b155", "b13", "b151"]}
+{"name":"gemv_q8_32x6144","grid":[32,1,1],"threads":128,"params":[6144, 32, 6528, 6144, 32, 0, 0],"buffers":["b156", "b8", "b153"]}
+{"name":"idx_score","grid":[9,1,1],"threads":256,"params":[32, 128, 64, 2101, 1259902592, 1015021568, 4096, 2102],"buffers":["b151", "b153", "b63", "b154"]}
+{"name":"idx_topk","grid":[1,1,1],"threads":1024,"params":[2048, 2101, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b64", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b65", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2101, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b59", "b66", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2101, 2048],"buffers":["b166", "b30", "b66", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b67", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b68", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b69", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b70", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b71", "b72", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b73"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b74", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b76", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b83", "b84", "b8", "b77", "b48", "b88", "b90", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b86", "b48", "b77", "b78", "b93", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b95", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b96", "b97", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b98"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b99", "b100", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2101, 1259902592],"buffers":["b13", "b101", "b15", "b102", "b103"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b104", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b105", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2101, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b103", "b106", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2101, 2048],"buffers":["b166", "b30", "b106", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b107", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b108", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b109", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b110", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b111", "b112", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b113"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b114", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b115", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b116", "b117", "b8", "b77", "b48", "b119", "b120", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b118", "b48", "b77", "b78", "b121", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b122", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b123", "b124", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b125"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b126", "b127", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2101, 1259902592],"buffers":["b13", "b128", "b15", "b129", "b130"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b131", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b132", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2101, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b130", "b133", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2101, 2048],"buffers":["b166", "b30", "b133", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b134", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b135", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b136", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b137", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b138", "b139", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b140"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b141", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b142", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b143", "b144", "b8", "b77", "b48", "b146", "b147", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b145", "b48", "b77", "b78", "b148", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 26112, 0],"buffers":["b2", "b50", "b3", "b149", "b5"]}
+{"name":"hc_head","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 24, 925353388, 897988541, 1073741824, 1],"buffers":["b2", "b5", "b159", "b160", "b161", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b161", "b9", "b162"]}
+{"name":"gemv_q8_120832x6144","grid":[120832,1,1],"threads":128,"params":[6144, 120832, 6528, 6144, 120832, 0, 0],"buffers":["b163", "b161", "b164"]}
+{"name":"argmax","grid":[1,1,1],"threads":1024,"params":[120832],"buffers":["b164", "b165"]}
+{"call":"call","nt":4,"pos":0}
+{"call":"chunk","nt":1,"pos":2102}
+{"name":"embed","grid":[24,1,1],"threads":256,"params":[6144, 6528, 4, 120832],"buffers":["b0", "b1", "b2"]}
+{"name":"hc_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 1],"buffers":["b2", "b2", "b3", "b4", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b6", "b7", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b10"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b12", "b14", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2102, 1259902592],"buffers":["b13", "b16", "b15", "b17", "b18"]}
+{"name":"gemv_q8_128x6144","grid":[128,1,1],"threads":128,"params":[6144, 128, 6528, 6144, 128, 0, 0],"buffers":["b19", "b8", "b20"]}
+{"name":"idx_k","grid":[1,1,1],"threads":128,"params":[128, 64, 925353388, 2102, 1259902592],"buffers":["b20", "b21", "b22", "b23"]}
+{"name":"gemv_q8r4_4096x2048","grid":[1024,1,1],"threads":128,"params":[2048, 4096, 2176, 2048, 4096, 0, 0],"buffers":["b150", "b13", "b151"]}
+{"name":"gemv_q8_32x6144","grid":[32,1,1],"threads":128,"params":[6144, 32, 6528, 6144, 32, 0, 0],"buffers":["b152", "b8", "b153"]}
+{"name":"idx_score","grid":[9,1,1],"threads":256,"params":[32, 128, 64, 2102, 1259902592, 1015021568, 4096, 2103],"buffers":["b151", "b153", "b23", "b154"]}
+{"name":"idx_topk","grid":[1,1,1],"threads":1024,"params":[2048, 2102, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b24", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b26", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2102, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b18", "b28", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2102, 2048],"buffers":["b166", "b30", "b28", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b33", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b35", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b38", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b40", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b41", "b42", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b43"]}
+{"name":"glu_q8","grid":[9216,1,1],"threads":64,"params":[6144, 18432, 6528, 6528, 120324096, 120324096, 1, 0, 0],"buffers":["b44", "b46", "b8", "b8", "b48"]}
+{"name":"gemv_q8_6144x18432","grid":[6144,1,1],"threads":128,"params":[18432, 6144, 19584, 18432, 6144, 0, 0],"buffers":["b49", "b48", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b51", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b52", "b53", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b54"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b55", "b56", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2102, 1259902592],"buffers":["b13", "b57", "b15", "b58", "b59"]}
+{"name":"gemv_q8_128x6144","grid":[128,1,1],"threads":128,"params":[6144, 128, 6528, 6144, 128, 0, 0],"buffers":["b60", "b8", "b20"]}
+{"name":"idx_k","grid":[1,1,1],"threads":128,"params":[128, 64, 925353388, 2102, 1259902592],"buffers":["b20", "b61", "b62", "b63"]}
+{"name":"gemv_q8r4_4096x2048","grid":[1024,1,1],"threads":128,"params":[2048, 4096, 2176, 2048, 4096, 0, 0],"buffers":["b155", "b13", "b151"]}
+{"name":"gemv_q8_32x6144","grid":[32,1,1],"threads":128,"params":[6144, 32, 6528, 6144, 32, 0, 0],"buffers":["b156", "b8", "b153"]}
+{"name":"idx_score","grid":[9,1,1],"threads":256,"params":[32, 128, 64, 2102, 1259902592, 1015021568, 4096, 2103],"buffers":["b151", "b153", "b63", "b154"]}
+{"name":"idx_topk","grid":[1,1,1],"threads":1024,"params":[2048, 2102, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b64", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b65", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2102, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b59", "b66", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2102, 2048],"buffers":["b166", "b30", "b66", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b67", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b68", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b69", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b70", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b71", "b72", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b73"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b74", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b76", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b83", "b84", "b8", "b77", "b48", "b88", "b90", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b86", "b48", "b77", "b78", "b93", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b95", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b96", "b97", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b98"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b99", "b100", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2102, 1259902592],"buffers":["b13", "b101", "b15", "b102", "b103"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b104", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b105", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2102, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b103", "b106", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2102, 2048],"buffers":["b166", "b30", "b106", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b107", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b108", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b109", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b110", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b111", "b112", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b113"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b114", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b115", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b116", "b117", "b8", "b77", "b48", "b119", "b120", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b118", "b48", "b77", "b78", "b121", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b122", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b123", "b124", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b125"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b126", "b127", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2102, 1259902592],"buffers":["b13", "b128", "b15", "b129", "b130"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b131", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b132", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2102, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b130", "b133", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2102, 2048],"buffers":["b166", "b30", "b133", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b134", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b135", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b136", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b137", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b138", "b139", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b140"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b141", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b142", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b143", "b144", "b8", "b77", "b48", "b146", "b147", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b145", "b48", "b77", "b78", "b148", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 26112, 0],"buffers":["b2", "b50", "b3", "b149", "b5"]}
+{"name":"hc_head","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 24, 925353388, 897988541, 1073741824, 1],"buffers":["b2", "b5", "b159", "b160", "b161", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b161", "b9", "b162"]}
+{"name":"gemv_q8_120832x6144","grid":[120832,1,1],"threads":128,"params":[6144, 120832, 6528, 6144, 120832, 0, 0],"buffers":["b163", "b161", "b164"]}
+{"name":"argmax","grid":[1,1,1],"threads":1024,"params":[120832],"buffers":["b164", "b165"]}
+{"call":"call","nt":5,"pos":0}
+{"call":"chunk","nt":1,"pos":2103}
+{"name":"embed","grid":[24,1,1],"threads":256,"params":[6144, 6528, 4, 120832],"buffers":["b0", "b1", "b2"]}
+{"name":"hc_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 1],"buffers":["b2", "b2", "b3", "b4", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b6", "b7", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b10"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b12", "b14", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2103, 1259902592],"buffers":["b13", "b16", "b15", "b17", "b18"]}
+{"name":"gemv_q8_128x6144","grid":[128,1,1],"threads":128,"params":[6144, 128, 6528, 6144, 128, 0, 0],"buffers":["b19", "b8", "b20"]}
+{"name":"idx_k","grid":[1,1,1],"threads":128,"params":[128, 64, 925353388, 2103, 1259902592],"buffers":["b20", "b21", "b22", "b23"]}
+{"name":"gemv_q8r4_4096x2048","grid":[1024,1,1],"threads":128,"params":[2048, 4096, 2176, 2048, 4096, 0, 0],"buffers":["b150", "b13", "b151"]}
+{"name":"gemv_q8_32x6144","grid":[32,1,1],"threads":128,"params":[6144, 32, 6528, 6144, 32, 0, 0],"buffers":["b152", "b8", "b153"]}
+{"name":"idx_score","grid":[9,1,1],"threads":256,"params":[32, 128, 64, 2103, 1259902592, 1015021568, 4096, 2104],"buffers":["b151", "b153", "b23", "b154"]}
+{"name":"idx_topk","grid":[1,1,1],"threads":1024,"params":[2048, 2103, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b24", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b26", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2103, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b18", "b28", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2103, 2048],"buffers":["b166", "b30", "b28", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b33", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b35", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b38", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b40", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b41", "b42", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b43"]}
+{"name":"glu_q8","grid":[9216,1,1],"threads":64,"params":[6144, 18432, 6528, 6528, 120324096, 120324096, 1, 0, 0],"buffers":["b44", "b46", "b8", "b8", "b48"]}
+{"name":"gemv_q8_6144x18432","grid":[6144,1,1],"threads":128,"params":[18432, 6144, 19584, 18432, 6144, 0, 0],"buffers":["b49", "b48", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b51", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b52", "b53", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b54"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b55", "b56", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2103, 1259902592],"buffers":["b13", "b57", "b15", "b58", "b59"]}
+{"name":"gemv_q8_128x6144","grid":[128,1,1],"threads":128,"params":[6144, 128, 6528, 6144, 128, 0, 0],"buffers":["b60", "b8", "b20"]}
+{"name":"idx_k","grid":[1,1,1],"threads":128,"params":[128, 64, 925353388, 2103, 1259902592],"buffers":["b20", "b61", "b62", "b63"]}
+{"name":"gemv_q8r4_4096x2048","grid":[1024,1,1],"threads":128,"params":[2048, 4096, 2176, 2048, 4096, 0, 0],"buffers":["b155", "b13", "b151"]}
+{"name":"gemv_q8_32x6144","grid":[32,1,1],"threads":128,"params":[6144, 32, 6528, 6144, 32, 0, 0],"buffers":["b156", "b8", "b153"]}
+{"name":"idx_score","grid":[9,1,1],"threads":256,"params":[32, 128, 64, 2103, 1259902592, 1015021568, 4096, 2104],"buffers":["b151", "b153", "b63", "b154"]}
+{"name":"idx_topk","grid":[1,1,1],"threads":1024,"params":[2048, 2103, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b64", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b65", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2103, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b59", "b66", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2103, 2048],"buffers":["b166", "b30", "b66", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b67", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b68", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b69", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b70", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b71", "b72", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b73"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b74", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b76", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b83", "b84", "b8", "b77", "b48", "b88", "b90", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b86", "b48", "b77", "b78", "b93", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b95", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b96", "b97", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b98"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b99", "b100", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2103, 1259902592],"buffers":["b13", "b101", "b15", "b102", "b103"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b104", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b105", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2103, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b103", "b106", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2103, 2048],"buffers":["b166", "b30", "b106", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b107", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b108", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b109", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b110", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b111", "b112", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b113"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b114", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b115", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b116", "b117", "b8", "b77", "b48", "b119", "b120", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b118", "b48", "b77", "b78", "b121", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b122", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b123", "b124", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b125"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b126", "b127", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2103, 1259902592],"buffers":["b13", "b128", "b15", "b129", "b130"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b131", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b132", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2103, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b130", "b133", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2103, 2048],"buffers":["b166", "b30", "b133", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b134", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b135", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b136", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b137", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b138", "b139", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b140"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b141", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b142", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b143", "b144", "b8", "b77", "b48", "b146", "b147", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b145", "b48", "b77", "b78", "b148", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 26112, 0],"buffers":["b2", "b50", "b3", "b149", "b5"]}
+{"name":"hc_head","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 24, 925353388, 897988541, 1073741824, 1],"buffers":["b2", "b5", "b159", "b160", "b161", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b161", "b9", "b162"]}
+{"name":"gemv_q8_120832x6144","grid":[120832,1,1],"threads":128,"params":[6144, 120832, 6528, 6144, 120832, 0, 0],"buffers":["b163", "b161", "b164"]}
+{"name":"argmax","grid":[1,1,1],"threads":1024,"params":[120832],"buffers":["b164", "b165"]}
+{"call":"call","nt":6,"pos":0}
+{"call":"chunk","nt":1,"pos":2104}
+{"name":"embed","grid":[24,1,1],"threads":256,"params":[6144, 6528, 4, 120832],"buffers":["b0", "b1", "b2"]}
+{"name":"hc_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 1],"buffers":["b2", "b2", "b3", "b4", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b6", "b7", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b10"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b12", "b14", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2104, 1259902592],"buffers":["b13", "b16", "b15", "b17", "b18"]}
+{"name":"gemv_q8_128x6144","grid":[128,1,1],"threads":128,"params":[6144, 128, 6528, 6144, 128, 0, 0],"buffers":["b19", "b8", "b20"]}
+{"name":"idx_k","grid":[1,1,1],"threads":128,"params":[128, 64, 925353388, 2104, 1259902592],"buffers":["b20", "b21", "b22", "b23"]}
+{"name":"gemv_q8r4_4096x2048","grid":[1024,1,1],"threads":128,"params":[2048, 4096, 2176, 2048, 4096, 0, 0],"buffers":["b150", "b13", "b151"]}
+{"name":"gemv_q8_32x6144","grid":[32,1,1],"threads":128,"params":[6144, 32, 6528, 6144, 32, 0, 0],"buffers":["b152", "b8", "b153"]}
+{"name":"idx_score","grid":[9,1,1],"threads":256,"params":[32, 128, 64, 2104, 1259902592, 1015021568, 4096, 2105],"buffers":["b151", "b153", "b23", "b154"]}
+{"name":"idx_topk","grid":[1,1,1],"threads":1024,"params":[2048, 2104, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b24", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b26", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2104, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b18", "b28", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2104, 2048],"buffers":["b166", "b30", "b28", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b33", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b35", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b38", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b40", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b41", "b42", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b43"]}
+{"name":"glu_q8","grid":[9216,1,1],"threads":64,"params":[6144, 18432, 6528, 6528, 120324096, 120324096, 1, 0, 0],"buffers":["b44", "b46", "b8", "b8", "b48"]}
+{"name":"gemv_q8_6144x18432","grid":[6144,1,1],"threads":128,"params":[18432, 6144, 19584, 18432, 6144, 0, 0],"buffers":["b49", "b48", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b51", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b52", "b53", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b54"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b55", "b56", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2104, 1259902592],"buffers":["b13", "b57", "b15", "b58", "b59"]}
+{"name":"gemv_q8_128x6144","grid":[128,1,1],"threads":128,"params":[6144, 128, 6528, 6144, 128, 0, 0],"buffers":["b60", "b8", "b20"]}
+{"name":"idx_k","grid":[1,1,1],"threads":128,"params":[128, 64, 925353388, 2104, 1259902592],"buffers":["b20", "b61", "b62", "b63"]}
+{"name":"gemv_q8r4_4096x2048","grid":[1024,1,1],"threads":128,"params":[2048, 4096, 2176, 2048, 4096, 0, 0],"buffers":["b155", "b13", "b151"]}
+{"name":"gemv_q8_32x6144","grid":[32,1,1],"threads":128,"params":[6144, 32, 6528, 6144, 32, 0, 0],"buffers":["b156", "b8", "b153"]}
+{"name":"idx_score","grid":[9,1,1],"threads":256,"params":[32, 128, 64, 2104, 1259902592, 1015021568, 4096, 2105],"buffers":["b151", "b153", "b63", "b154"]}
+{"name":"idx_topk","grid":[1,1,1],"threads":1024,"params":[2048, 2104, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b64", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b65", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2104, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b59", "b66", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2104, 2048],"buffers":["b166", "b30", "b66", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b67", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b68", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b69", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b70", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b71", "b72", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b73"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b74", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b76", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b83", "b84", "b8", "b77", "b48", "b88", "b90", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b86", "b48", "b77", "b78", "b93", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b95", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b96", "b97", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b98"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b99", "b100", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2104, 1259902592],"buffers":["b13", "b101", "b15", "b102", "b103"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b104", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b105", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2104, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b103", "b106", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2104, 2048],"buffers":["b166", "b30", "b106", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b107", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b108", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b109", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b110", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b111", "b112", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b113"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b114", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b115", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b116", "b117", "b8", "b77", "b48", "b119", "b120", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b118", "b48", "b77", "b78", "b121", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b122", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b123", "b124", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b125"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b126", "b127", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2104, 1259902592],"buffers":["b13", "b128", "b15", "b129", "b130"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b131", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b132", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2104, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b130", "b133", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2104, 2048],"buffers":["b166", "b30", "b133", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b134", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b135", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b136", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b137", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b138", "b139", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b140"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b141", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b142", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b143", "b144", "b8", "b77", "b48", "b146", "b147", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b145", "b48", "b77", "b78", "b148", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 26112, 0],"buffers":["b2", "b50", "b3", "b149", "b5"]}
+{"name":"hc_head","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 24, 925353388, 897988541, 1073741824, 1],"buffers":["b2", "b5", "b159", "b160", "b161", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b161", "b9", "b162"]}
+{"name":"gemv_q8_120832x6144","grid":[120832,1,1],"threads":128,"params":[6144, 120832, 6528, 6144, 120832, 0, 0],"buffers":["b163", "b161", "b164"]}
+{"name":"argmax","grid":[1,1,1],"threads":1024,"params":[120832],"buffers":["b164", "b165"]}
+{"call":"chunk","nt":1,"pos":2105}
+{"name":"embed","grid":[24,1,1],"threads":256,"params":[6144, 6528, 4, 120832],"buffers":["b0", "b1", "b2"]}
+{"name":"hc_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 1],"buffers":["b2", "b2", "b3", "b4", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b6", "b7", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b10"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b12", "b14", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2105, 1259902592],"buffers":["b13", "b16", "b15", "b17", "b18"]}
+{"name":"gemv_q8_128x6144","grid":[128,1,1],"threads":128,"params":[6144, 128, 6528, 6144, 128, 0, 0],"buffers":["b19", "b8", "b20"]}
+{"name":"idx_k","grid":[1,1,1],"threads":128,"params":[128, 64, 925353388, 2105, 1259902592],"buffers":["b20", "b21", "b22", "b23"]}
+{"name":"gemv_q8r4_4096x2048","grid":[1024,1,1],"threads":128,"params":[2048, 4096, 2176, 2048, 4096, 0, 0],"buffers":["b150", "b13", "b151"]}
+{"name":"gemv_q8_32x6144","grid":[32,1,1],"threads":128,"params":[6144, 32, 6528, 6144, 32, 0, 0],"buffers":["b152", "b8", "b153"]}
+{"name":"idx_score","grid":[9,1,1],"threads":256,"params":[32, 128, 64, 2105, 1259902592, 1015021568, 4096, 2106],"buffers":["b151", "b153", "b23", "b154"]}
+{"name":"idx_topk","grid":[1,1,1],"threads":1024,"params":[2048, 2105, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b24", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b26", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2105, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b18", "b28", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2105, 2048],"buffers":["b166", "b30", "b28", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b33", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b35", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b38", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b40", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b41", "b42", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b43"]}
+{"name":"glu_q8","grid":[9216,1,1],"threads":64,"params":[6144, 18432, 6528, 6528, 120324096, 120324096, 1, 0, 0],"buffers":["b44", "b46", "b8", "b8", "b48"]}
+{"name":"gemv_q8_6144x18432","grid":[6144,1,1],"threads":128,"params":[18432, 6144, 19584, 18432, 6144, 0, 0],"buffers":["b49", "b48", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b51", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b52", "b53", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b54"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b55", "b56", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2105, 1259902592],"buffers":["b13", "b57", "b15", "b58", "b59"]}
+{"name":"gemv_q8_128x6144","grid":[128,1,1],"threads":128,"params":[6144, 128, 6528, 6144, 128, 0, 0],"buffers":["b60", "b8", "b20"]}
+{"name":"idx_k","grid":[1,1,1],"threads":128,"params":[128, 64, 925353388, 2105, 1259902592],"buffers":["b20", "b61", "b62", "b63"]}
+{"name":"gemv_q8r4_4096x2048","grid":[1024,1,1],"threads":128,"params":[2048, 4096, 2176, 2048, 4096, 0, 0],"buffers":["b155", "b13", "b151"]}
+{"name":"gemv_q8_32x6144","grid":[32,1,1],"threads":128,"params":[6144, 32, 6528, 6144, 32, 0, 0],"buffers":["b156", "b8", "b153"]}
+{"name":"idx_score","grid":[9,1,1],"threads":256,"params":[32, 128, 64, 2105, 1259902592, 1015021568, 4096, 2106],"buffers":["b151", "b153", "b63", "b154"]}
+{"name":"idx_topk","grid":[1,1,1],"threads":1024,"params":[2048, 2105, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b64", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b65", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2105, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b59", "b66", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2105, 2048],"buffers":["b166", "b30", "b66", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b67", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b68", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b69", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b70", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b71", "b72", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b73"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b74", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b76", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b83", "b84", "b8", "b77", "b48", "b88", "b90", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b86", "b48", "b77", "b78", "b93", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b95", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b96", "b97", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b98"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b99", "b100", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2105, 1259902592],"buffers":["b13", "b101", "b15", "b102", "b103"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b104", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b105", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2105, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b103", "b106", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2105, 2048],"buffers":["b166", "b30", "b106", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b107", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b108", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b109", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b110", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b111", "b112", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b113"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b114", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b115", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b116", "b117", "b8", "b77", "b48", "b119", "b120", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b118", "b48", "b77", "b78", "b121", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b122", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b123", "b124", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b125"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b126", "b127", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2105, 1259902592],"buffers":["b13", "b128", "b15", "b129", "b130"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b131", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b132", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2105, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b130", "b133", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2105, 2048],"buffers":["b166", "b30", "b133", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b134", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b135", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b136", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b137", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b138", "b139", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b140"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b141", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b142", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b143", "b144", "b8", "b77", "b48", "b146", "b147", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b145", "b48", "b77", "b78", "b148", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 26112, 0],"buffers":["b2", "b50", "b3", "b149", "b5"]}
+{"name":"hc_head","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 24, 925353388, 897988541, 1073741824, 1],"buffers":["b2", "b5", "b159", "b160", "b161", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b161", "b9", "b162"]}
+{"name":"gemv_q8_120832x6144","grid":[120832,1,1],"threads":128,"params":[6144, 120832, 6528, 6144, 120832, 0, 0],"buffers":["b163", "b161", "b164"]}
+{"name":"argmax","grid":[1,1,1],"threads":1024,"params":[120832],"buffers":["b164", "b165"]}
+{"call":"chunk","nt":1,"pos":2106}
+{"name":"embed","grid":[24,1,1],"threads":256,"params":[6144, 6528, 4, 120832],"buffers":["b0", "b1", "b2"]}
+{"name":"hc_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 1],"buffers":["b2", "b2", "b3", "b4", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b6", "b7", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b10"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b12", "b14", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2106, 1259902592],"buffers":["b13", "b16", "b15", "b17", "b18"]}
+{"name":"gemv_q8_128x6144","grid":[128,1,1],"threads":128,"params":[6144, 128, 6528, 6144, 128, 0, 0],"buffers":["b19", "b8", "b20"]}
+{"name":"idx_k","grid":[1,1,1],"threads":128,"params":[128, 64, 925353388, 2106, 1259902592],"buffers":["b20", "b21", "b22", "b23"]}
+{"name":"gemv_q8r4_4096x2048","grid":[1024,1,1],"threads":128,"params":[2048, 4096, 2176, 2048, 4096, 0, 0],"buffers":["b150", "b13", "b151"]}
+{"name":"gemv_q8_32x6144","grid":[32,1,1],"threads":128,"params":[6144, 32, 6528, 6144, 32, 0, 0],"buffers":["b152", "b8", "b153"]}
+{"name":"idx_score","grid":[9,1,1],"threads":256,"params":[32, 128, 64, 2106, 1259902592, 1015021568, 4096, 2107],"buffers":["b151", "b153", "b23", "b154"]}
+{"name":"idx_topk","grid":[1,1,1],"threads":1024,"params":[2048, 2106, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b24", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b26", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2106, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b18", "b28", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2106, 2048],"buffers":["b166", "b30", "b28", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b33", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b35", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b38", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b40", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b41", "b42", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b43"]}
+{"name":"glu_q8","grid":[9216,1,1],"threads":64,"params":[6144, 18432, 6528, 6528, 120324096, 120324096, 1, 0, 0],"buffers":["b44", "b46", "b8", "b8", "b48"]}
+{"name":"gemv_q8_6144x18432","grid":[6144,1,1],"threads":128,"params":[18432, 6144, 19584, 18432, 6144, 0, 0],"buffers":["b49", "b48", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b51", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b52", "b53", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b54"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b55", "b56", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2106, 1259902592],"buffers":["b13", "b57", "b15", "b58", "b59"]}
+{"name":"gemv_q8_128x6144","grid":[128,1,1],"threads":128,"params":[6144, 128, 6528, 6144, 128, 0, 0],"buffers":["b60", "b8", "b20"]}
+{"name":"idx_k","grid":[1,1,1],"threads":128,"params":[128, 64, 925353388, 2106, 1259902592],"buffers":["b20", "b61", "b62", "b63"]}
+{"name":"gemv_q8r4_4096x2048","grid":[1024,1,1],"threads":128,"params":[2048, 4096, 2176, 2048, 4096, 0, 0],"buffers":["b155", "b13", "b151"]}
+{"name":"gemv_q8_32x6144","grid":[32,1,1],"threads":128,"params":[6144, 32, 6528, 6144, 32, 0, 0],"buffers":["b156", "b8", "b153"]}
+{"name":"idx_score","grid":[9,1,1],"threads":256,"params":[32, 128, 64, 2106, 1259902592, 1015021568, 4096, 2107],"buffers":["b151", "b153", "b63", "b154"]}
+{"name":"idx_topk","grid":[1,1,1],"threads":1024,"params":[2048, 2106, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b64", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b65", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2106, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b59", "b66", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2106, 2048],"buffers":["b166", "b30", "b66", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b67", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b68", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b69", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b70", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b71", "b72", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b73"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b74", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b76", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b83", "b84", "b8", "b77", "b48", "b88", "b90", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b86", "b48", "b77", "b78", "b93", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b95", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b96", "b97", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b98"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b99", "b100", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2106, 1259902592],"buffers":["b13", "b101", "b15", "b102", "b103"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b104", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b105", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2106, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b103", "b106", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2106, 2048],"buffers":["b166", "b30", "b106", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b107", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b108", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b109", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b110", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b111", "b112", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b113"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b114", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b115", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b116", "b117", "b8", "b77", "b48", "b119", "b120", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b118", "b48", "b77", "b78", "b121", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b122", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b123", "b124", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b125"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b126", "b127", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2106, 1259902592],"buffers":["b13", "b128", "b15", "b129", "b130"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b131", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b132", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2106, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b130", "b133", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2106, 2048],"buffers":["b166", "b30", "b133", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b134", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b135", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b136", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b137", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b138", "b139", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b140"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b141", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b142", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b143", "b144", "b8", "b77", "b48", "b146", "b147", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b145", "b48", "b77", "b78", "b148", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 26112, 0],"buffers":["b2", "b50", "b3", "b149", "b5"]}
+{"name":"hc_head","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 24, 925353388, 897988541, 1073741824, 1],"buffers":["b2", "b5", "b159", "b160", "b161", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b161", "b9", "b162"]}
+{"name":"gemv_q8_120832x6144","grid":[120832,1,1],"threads":128,"params":[6144, 120832, 6528, 6144, 120832, 0, 0],"buffers":["b163", "b161", "b164"]}
+{"name":"argmax","grid":[1,1,1],"threads":1024,"params":[120832],"buffers":["b164", "b165"]}
+{"call":"chunk","nt":1,"pos":2107}
+{"name":"embed","grid":[24,1,1],"threads":256,"params":[6144, 6528, 4, 120832],"buffers":["b0", "b1", "b2"]}
+{"name":"hc_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 1],"buffers":["b2", "b2", "b3", "b4", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b6", "b7", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b10"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b12", "b14", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2107, 1259902592],"buffers":["b13", "b16", "b15", "b17", "b18"]}
+{"name":"gemv_q8_128x6144","grid":[128,1,1],"threads":128,"params":[6144, 128, 6528, 6144, 128, 0, 0],"buffers":["b19", "b8", "b20"]}
+{"name":"idx_k","grid":[1,1,1],"threads":128,"params":[128, 64, 925353388, 2107, 1259902592],"buffers":["b20", "b21", "b22", "b23"]}
+{"name":"gemv_q8r4_4096x2048","grid":[1024,1,1],"threads":128,"params":[2048, 4096, 2176, 2048, 4096, 0, 0],"buffers":["b150", "b13", "b151"]}
+{"name":"gemv_q8_32x6144","grid":[32,1,1],"threads":128,"params":[6144, 32, 6528, 6144, 32, 0, 0],"buffers":["b152", "b8", "b153"]}
+{"name":"idx_score","grid":[9,1,1],"threads":256,"params":[32, 128, 64, 2107, 1259902592, 1015021568, 4096, 2108],"buffers":["b151", "b153", "b23", "b154"]}
+{"name":"idx_topk","grid":[1,1,1],"threads":1024,"params":[2048, 2107, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b24", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b26", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2107, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b18", "b28", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2107, 2048],"buffers":["b166", "b30", "b28", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b33", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b35", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b38", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b40", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b41", "b42", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b43"]}
+{"name":"glu_q8","grid":[9216,1,1],"threads":64,"params":[6144, 18432, 6528, 6528, 120324096, 120324096, 1, 0, 0],"buffers":["b44", "b46", "b8", "b8", "b48"]}
+{"name":"gemv_q8_6144x18432","grid":[6144,1,1],"threads":128,"params":[18432, 6144, 19584, 18432, 6144, 0, 0],"buffers":["b49", "b48", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b51", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b52", "b53", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b54"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b55", "b56", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2107, 1259902592],"buffers":["b13", "b57", "b15", "b58", "b59"]}
+{"name":"gemv_q8_128x6144","grid":[128,1,1],"threads":128,"params":[6144, 128, 6528, 6144, 128, 0, 0],"buffers":["b60", "b8", "b20"]}
+{"name":"idx_k","grid":[1,1,1],"threads":128,"params":[128, 64, 925353388, 2107, 1259902592],"buffers":["b20", "b61", "b62", "b63"]}
+{"name":"gemv_q8r4_4096x2048","grid":[1024,1,1],"threads":128,"params":[2048, 4096, 2176, 2048, 4096, 0, 0],"buffers":["b155", "b13", "b151"]}
+{"name":"gemv_q8_32x6144","grid":[32,1,1],"threads":128,"params":[6144, 32, 6528, 6144, 32, 0, 0],"buffers":["b156", "b8", "b153"]}
+{"name":"idx_score","grid":[9,1,1],"threads":256,"params":[32, 128, 64, 2107, 1259902592, 1015021568, 4096, 2108],"buffers":["b151", "b153", "b63", "b154"]}
+{"name":"idx_topk","grid":[1,1,1],"threads":1024,"params":[2048, 2107, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b64", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b65", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2107, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b59", "b66", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2107, 2048],"buffers":["b166", "b30", "b66", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b67", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b68", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b69", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b70", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b71", "b72", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b73"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b74", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b76", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b83", "b84", "b8", "b77", "b48", "b88", "b90", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b86", "b48", "b77", "b78", "b93", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b95", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b96", "b97", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b98"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b99", "b100", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2107, 1259902592],"buffers":["b13", "b101", "b15", "b102", "b103"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b104", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b105", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2107, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b103", "b106", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2107, 2048],"buffers":["b166", "b30", "b106", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b107", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b108", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b109", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b110", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b111", "b112", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b113"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b114", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b115", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b116", "b117", "b8", "b77", "b48", "b119", "b120", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b118", "b48", "b77", "b78", "b121", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b122", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b123", "b124", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b125"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,1],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b126", "b127", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,1,1],"threads":256,"params":[2048, 512, 64, 925353388, 2107, 1259902592],"buffers":["b13", "b128", "b15", "b129", "b130"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,1],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b131", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,1],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b132", "b25", "b27"]}
+{"name":"attn_split","grid":[16,1,64],"threads":128,"params":[64, 256, 2107, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b130", "b133", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,1,1],"threads":128,"params":[64, 64, 32, 2107, 2048],"buffers":["b166", "b30", "b133", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,1],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b134", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,1],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b135", "b8", "b36"]}
+{"name":"gate_mul","grid":[64,1,1],"threads":256,"params":[16384],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,1],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b136", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b137", "b5"]}
+{"name":"hc_mix","grid":[24,1,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b138", "b139", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b140"]}
+{"name":"router_f32ks","grid":[128,1,1],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b141", "b8", "b75"]}
+{"name":"route","grid":[1,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b142", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,9],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 8],"buffers":["b143", "b144", "b8", "b77", "b48", "b146", "b147", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,1],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b145", "b48", "b77", "b78", "b148", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 26112, 0],"buffers":["b2", "b50", "b3", "b149", "b5"]}
+{"name":"hc_head","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 24, 925353388, 897988541, 1073741824, 1],"buffers":["b2", "b5", "b159", "b160", "b161", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b161", "b9", "b162"]}
+{"name":"gemv_q8_120832x6144","grid":[120832,1,1],"threads":128,"params":[6144, 120832, 6528, 6144, 120832, 0, 0],"buffers":["b163", "b161", "b164"]}
+{"name":"argmax","grid":[1,1,1],"threads":1024,"params":[120832],"buffers":["b164", "b165"]}
+{"call":"call","nt":7,"pos":0}
+{"call":"chunk","nt":4,"pos":2108}
+{"name":"embed","grid":[24,4,1],"threads":256,"params":[6144, 6528, 4, 120832],"buffers":["b0", "b1", "b2"]}
+{"name":"hc_dots","grid":[24,4,1],"threads":256,"params":[6144, 4, 8, 26112, 1],"buffers":["b2", "b2", "b3", "b4", "b5"]}
+{"name":"hc_mix","grid":[24,4,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b6", "b7", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,4,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b10"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,4],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b12", "b14", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,4,1],"threads":256,"params":[2048, 512, 64, 925353388, 2108, 1259902592],"buffers":["b13", "b16", "b15", "b17", "b18"]}
+{"name":"gemv_q8_128x6144","grid":[128,1,4],"threads":128,"params":[6144, 128, 6528, 6144, 128, 0, 0],"buffers":["b19", "b8", "b20"]}
+{"name":"idx_k","grid":[4,1,1],"threads":128,"params":[128, 64, 925353388, 2108, 1259902592],"buffers":["b20", "b21", "b22", "b23"]}
+{"name":"gemv_q8r4_4096x2048","grid":[1024,1,4],"threads":128,"params":[2048, 4096, 2176, 2048, 4096, 0, 0],"buffers":["b150", "b13", "b151"]}
+{"name":"gemv_q8_32x6144","grid":[32,1,4],"threads":128,"params":[6144, 32, 6528, 6144, 32, 0, 0],"buffers":["b152", "b8", "b153"]}
+{"name":"idx_score","grid":[9,4,1],"threads":256,"params":[32, 128, 64, 2108, 1259902592, 1015021568, 4096, 2112],"buffers":["b151", "b153", "b23", "b154"]}
+{"name":"idx_topk","grid":[4,1,1],"threads":1024,"params":[2048, 2108, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,4],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b24", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,4],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b26", "b25", "b27"]}
+{"name":"attn_split","grid":[16,4,64],"threads":128,"params":[64, 256, 2108, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b18", "b28", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,4,1],"threads":128,"params":[64, 64, 32, 2108, 2048],"buffers":["b166", "b30", "b28", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,4],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b33", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,4],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b35", "b8", "b36"]}
+{"name":"gate_mul","grid":[256,1,1],"threads":256,"params":[65536],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,4],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b38", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,4,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b40", "b5"]}
+{"name":"hc_mix","grid":[24,4,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b41", "b42", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,4,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b43"]}
+{"name":"glu_q8","grid":[9216,1,4],"threads":64,"params":[6144, 18432, 6528, 6528, 120324096, 120324096, 1, 0, 0],"buffers":["b44", "b46", "b8", "b8", "b48"]}
+{"name":"gemv_q8_6144x18432","grid":[6144,1,4],"threads":128,"params":[18432, 6144, 19584, 18432, 6144, 0, 0],"buffers":["b49", "b48", "b50"]}
+{"name":"hc_post_dots","grid":[24,4,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b51", "b5"]}
+{"name":"hc_mix","grid":[24,4,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b52", "b53", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,4,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b54"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,4],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b55", "b56", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,4,1],"threads":256,"params":[2048, 512, 64, 925353388, 2108, 1259902592],"buffers":["b13", "b57", "b15", "b58", "b59"]}
+{"name":"gemv_q8_128x6144","grid":[128,1,4],"threads":128,"params":[6144, 128, 6528, 6144, 128, 0, 0],"buffers":["b60", "b8", "b20"]}
+{"name":"idx_k","grid":[4,1,1],"threads":128,"params":[128, 64, 925353388, 2108, 1259902592],"buffers":["b20", "b61", "b62", "b63"]}
+{"name":"gemv_q8r4_4096x2048","grid":[1024,1,4],"threads":128,"params":[2048, 4096, 2176, 2048, 4096, 0, 0],"buffers":["b155", "b13", "b151"]}
+{"name":"gemv_q8_32x6144","grid":[32,1,4],"threads":128,"params":[6144, 32, 6528, 6144, 32, 0, 0],"buffers":["b156", "b8", "b153"]}
+{"name":"idx_score","grid":[9,4,1],"threads":256,"params":[32, 128, 64, 2108, 1259902592, 1015021568, 4096, 2112],"buffers":["b151", "b153", "b63", "b154"]}
+{"name":"idx_topk","grid":[4,1,1],"threads":1024,"params":[2048, 2108, 4096],"buffers":["b154", "b31", "b32"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,4],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b64", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,4],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b65", "b25", "b27"]}
+{"name":"attn_split","grid":[16,4,64],"threads":128,"params":[64, 256, 2108, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b59", "b66", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,4,1],"threads":128,"params":[64, 64, 32, 2108, 2048],"buffers":["b166", "b30", "b66", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,4],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b67", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,4],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b68", "b8", "b36"]}
+{"name":"gate_mul","grid":[256,1,1],"threads":256,"params":[65536],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,4],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b69", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,4,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b70", "b5"]}
+{"name":"hc_mix","grid":[24,4,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b71", "b72", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,4,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b73"]}
+{"name":"router_f32ks","grid":[128,1,4],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b74", "b8", "b75"]}
+{"name":"route","grid":[4,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b76", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,36],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 32],"buffers":["b83", "b84", "b8", "b77", "b48", "b88", "b90", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,4],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b86", "b48", "b77", "b78", "b93", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,4,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b95", "b5"]}
+{"name":"hc_mix","grid":[24,4,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b96", "b97", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,4,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b98"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,4],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b99", "b100", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,4,1],"threads":256,"params":[2048, 512, 64, 925353388, 2108, 1259902592],"buffers":["b13", "b101", "b15", "b102", "b103"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,4],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b104", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,4],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b105", "b25", "b27"]}
+{"name":"attn_split","grid":[16,4,64],"threads":128,"params":[64, 256, 2108, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b103", "b106", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,4,1],"threads":128,"params":[64, 64, 32, 2108, 2048],"buffers":["b166", "b30", "b106", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,4],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b107", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,4],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b108", "b8", "b36"]}
+{"name":"gate_mul","grid":[256,1,1],"threads":256,"params":[65536],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,4],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b109", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,4,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b110", "b5"]}
+{"name":"hc_mix","grid":[24,4,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b111", "b112", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,4,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b113"]}
+{"name":"router_f32ks","grid":[128,1,4],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b114", "b8", "b75"]}
+{"name":"route","grid":[4,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b115", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,36],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 32],"buffers":["b116", "b117", "b8", "b77", "b48", "b119", "b120", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,4],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b118", "b48", "b77", "b78", "b121", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,4,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b50", "b3", "b122", "b5"]}
+{"name":"hc_mix","grid":[24,4,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b123", "b124", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,4,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b125"]}
+{"name":"gemv2_qa_kv","grid":[2624,1,4],"threads":128,"params":[6144, 2048, 576, 6528, 6528, 2048, 6144],"buffers":["b126", "b127", "b8", "b13", "b15"]}
+{"name":"qkv","grid":[2,4,1],"threads":256,"params":[2048, 512, 64, 925353388, 2108, 1259902592],"buffers":["b13", "b128", "b15", "b129", "b130"]}
+{"name":"gemv_q8r4_16384x2048","grid":[4096,1,4],"threads":128,"params":[2048, 16384, 2176, 2048, 16384, 0, 0],"buffers":["b131", "b13", "b25"]}
+{"name":"gemv_q8r8_32768x192","grid":[4096,1,4],"threads":128,"params":[192, 32768, 204, 16384, 32768, 512, 256],"buffers":["b132", "b25", "b27"]}
+{"name":"attn_split","grid":[16,4,64],"threads":128,"params":[64, 256, 2108, 1031798784, 64, 32, 1259902592, 2048],"buffers":["b27", "b25", "b130", "b133", "b166", "b30", "b31", "b32"]}
+{"name":"attn_comb","grid":[64,4,1],"threads":128,"params":[64, 64, 32, 2108, 2048],"buffers":["b166", "b30", "b133", "b29", "b32"]}
+{"name":"gemv_q8r8_16384x512","grid":[2048,1,4],"threads":128,"params":[512, 16384, 544, 32768, 16384, 256, 512],"buffers":["b134", "b29", "b34"]}
+{"name":"gemv_q8_16384x6144","grid":[16384,1,4],"threads":128,"params":[6144, 16384, 6528, 6144, 16384, 0, 0],"buffers":["b135", "b8", "b36"]}
+{"name":"gate_mul","grid":[256,1,1],"threads":256,"params":[65536],"buffers":["b34", "b36"]}
+{"name":"gemv_q8_6144x16384","grid":[6144,1,4],"threads":128,"params":[16384, 6144, 17408, 16384, 6144, 0, 0],"buffers":["b136", "b34", "b39"]}
+{"name":"hc_post_dots","grid":[24,4,1],"threads":256,"params":[6144, 4, 8, 26112, 0],"buffers":["b2", "b39", "b3", "b137", "b5"]}
+{"name":"hc_mix","grid":[24,4,1],"threads":256,"params":[6144, 4, 8, 24, 925353388, 897988541, 1073741824, 0],"buffers":["b2", "b5", "b138", "b139", "b8", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,4,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b8", "b9", "b140"]}
+{"name":"router_f32ks","grid":[128,1,4],"threads":128,"params":[6144, 256, 24576, 6144, 256],"buffers":["b141", "b8", "b75"]}
+{"name":"route","grid":[4,1,1],"threads":256,"params":[256, 8, 1, 1077210513],"buffers":["b75", "b142", "b77", "b78"]}
+{"name":"glu2_iq3s","grid":[1024,1,36],"threads":64,"params":[6144, 2048, 2640, 2640, 5406720, 5406720, 8, 1092616192, 6528, 6528, 0, 32],"buffers":["b143", "b144", "b8", "b77", "b48", "b146", "b147", "b92"]}
+{"name":"down_iq4xs","grid":[3072,1,4],"threads":64,"params":[2048, 6144, 1088, 6684672, 8, 2048, 2176, 0],"buffers":["b145", "b48", "b77", "b78", "b148", "b92", "b50"]}
+{"name":"hc_post_dots","grid":[24,4,1],"threads":256,"params":[6144, 4, 4, 26112, 0],"buffers":["b2", "b50", "b3", "b149", "b5"]}
+{"name":"hc_head","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 24, 925353388, 897988541, 1073741824, 1],"buffers":["b2", "b5", "b159", "b160", "b161", "b3", "b9"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b161", "b9", "b162"]}
+{"name":"hc_head","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 24, 925353388, 897988541, 1073741824, 1],"buffers":["b167", "b168", "b159", "b160", "b169", "b3", "b170"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b169", "b170", "b162"]}
+{"name":"hc_head","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 24, 925353388, 897988541, 1073741824, 1],"buffers":["b171", "b172", "b159", "b160", "b173", "b3", "b174"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b173", "b174", "b162"]}
+{"name":"hc_head","grid":[24,1,1],"threads":256,"params":[6144, 4, 4, 24, 925353388, 897988541, 1073741824, 1],"buffers":["b175", "b176", "b159", "b160", "b177", "b3", "b178"]}
+{"name":"hc_norm","grid":[24,1,1],"threads":256,"params":[6144, 24, 925353388],"buffers":["b177", "b178", "b162"]}
+{"name":"gemv_q8_120832x6144","grid":[120832,1,4],"threads":128,"params":[6144, 120832, 6528, 6144, 120832, 0, 0],"buffers":["b163", "b161", "b164"]}
+{"name":"argmax","grid":[4,1,1],"threads":1024,"params":[120832],"buffers":["b164", "b165"]}

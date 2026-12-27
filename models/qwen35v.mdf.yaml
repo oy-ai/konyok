@@ -1,0 +1,120 @@
+# qwen35v: the Qwen3-VL vision encoder of the qwen35 family (mmproj, clip.projector_type
+# qwen3vl_merger: Bonsai-2, Qwen3.8; Qwen4 after NV7), as llama.cpp's clip.cpp builds it.
+# Source: konyok-m3v.md Appendix A1 (V12-16), checked against the bonsai mmproj header.
+#
+# Graph: two conv patch embeddings summed (+ bias + learned position grid), L pre-norm ViT blocks
+# (layer_norm, fused qkv with bias as three row views, 2-D rope kind grid on (row, column),
+# full attention, gelu MLP), post layer_norm, 2x2 concat merge, two-layer projector.
+# llama.cpp adds (conv0 + conv1) + bias + position; this graph adds (conv0 + bias + position) +
+# conv1: the last bit may differ, the gate is a cosine.
+# GELU: the tanh form, as mtmd runs it: clip.use_gelu -> FFN_GELU (llama.cpp tools/mtmd/clip.cpp:1372-1373),
+# FFN_GELU -> ggml_gelu (clip.cpp:662), the tanh approximation (ggml-cpu/vec.h:968, an f16 table on the
+# CPU); the projector uses FFN_GELU as well (tools/mtmd/models/qwen3vl.cpp:172-176).
+mdf: 1
+opset: 1
+id: qwen35v
+rev: 1
+family: vision
+match: {gguf_architecture: [clip], metadata_equals: {clip.projector_type: qwen3vl_merger}}
+hparams:
+  p: {key: clip.vision.patch_size, min: 2, max: 64}
+  m: {key: clip.vision.spatial_merge_size, default: 2, min: 2, max: 2}
+  L: {key: clip.vision.block_count, max: 64}
+  E: {key: clip.vision.embedding_length, max: 4096}
+  H: {key: clip.vision.attention.head_count, max: 64}
+  F: {key: clip.vision.feed_forward_length, max: 65536}
+  O: {key: clip.vision.projection_dim, max: 65536}
+  isz: {key: clip.vision.image_size, max: 4096}
+  eps: {key: clip.vision.attention.layer_norm_epsilon, type: float, min: 1.0e-12, max: 1}
+  gelu: {key: clip.use_gelu, type: bool}
+  mean: {key: clip.vision.image_mean, type: [float], len: [3, 3]}
+  std: {key: clip.vision.image_std, type: [float], len: [3, 3]}
+  mnp: {key: clip.vision.image_min_pixels, default: 0}
+  mxp: {key: clip.vision.image_max_pixels, default: 0}
+  G2: {shape_of: v.position_embd.weight, dim: 0}
+derive:
+  D: "E / H"
+  G: "isz / p"
+  u: "p * m"
+  minpx: "if(mnp > 0, mnp, 8*u*u)"
+  maxpx: "if(mxp > 0, mxp, 4096*u*u)"
+require: ["E % H == 0", "D % 4 == 0", "isz % p == 0", "G*G == G2", "gelu"]
+preprocess:
+  patch: p
+  merge: m
+  plan: smart_resize
+  half_even: true
+  min_pixels: minpx
+  max_pixels: maxpx
+  resize: {filter: pillow_bicubic}
+  normalize: {mean: mean, std: std}
+kinds: {count: L, of: {uniform: vit}}
+blocks:
+  attn:
+    in: [h, pos]
+    out: [y]
+    state:
+      kv: {kind: kv, heads: H, dim: D}
+    body:
+      - op: linear
+        id: wq
+        in: h
+        out: q0
+        attrs: {out: E}
+        w:
+          w: {name: "v.blk.{i}.attn_qkv.weight", via: [{split: {axis: 0, sizes: [E, E, E], take: 0}}]}
+          b: {name: "v.blk.{i}.attn_qkv.bias", via: [{split: {axis: 0, sizes: [E, E, E], take: 0}}]}
+      - op: linear
+        id: wk
+        in: h
+        out: k0
+        attrs: {out: E}
+        w:
+          w: {name: "v.blk.{i}.attn_qkv.weight", via: [{split: {axis: 0, sizes: [E, E, E], take: 1}}]}
+          b: {name: "v.blk.{i}.attn_qkv.bias", via: [{split: {axis: 0, sizes: [E, E, E], take: 1}}]}
+      - op: linear
+        id: wv
+        in: h
+        out: v0
+        attrs: {out: E}
+        w:
+          w: {name: "v.blk.{i}.attn_qkv.weight", via: [{split: {axis: 0, sizes: [E, E, E], take: 2}}]}
+          b: {name: "v.blk.{i}.attn_qkv.bias", via: [{split: {axis: 0, sizes: [E, E, E], take: 2}}]}
+      - {op: view, id: q_view, in: q0, out: q, attrs: {heads: H}}
+      - {op: view, id: k_view, in: k0, out: k, attrs: {heads: H}}
+      - {op: view, id: v_view, in: v0, out: v, attrs: {heads: H}}
+      # 2-D vision rope (ggml GGML_ROPE_TYPE_VISION): row and column sections of D/4 pairs each
+      - {op: rope, id: rope_q, in: [q, pos], out: qr, attrs: {kind: grid, theta: 10000, sections: [0, "D/4", "D/4", 0]}}
+      - {op: rope, id: rope_k, in: [k, pos], out: kr, attrs: {kind: grid, theta: 10000, sections: [0, "D/4", "D/4", 0]}}
+      - {op: kv_append, id: kv_append, in: [kr, v], state: kv}
+      - {op: attend, id: attn, in: qr, out: a, attrs: {mask: none}, state: kv}
+      - {op: linear, id: wo, in: a, out: y, w: {w: "v.blk.{i}.attn_out.weight", b: "v.blk.{i}.attn_out.bias"}, attrs: {out: E}}
+graph:
+  # v.patch_embd.weight(.1) are ne [p, p, 3, E] = w[E, 3, p, p] (w_layout conv, no reshape)
+  - op: patch_embed
+    id: patch0
+    in: image
+    out: [x, pos]
+    attrs: {patch: p, dim: E, pos: learned_grid, grid: G, w_layout: conv}
+    w: {w: v.patch_embd.weight, b: v.patch_embd.bias, pos_g: v.position_embd.weight}
+  - op: patch_embed
+    id: patch1
+    in: image
+    out: [x1, pos1]
+    attrs: {patch: p, dim: E, w_layout: conv}
+    w: {w: v.patch_embd.weight.1}
+  - {op: add, id: add_patch1, in: [x, x1], out: x}
+  - layers:
+      - {op: layer_norm, id: ln1, in: x, out: h, w: {g: "v.blk.{i}.ln1.weight", b: "v.blk.{i}.ln1.bias"}, attrs: {eps: eps}}
+      - {use: attn, in: [h, pos], out: [a]}
+      - {op: add, id: add_attn, in: [x, a], out: r}
+      - {op: layer_norm, id: ln2, in: r, out: g, w: {g: "v.blk.{i}.ln2.weight", b: "v.blk.{i}.ln2.bias"}, attrs: {eps: eps}}
+      - {op: linear, id: ffn_up, in: g, out: u1, w: {w: "v.blk.{i}.ffn_up.weight", b: "v.blk.{i}.ffn_up.bias"}, attrs: {out: F}}
+      - {op: act, id: ffn_act, in: u1, out: u2, attrs: {fn: gelu_tanh}}
+      - {op: linear, id: ffn_down, in: u2, out: f, w: {w: "v.blk.{i}.ffn_down.weight", b: "v.blk.{i}.ffn_down.bias"}, attrs: {out: E}}
+      - {op: add, id: add_ffn, in: [r, f], out: x}
+  - {op: layer_norm, id: post_ln, in: x, out: xn, w: {g: v.post_ln.weight, b: v.post_ln.bias}, attrs: {eps: eps}}
+  - {op: pixel_merge, id: merge, in: [xn, pos], out: [mg, rows_pos], attrs: {r: m, mode: concat}}
+  - {op: linear, id: mm0, in: mg, out: h1, w: {w: mm.0.weight, b: mm.0.bias}, attrs: {out: "E*m*m"}}
+  - {op: act, id: mm_act, in: h1, out: h2, attrs: {fn: gelu_tanh}}
+  - {op: linear, id: mm2, in: h2, out: rows, w: {w: mm.2.weight, b: mm.2.bias}, attrs: {out: O}}

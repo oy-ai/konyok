@@ -1,0 +1,116 @@
+{
+  "reference": "llama.cpp-hh@hh-r1-sg1",
+  "build": {
+    "engine": "llama.cpp-hh",
+    "tag": "hh-r1-sg1",
+    "revision": "1f6ad5da664a7a1b7d3f496eec4ba3aa3be9997d",
+    "variant": "cuda-sm86",
+    "backend": "cuda",
+    "numerics_profile": "GgmlCuda",
+    "march": "production default (GGML_NATIVE=OFF)",
+    "ggml_cpu_cflags": "-DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -DGGML_USE_OPENMP -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -O3 -msse4.2 -mf16c -mfma -mbmi2 -mavx -mavx2 -fopenmp",
+    "llamafile": "default",
+    "cpu_repack": "n/a (weights on GPU)",
+    "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0 | Build cuda_13.3.r13.3/compiler.38244171_0",
+    "cmake_flags": [
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DBUILD_SHARED_LIBS=OFF",
+      "-DGGML_BACKEND_DL=OFF",
+      "-DGGML_NATIVE=OFF",
+      "-DLLAMA_CURL=OFF",
+      "-DLLAMA_OPENSSL=OFF",
+      "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+      "-DCMAKE_C_COMPILER_LAUNCHER=ccache",
+      "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache",
+      "-DGGML_CUDA=ON",
+      "-DCMAKE_CUDA_ARCHITECTURES=86",
+      "-DCMAKE_CUDA_COMPILER_LAUNCHER=ccache"
+    ],
+    "tool_sha16": "8a5a4db223194a29",
+    "build_host_cpu": "Intel(R) Core(TM) i9-10900KF CPU @ 3.70GHz",
+    "flash_attn": true,
+    "type_k": "f16",
+    "type_v": "f16",
+    "threads": 10,
+    "n_batch": 2048,
+    "n_ubatch": 512,
+    "n_gpu_layers": 99,
+    "n_ctx": 512
+  },
+  "cases": [
+    {
+      "id": "en-history",
+      "prompt_tokens": 119,
+      "prefill_ms": 321.045255,
+      "decode_steps": 127,
+      "decode_ms": 2056.395809,
+      "decode_tps": 61.758538625770946
+    },
+    {
+      "id": "en-science",
+      "prompt_tokens": 127,
+      "prefill_ms": 125.369182,
+      "decode_steps": 127,
+      "decode_ms": 2001.90152,
+      "decode_tps": 63.43968408595843
+    },
+    {
+      "id": "en-chat",
+      "prompt_tokens": 91,
+      "prefill_ms": 106.24764,
+      "decode_steps": 127,
+      "decode_ms": 2013.070179,
+      "decode_tps": 63.087716128748035
+    },
+    {
+      "id": "ru-prose",
+      "prompt_tokens": 141,
+      "prefill_ms": 147.173891,
+      "decode_steps": 127,
+      "decode_ms": 2031.645514,
+      "decode_tps": 62.51090513814901
+    },
+    {
+      "id": "ru-chat",
+      "prompt_tokens": 100,
+      "prefill_ms": 111.907739,
+      "decode_steps": 127,
+      "decode_ms": 2022.134009,
+      "decode_tps": 62.80493747434915
+    },
+    {
+      "id": "ru-tech",
+      "prompt_tokens": 113,
+      "prefill_ms": 122.897648,
+      "decode_steps": 127,
+      "decode_ms": 2062.288403,
+      "decode_tps": 61.58207543389846
+    },
+    {
+      "id": "code-python",
+      "prompt_tokens": 154,
+      "prefill_ms": 159.245808,
+      "decode_steps": 127,
+      "decode_ms": 2040.475689,
+      "decode_tps": 62.24038869203112
+    },
+    {
+      "id": "code-rust",
+      "prompt_tokens": 229,
+      "prefill_ms": 206.973087,
+      "decode_steps": 127,
+      "decode_ms": 2049.813048,
+      "decode_tps": 61.95686973693223
+    },
+    {
+      "id": "json-schema",
+      "prompt_tokens": 164,
+      "prefill_ms": 166.325434,
+      "decode_steps": 127,
+      "decode_ms": 2059.359174,
+      "decode_tps": 61.66966967365936
+    }
+  ]
+}

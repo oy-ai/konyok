@@ -1,0 +1,47 @@
+[package]
+name = "konyok-model-laya"
+description = "Model plugin: Laya S1 decider (ModernBERT-large english + mmBERT-base multilingual encoders with a decision head), language router, calibration, and the /v1/systemone API plugin."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+publish.workspace = true
+
+[dependencies]
+konyok-core.workspace = true
+konyok-config.workspace = true
+konyok-backend.workspace = true
+konyok-ops.workspace = true
+konyok-quant.workspace = true
+konyok-attn.workspace = true
+konyok-loader.workspace = true
+konyok-tokenizer.workspace = true
+konyok-graph.workspace = true
+konyok-runtime.workspace = true
+konyok-train.workspace = true
+konyok-server.workspace = true
+burn.workspace = true
+rayon.workspace = true
+axum.workspace = true
+serde.workspace = true
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+sha2.workspace = true
+subtle.workspace = true
+tracing.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+konyok-testkit.workspace = true
+konyok-laya-golden.workspace = true
+tower = { workspace = true, features = ["util"] }
+tokio.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true

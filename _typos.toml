@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Andrei Iashchak and oy-ai contributors
+[files]
+extend-exclude = [
+  "target/",
+  "vendor/",
+  "*.lock",
+  "fixtures/",
+  "golden/",
+  "docs/glossary.md",
+  "README.??.md",
+  "tools/lint/words.txt",
+  "crates/konyok-bench/data/quality/fast-b.jsonl",
+]
+
+[default.extend-words]
+heps = "heps"
+aout = "aout"
+kv = "kv"
+moe = "moe"
+mtp = "mtp"
+msl = "msl"
+gguf = "gguf"
+ggml = "ggml"
+attn = "attn"
+gelu = "gelu"
+swiglu = "swiglu"
+gemm = "gemm"
+embd = "embd"
+hparams = "hparams"
+konyok = "konyok"
+mdf = "mdf"
+qwen = "qwen"
+gemma = "gemma"
+deepseek = "deepseek"
+ue = "ue"
+
+[default.extend-identifiers]
+seperator_token_id = "seperator_token_id"

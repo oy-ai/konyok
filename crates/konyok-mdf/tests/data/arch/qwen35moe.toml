@@ -1,0 +1,81 @@
+# qwen35moe (Qwen3.5/3.6 MoE hybrid: the qwen35 GDN + gated-attention blocks with a routed MoE FFN
+# of n_expert SwiGLU experts, top-k softmax routing with renormalised weights, plus a sigmoid-gated
+# shared expert) — e.g. Qwen3.6-35B-A3B. Source: llama.cpp 0.9.0 src/models/qwen35moe.cpp and
+# llama-graph.cpp build_moe_ffn (LLAMA_EXPERT_GATING_FUNC_TYPE_SOFTMAX, norm_w = true). Checked 12-02
+# on Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf (40 layers, 256 experts top-8, expert ff 512, shared ff 512;
+# Q4_K gate/up experts, Q5_K/Q6_K down experts, Q8_0 dense, F32 router and norms).
+id = "qwen35moe"
+description = "Qwen3.5/3.6 MoE hybrid (GDN + gated attention + routed experts), e.g. Qwen3.6-35B-A3B"
+family = "causal_lm"
+
+[match]
+gguf_architecture = ["qwen35moe"]
+
+[hparams]
+n_layer = { key = "{arch}.block_count" }
+n_ctx_train = { key = "{arch}.context_length" }
+n_embd = { key = "{arch}.embedding_length" }
+n_ff = { key = "{arch}.feed_forward_length", default = 0 }
+n_expert = { key = "{arch}.expert_count" }
+n_expert_used = { key = "{arch}.expert_used_count" }
+n_ff_exp = { key = "{arch}.expert_feed_forward_length" }
+n_ff_shexp = { key = "{arch}.expert_shared_feed_forward_length", default = 0 }
+n_head = { key = "{arch}.attention.head_count" }
+n_head_kv = { key = "{arch}.attention.head_count_kv" }
+head_dim_k = { key = "{arch}.attention.key_length" }
+head_dim_v = { key = "{arch}.attention.value_length" }
+rms_eps = { key = "{arch}.attention.layer_norm_rms_epsilon" }
+rope_theta = { key = "{arch}.rope.freq_base" }
+rope_dims = { key = "{arch}.rope.dimension_count" }
+rope_sections = { key = "{arch}.rope.dimension_sections" }
+ssm_d_conv = { key = "{arch}.ssm.conv_kernel" }
+ssm_d_state = { key = "{arch}.ssm.state_size" }
+ssm_n_group = { key = "{arch}.ssm.group_count" }
+ssm_dt_rank = { key = "{arch}.ssm.time_step_rank" }
+ssm_d_inner = { key = "{arch}.ssm.inner_size" }
+full_attention_interval = { key = "{arch}.full_attention_interval", default = 4 }
+# NextN/MTP blocks beyond n_layer (not executed in the main pass; M3 speculative)
+n_layer_nextn = { key = "{arch}.nextn_predict_layers", default = 0 }
+
+[layers]
+count = "n_layer"
+# Layer i is full attention when (i + 1) % interval == 0 (phase -1 = last of each period), as
+# llama.cpp derives it when `{arch}.attention.recurrent_layers` is absent (it is, in bonsai's GGUF).
+kinds = { periodic = { period = "full_attention_interval", phase = -1, kind = "attention", otherwise = "gdn" } }
+
+[tensors]
+tok_embd = "token_embd.weight"
+output_norm = "output_norm.weight"
+output = { name = "output.weight", optional = true, fallback = "token_embd.weight" }
+
+[blocks."*"]
+attn_norm = "blk.{i}.attn_norm.weight"
+post_attn_norm = "blk.{i}.post_attention_norm.weight"
+ffn_gate_inp = "blk.{i}.ffn_gate_inp.weight"
+ffn_gate_exps = "blk.{i}.ffn_gate_exps.weight"
+ffn_up_exps = "blk.{i}.ffn_up_exps.weight"
+ffn_down_exps = "blk.{i}.ffn_down_exps.weight"
+ffn_gate_inp_shexp = { name = "blk.{i}.ffn_gate_inp_shexp.weight", optional = true }
+ffn_gate_shexp = { name = "blk.{i}.ffn_gate_shexp.weight", optional = true }
+ffn_up_shexp = { name = "blk.{i}.ffn_up_shexp.weight", optional = true }
+ffn_down_shexp = { name = "blk.{i}.ffn_down_shexp.weight", optional = true }
+
+[blocks.attention]
+# wq outputs query and gate interleaved per head: [(head_dim * 2) * n_head]
+wq = "blk.{i}.attn_q.weight"
+wk = "blk.{i}.attn_k.weight"
+wv = "blk.{i}.attn_v.weight"
+wo = "blk.{i}.attn_output.weight"
+q_norm = "blk.{i}.attn_q_norm.weight"
+k_norm = "blk.{i}.attn_k_norm.weight"
+
+[blocks.gdn]
+wqkv = "blk.{i}.attn_qkv.weight"
+wqkv_gate = "blk.{i}.attn_gate.weight"
+conv1d = "blk.{i}.ssm_conv1d.weight"
+dt_bias = "blk.{i}.ssm_dt.bias"
+a = "blk.{i}.ssm_a"
+beta = "blk.{i}.ssm_beta.weight"
+alpha = "blk.{i}.ssm_alpha.weight"
+ssm_norm = "blk.{i}.ssm_norm.weight"
+ssm_out = "blk.{i}.ssm_out.weight"

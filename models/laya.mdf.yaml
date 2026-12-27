@@ -1,0 +1,64 @@
+# laya: Laya S1 decider (laya[serve]==0.3.10): a ModernBERT encoder (english 28 x 1024, multilingual
+# 22 x 768, same tensor names) plus a decision head, on an HF snapshot. Binding level, written from
+# plugins/konyok-model-laya/arch/laya.toml (same names, keys and layer kinds); the plugin stays Rust, so the
+# graph only binds every tensor (site = the TOML logical name) and is not run. Layer kinds: global
+# attention every global_every layers (layer 0 included), else local (sliding window local_window).
+mdf: 1
+opset: 1
+id: laya
+rev: 1
+family: encoder
+match: {metadata_equals: {hf.encoder.config.model_type: modernbert}, requires_keys: [hf.rl_agent_config.head_layers, hf.rl_agent_config.temperature]}
+hparams:
+  n_layer: {key: hf.encoder.config.num_hidden_layers, type: uint, max: 4096}
+  d_model: {key: hf.encoder.config.hidden_size, type: uint, max: 65536}
+  n_head: {key: hf.encoder.config.num_attention_heads, type: uint, max: 1024}
+  d_ff: {key: hf.encoder.config.intermediate_size, type: uint, max: 65536}
+  vocab: {key: hf.encoder.config.vocab_size, type: uint}
+  norm_eps: {key: hf.encoder.config.norm_eps, type: float}
+  global_every: {key: hf.encoder.config.global_attn_every_n_layers, type: uint}
+  local_window: {key: hf.encoder.config.local_attention, type: uint}
+  rope_theta_global: {key: hf.encoder.config.rope_parameters.full_attention.rope_theta, type: float}
+  rope_theta_local: {key: hf.encoder.config.rope_parameters.sliding_attention.rope_theta, type: float}
+  pad_id: {key: hf.encoder.config.pad_token_id, type: uint}
+  head_layers: {key: hf.rl_agent_config.head_layers, type: uint}
+  max_len: {key: hf.rl_agent_config.max_len, type: uint}
+  head_max_len: {key: hf.rl_agent_config.head_max_len, type: uint}
+kinds: {count: n_layer, of: {periodic: {period: global_every, phase: 0, kind: global, otherwise: local}}}
+blocks:
+  layer: {in: [h], out: [y], body: [
+    # layer 0 has no attention norm (Identity in HF ModernBERT)
+    {op: rms_norm, in: h, out: n, w: {g: {name: "encoder.layers.{i}.attn_norm.weight", site: attn_norm, optional: true}}, attrs: {eps: norm_eps}},
+    {op: linear, in: n, out: qkv, w: {w: {name: "encoder.layers.{i}.attn.Wqkv.weight", site: wqkv}}, attrs: {out: "3*d_model"}},
+    {op: linear, in: qkv, out: a, w: {w: {name: "encoder.layers.{i}.attn.Wo.weight", site: wo}}, attrs: {out: d_model}},
+    {op: rms_norm, in: a, out: m, w: {g: {name: "encoder.layers.{i}.mlp_norm.weight", site: mlp_norm}}, attrs: {eps: norm_eps}},
+    # GeGLU: Wi -> [input | gate] halves
+    {op: linear, in: m, out: ig, w: {w: {name: "encoder.layers.{i}.mlp.Wi.weight", site: wi}}, attrs: {out: "2*d_ff"}},
+    {op: linear, in: ig, out: y, w: {w: {name: "encoder.layers.{i}.mlp.Wo.weight", site: wo_mlp}}, attrs: {out: d_model}} ]}
+graph:
+  - {op: embed, in: tokens, out: x, w: {table: {name: encoder.embeddings.tok_embeddings.weight, site: tok_embeddings}}, attrs: {vocab: vocab, dim: d_model}}
+  - {op: embed, in: tokens, out: te, w: {table: {name: type_emb.weight, site: type_emb}}, attrs: {vocab: vocab, dim: d_model}}
+  - {op: rms_norm, in: x, out: x, w: {g: {name: encoder.embeddings.norm.weight, site: emb_norm}}, attrs: {eps: norm_eps}}
+  - layers:
+      - {use: layer, in: [x], out: [x]}
+  - {op: rms_norm, in: x, out: x, w: {g: {name: encoder.final_norm.weight, site: final_norm}}, attrs: {eps: norm_eps}}
+  # head: 2 x torch nn.TransformerEncoderLayer (norm_first, ReLU, LayerNorm with bias)
+  - {op: layer_norm, in: x, out: n, w: {g: {name: head.layers.0.norm1.weight, site: head0_norm1_w}, b: {name: head.layers.0.norm1.bias, site: head0_norm1_b}}, attrs: {eps: 1.0e-5}}
+  - {op: linear, in: n, out: q, w: {w: {name: head.layers.0.self_attn.in_proj_weight, site: head0_in_proj_w}, b: {name: head.layers.0.self_attn.in_proj_bias, site: head0_in_proj_b}}, attrs: {out: 3*d_model}}
+  - {op: linear, in: q, out: o, w: {w: {name: head.layers.0.self_attn.out_proj.weight, site: head0_out_proj_w}, b: {name: head.layers.0.self_attn.out_proj.bias, site: head0_out_proj_b}}, attrs: {out: d_model}}
+  - {op: layer_norm, in: o, out: n, w: {g: {name: head.layers.0.norm2.weight, site: head0_norm2_w}, b: {name: head.layers.0.norm2.bias, site: head0_norm2_b}}, attrs: {eps: 1.0e-5}}
+  - {op: linear, in: n, out: f, w: {w: {name: head.layers.0.linear1.weight, site: head0_linear1_w}, b: {name: head.layers.0.linear1.bias, site: head0_linear1_b}}, attrs: {out: d_ff}}
+  - {op: linear, in: f, out: x, w: {w: {name: head.layers.0.linear2.weight, site: head0_linear2_w}, b: {name: head.layers.0.linear2.bias, site: head0_linear2_b}}, attrs: {out: d_model}}
+  - {op: layer_norm, in: x, out: n, w: {g: {name: head.layers.1.norm1.weight, site: head1_norm1_w}, b: {name: head.layers.1.norm1.bias, site: head1_norm1_b}}, attrs: {eps: 1.0e-5}}
+  - {op: linear, in: n, out: q, w: {w: {name: head.layers.1.self_attn.in_proj_weight, site: head1_in_proj_w}, b: {name: head.layers.1.self_attn.in_proj_bias, site: head1_in_proj_b}}, attrs: {out: 3*d_model}}
+  - {op: linear, in: q, out: o, w: {w: {name: head.layers.1.self_attn.out_proj.weight, site: head1_out_proj_w}, b: {name: head.layers.1.self_attn.out_proj.bias, site: head1_out_proj_b}}, attrs: {out: d_model}}
+  - {op: layer_norm, in: o, out: n, w: {g: {name: head.layers.1.norm2.weight, site: head1_norm2_w}, b: {name: head.layers.1.norm2.bias, site: head1_norm2_b}}, attrs: {eps: 1.0e-5}}
+  - {op: linear, in: n, out: f, w: {w: {name: head.layers.1.linear1.weight, site: head1_linear1_w}, b: {name: head.layers.1.linear1.bias, site: head1_linear1_b}}, attrs: {out: d_ff}}
+  - {op: linear, in: f, out: x, w: {w: {name: head.layers.1.linear2.weight, site: head1_linear2_w}, b: {name: head.layers.1.linear2.bias, site: head1_linear2_b}}, attrs: {out: d_model}}
+  # scorer: LayerNorm -> Linear -> GELU -> Linear (1 logit per option); act head over [CLS ; 4 features]
+  - {op: layer_norm, in: x, out: s, w: {g: {name: scorer.0.weight, site: scorer_norm_w}, b: {name: scorer.0.bias, site: scorer_norm_b}}, attrs: {eps: 1.0e-5}}
+  - {op: linear, in: s, out: s, w: {w: {name: scorer.1.weight, site: scorer_fc1_w}, b: {name: scorer.1.bias, site: scorer_fc1_b}}, attrs: {out: d_model}}
+  - {op: linear, in: s, out: z, w: {w: {name: scorer.3.weight, site: scorer_fc2_w}, b: {name: scorer.3.bias, site: scorer_fc2_b}}, attrs: {out: 1}}
+  - {op: linear, in: x, out: a, w: {w: {name: act_head.0.weight, site: act_fc1_w}, b: {name: act_head.0.bias, site: act_fc1_b}}, attrs: {out: 256}}
+  - {op: linear, in: a, out: act, w: {w: {name: act_head.2.weight, site: act_fc2_w}, b: {name: act_head.2.bias, site: act_fc2_b}}, attrs: {out: 2}}
+  - {op: scale, in: z, out: logits, w: {s: {name: temperature, site: temperature}}}

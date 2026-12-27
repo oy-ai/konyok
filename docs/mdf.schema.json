@@ -1,0 +1,1774 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mdf",
+  "description": "A model definition (2.1 `Mdf`).",
+  "type": "object",
+  "properties": {
+    "mdf": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "opset": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "id": {
+      "type": "string"
+    },
+    "rev": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 0,
+      "default": null
+    },
+    "family": {
+      "$ref": "#/$defs/Family"
+    },
+    "match": {
+      "description": "konyok_loader::arch::ArchMatch",
+      "type": "object",
+      "properties": {
+        "gguf_architecture": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hf_model_type": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "metadata_equals": {
+          "type": "object"
+        },
+        "requires_keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "default": null,
+      "additionalProperties": false
+    },
+    "sources": {
+      "description": "A map that keeps document order (`derive` is evaluated in order). Keys are unique.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Source"
+      }
+    },
+    "tokenizer": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "hparams": {
+      "description": "A map that keeps document order (`derive` is evaluated in order). Keys are unique.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/HParam"
+      }
+    },
+    "derive": {
+      "description": "A map that keeps document order (`derive` is evaluated in order). Keys are unique.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/ExprText"
+      },
+      "default": {}
+    },
+    "require": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ExprText"
+      },
+      "default": []
+    },
+    "kinds": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Kinds"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "blocks": {
+      "description": "A map that keeps document order (`derive` is evaluated in order). Keys are unique.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Block"
+      }
+    },
+    "graph": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Stmt"
+      }
+    },
+    "compose": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Part"
+      }
+    },
+    "attach": {
+      "description": "A map that keeps document order (`derive` is evaluated in order). Keys are unique.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Attach"
+      }
+    },
+    "quirks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Quirk"
+      }
+    },
+    "spec": {
+      "description": "Speculation policy (every field optional; layered, see [`SpecPatch`]).",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SpecPatch"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "preprocess": {
+      "description": "Host image preprocessing; required for and only allowed in `family: vision`.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Preprocess"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "taps": {
+      "description": "LA-TAPS: the canonical activation tap names this model emits (the names of\n`konyok_graph::ActivationTap::tap` calls; llama.cpp callback names, konyok-exec `taps::TAPS` and\nthe lifts' own taps), any layer. Absent: every tap the executor produces (no filter).",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "default": null
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "mdf",
+    "opset",
+    "id",
+    "family"
+  ],
+  "$defs": {
+    "Family": {
+      "type": "string",
+      "enum": [
+        "causal_lm",
+        "encoder",
+        "drafter",
+        "vision"
+      ]
+    },
+    "Source": {
+      "description": "Where tensors come from (2.1 `Source`). Exactly one locator is set ([`from_node`] checks).",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "sibling": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "shards": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": null
+        },
+        "self": {
+          "description": "The model's own file (Qwen4's in-file MTP head `blk.{L}.nextn.*`).",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": null
+        },
+        "mdf": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false
+    },
+    "HParam": {
+      "description": "A hyper-parameter (2.1 `HParam`).",
+      "anyOf": [
+        {
+          "description": "Read from metadata; `key` may hold `{a}` (= `general.architecture`).",
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "type": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/HType"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "default": {
+              "default": null
+            },
+            "min": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "format": "double",
+              "default": null
+            },
+            "max": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "format": "double",
+              "default": null
+            },
+            "len": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "integer",
+                "format": "uint64",
+                "minimum": 0
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "default": null
+            },
+            "per_layer": {
+              "type": "boolean",
+              "default": false
+            },
+            "value": {
+              "description": "A set value (`--mdf-set hparams.<id>.value=V` on this form): it wins over the\nmetadata and `default`; `type` and the bounds still apply.",
+              "default": null
+            },
+            "src": {
+              "description": "The source whose metadata holds `key` (default `main`; an attached part: `host`, whose\n`general.architecture` is then `{a}`).",
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": null
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "key"
+          ]
+        },
+        {
+          "description": "Dimension `dim` of a tensor's row-major shape. `src` (default `main`) names the source\nthat holds the tensor (an attached part: `host`); `default` is the value when the tensor\n(or the source) is absent, else that is an error.",
+          "type": "object",
+          "properties": {
+            "shape_of": {
+              "type": "string"
+            },
+            "dim": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            },
+            "src": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": null
+            },
+            "default": {
+              "default": null
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "shape_of",
+            "dim"
+          ]
+        },
+        {
+          "description": "A literal.",
+          "type": "object",
+          "properties": {
+            "value": true
+          },
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ]
+        }
+      ]
+    },
+    "HType": {
+      "description": "`uint | int | float | bool | str | [uint] | [int] | [float]` (also `[bool]`, `[str]` parse;\n[`crate::hparam::read`] rejects them).",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ScalarTy"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScalarTy"
+          },
+          "minItems": 1,
+          "maxItems": 1
+        }
+      ]
+    },
+    "ScalarTy": {
+      "type": "string",
+      "enum": [
+        "uint",
+        "int",
+        "float",
+        "bool",
+        "str"
+      ]
+    },
+    "ExprText": {
+      "description": "Expression source text (2.1 `Expr`). A YAML int, float or bool is accepted and kept as its\ntext (`4`, `0.5`, `true`), so `count: 4` and `count: L` are both expressions.",
+      "type": [
+        "string",
+        "number",
+        "boolean"
+      ]
+    },
+    "Kinds": {
+      "description": "Per-layer kinds (2.1 `Kinds`).",
+      "type": "object",
+      "properties": {
+        "count": {
+          "$ref": "#/$defs/ExprText"
+        },
+        "of": {
+          "$ref": "#/$defs/KindsOf"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "of"
+      ]
+    },
+    "KindsOf": {
+      "oneOf": [
+        {
+          "description": "Every layer is this kind.",
+          "type": "object",
+          "properties": {
+            "uniform": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "uniform"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "Layer `i` is `kind` when `i % period == phase.rem_euclid(period)`, else `otherwise`.",
+          "type": "object",
+          "properties": {
+            "periodic": {
+              "type": "object",
+              "properties": {
+                "period": {
+                  "$ref": "#/$defs/ExprText"
+                },
+                "phase": {
+                  "$ref": "#/$defs/ExprText"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "otherwise": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "period",
+                "phase",
+                "kind",
+                "otherwise"
+              ]
+            }
+          },
+          "required": [
+            "periodic"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "Metadata bool array at `key` (`{a}` allowed), one per layer.",
+          "type": "object",
+          "properties": {
+            "from_bools": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "if_true": {
+                  "type": "string"
+                },
+                "if_false": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "if_true",
+                "if_false"
+              ]
+            }
+          },
+          "required": [
+            "from_bools"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "Metadata int array at `key`: layer `i` is `kind` when `i` is in it, else `otherwise`.",
+          "type": "object",
+          "properties": {
+            "from_list": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "otherwise": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "kind",
+                "otherwise"
+              ]
+            }
+          },
+          "required": [
+            "from_list"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "Metadata string at `key`: char `i` names the kind of layer `i` through `map`.",
+          "type": "object",
+          "properties": {
+            "from_chars": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "map": {
+                  "description": "A map that keeps document order (`derive` is evaluated in order). Keys are unique.",
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "map"
+              ]
+            }
+          },
+          "required": [
+            "from_chars"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Block": {
+      "description": "A reusable block (2.1 `Block`).",
+      "type": "object",
+      "properties": {
+        "in": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "out": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "state": {
+          "description": "A map that keeps document order (`derive` is evaluated in order). Keys are unique.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/State"
+          }
+        },
+        "body": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Stmt"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "in",
+        "out",
+        "body"
+      ]
+    },
+    "State": {
+      "description": "Block state (2.1 `State`).",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "kv"
+            },
+            "heads": {
+              "$ref": "#/$defs/ExprText"
+            },
+            "dim": {
+              "$ref": "#/$defs/ExprText"
+            },
+            "round": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Round"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "heads",
+            "dim"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "recurrent"
+            },
+            "window": {
+              "$ref": "#/$defs/ExprText"
+            },
+            "cells": {
+              "$ref": "#/$defs/ExprText"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "window",
+            "cells"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "rows"
+            },
+            "width": {
+              "$ref": "#/$defs/ExprText"
+            },
+            "elem": {
+              "$ref": "#/$defs/RowsElem",
+              "default": "f32"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "width"
+          ]
+        }
+      ]
+    },
+    "Round": {
+      "type": "string",
+      "enum": [
+        "q8_0"
+      ]
+    },
+    "RowsElem": {
+      "description": "Element type of a `rows` state.",
+      "type": "string",
+      "enum": [
+        "f32",
+        "f16",
+        "u32"
+      ]
+    },
+    "Stmt": {
+      "description": "A statement (2.1 `Stmt`), told apart by its first-class key: `op`, `use`, `layers`, `switch`,\n`repeat`, `if`.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Op"
+        },
+        {
+          "$ref": "#/$defs/Use"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "layers": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Stmt"
+              }
+            }
+          },
+          "required": [
+            "layers"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "`{layers: [Stmt], range: [lo, hi]}`: the body once per layer `lo..hi`; several allowed.",
+          "type": "object",
+          "properties": {
+            "layers": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Stmt"
+              }
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ExprText"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "layers",
+            "range"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "Kind → statements; only inside `layers`.",
+          "type": "object",
+          "properties": {
+            "switch": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Stmt"
+                }
+              }
+            }
+          },
+          "required": [
+            "switch"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "`repeat` is [`Repeat`] inlined (tests/schema_json.rs checks they agree).",
+          "type": "object",
+          "properties": {
+            "repeat": {
+              "description": "`{repeat: {n, as, do}}`.",
+              "type": "object",
+              "properties": {
+                "n": {
+                  "$ref": "#/$defs/ExprText"
+                },
+                "as": {
+                  "type": "string"
+                },
+                "do": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Stmt"
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "n",
+                "as",
+                "do"
+              ]
+            }
+          },
+          "required": [
+            "repeat"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "$ref": "#/$defs/If"
+        }
+      ]
+    },
+    "Op": {
+      "description": "One brick application (2.1 `Node`).",
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string"
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "in": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "out": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "attrs": {
+          "description": "Attr → literal or expression text (2.1: a string is an expression where the brick\ndeclares the attr numeric or boolean).",
+          "type": "object",
+          "additionalProperties": true,
+          "default": {}
+        },
+        "w": {
+          "description": "Weight slot → tensor.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/TensorSpec"
+          }
+        },
+        "state": {
+          "description": "A state id of the enclosing block.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "op"
+      ]
+    },
+    "TensorSpec": {
+      "description": "A weight reference (2.1 `Tensor`).",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/TensorFull"
+        }
+      ]
+    },
+    "TensorFull": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "src": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "optional": {
+          "type": "boolean",
+          "default": false
+        },
+        "fallback": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "via": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Adapter"
+          }
+        },
+        "site": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ]
+    },
+    "Adapter": {
+      "description": "A layout adapter (2.1 `Adapter`, 2.5).",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "split": {
+              "type": "object",
+              "properties": {
+                "axis": {
+                  "type": "integer",
+                  "format": "uint32",
+                  "minimum": 0
+                },
+                "sizes": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/ExprText"
+                  }
+                },
+                "take": {
+                  "type": "integer",
+                  "format": "uint32",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "axis",
+                "sizes",
+                "take"
+              ]
+            }
+          },
+          "required": [
+            "split"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "concat": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/TensorSpec"
+              }
+            }
+          },
+          "required": [
+            "concat"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "permute": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "uint32",
+                "minimum": 0
+              }
+            }
+          },
+          "required": [
+            "permute"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "transpose": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "transpose"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "reshape": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ExprText"
+              }
+            }
+          },
+          "required": [
+            "reshape"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "dequant": {
+              "$ref": "#/$defs/DequantTo"
+            }
+          },
+          "required": [
+            "dequant"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "scale": {
+              "$ref": "#/$defs/TensorSpec"
+            }
+          },
+          "required": [
+            "scale"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "transform": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "transform"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "DequantTo": {
+      "type": "string",
+      "enum": [
+        "f32",
+        "f16",
+        "q8_0"
+      ]
+    },
+    "Use": {
+      "description": "`{use: block, in, out, scope?}`.",
+      "type": "object",
+      "properties": {
+        "use": {
+          "type": "string"
+        },
+        "in": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "out": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "scope": {
+          "description": "Template; prefixes the sites of the block's weights and names the instance.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "use",
+        "in",
+        "out"
+      ]
+    },
+    "If": {
+      "description": "`{if, then, else?}`.",
+      "type": "object",
+      "properties": {
+        "if": {
+          "$ref": "#/$defs/ExprText"
+        },
+        "then": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Stmt"
+          }
+        },
+        "else": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Stmt"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "if",
+        "then"
+      ]
+    },
+    "Part": {
+      "description": "A compose part (2.1 `Part`, 2.4).",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "take": {
+              "type": "string"
+            },
+            "range": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "$ref": "#/$defs/ExprText"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "default": null
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "take"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "adapt": {
+              "$ref": "#/$defs/AdaptKind"
+            },
+            "w": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/TensorSpec"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "to": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ExprText"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "norm": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/NormKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "adapt"
+          ]
+        }
+      ]
+    },
+    "AdaptKind": {
+      "type": "string",
+      "enum": [
+        "identity",
+        "linear",
+        "pad",
+        "slice",
+        "lanes",
+        "vocab"
+      ]
+    },
+    "NormKind": {
+      "type": "string",
+      "enum": [
+        "rms"
+      ]
+    },
+    "Attach": {
+      "description": "An attachment (2.1 `Attach`).",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/AttachKind"
+        },
+        "src": {
+          "$ref": "#/$defs/Source"
+        },
+        "mdf": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "taps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExprText"
+          },
+          "default": []
+        },
+        "opts": {
+          "description": "Options of the attachment's protocol (checked by the attach plugin, not the schema).",
+          "type": "object",
+          "additionalProperties": true,
+          "default": {}
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "src"
+      ]
+    },
+    "AttachKind": {
+      "type": "string",
+      "enum": [
+        "drafter",
+        "mtp",
+        "vision",
+        "lora"
+      ]
+    },
+    "Quirk": {
+      "description": "A quirk (2.1 `Quirk`, 2.5).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "when": {
+          "$ref": "#/$defs/Pred"
+        },
+        "do": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Patch"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "when",
+        "do"
+      ]
+    },
+    "Pred": {
+      "description": "A predicate over the main source's header (2.1 `Pred`).",
+      "oneOf": [
+        {
+          "description": "Every metadata key (`{a}` allowed) equals its value.",
+          "type": "object",
+          "properties": {
+            "meta_eq": {
+              "description": "A map that keeps document order (`derive` is evaluated in order). Keys are unique.",
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "meta_eq"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "Every metadata key's value is one of its list.",
+          "type": "object",
+          "properties": {
+            "meta_in": {
+              "description": "A map that keeps document order (`derive` is evaluated in order). Keys are unique.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": true
+              }
+            }
+          },
+          "required": [
+            "meta_in"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "has_tensor": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "has_tensor"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "no_tensor": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "no_tensor"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "Every tensor (template) exists and its ggml type name is in its list.",
+          "type": "object",
+          "properties": {
+            "fmt": {
+              "description": "A map that keeps document order (`derive` is evaluated in order). Keys are unique.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "required": [
+            "fmt"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Pred"
+              }
+            }
+          },
+          "required": [
+            "all"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "any": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Pred"
+              }
+            }
+          },
+          "required": [
+            "any"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/Pred"
+            }
+          },
+          "required": [
+            "not"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Patch": {
+      "description": "An edit of the document tree (2.1 `Patch`, 2.3 layering).",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "set": {
+              "type": "string"
+            },
+            "to": true
+          },
+          "additionalProperties": false,
+          "required": [
+            "set",
+            "to"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "remove": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "remove"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "insert_after": {
+              "type": "string"
+            },
+            "value": true
+          },
+          "additionalProperties": false,
+          "required": [
+            "insert_after",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "rename_tensor": {
+              "$ref": "#/$defs/Rename"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "rename_tensor"
+          ]
+        }
+      ]
+    },
+    "Rename": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to"
+      ]
+    },
+    "SpecPatch": {
+      "description": "The `spec` section as written (§2.8; the plan's `Spec`): every field optional, so each layer\n(engine default < MDF layers 0–6 < request) sets only what it changes.\n[`crate::spec::effective`] folds a list of them into a [`crate::resolved::Spec`].",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SpecMode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "n_max": {
+          "description": "Most draft tokens per verify (≤ 7: a verify is at most 8 rows).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "default": null
+        },
+        "n_min": {
+          "description": "A shorter draft is not verified; a plain decode step runs.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "default": null
+        },
+        "adaptive": {
+          "description": "Draft length and on / off chosen per cycle from measured times and acceptance.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": null
+        },
+        "p_min": {
+          "description": "A draft is cut at the first token whose acceptance probability is below it.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "default": null
+        }
+      },
+      "additionalProperties": false
+    },
+    "SpecMode": {
+      "description": "Speculation mode.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "off"
+          ]
+        },
+        {
+          "description": "The model's own MTP head (`attach` kind `mtp`).",
+          "type": "string",
+          "const": "mtp"
+        },
+        {
+          "description": "A separate drafter model (`attach` kind `drafter`).",
+          "type": "string",
+          "const": "drafter"
+        },
+        {
+          "description": "Prompt-lookup / suffix n-gram drafts (no attachment).",
+          "type": "string",
+          "const": "ngram"
+        },
+        {
+          "description": "The best loaded source: drafter, else mtp, else ngram.",
+          "type": "string",
+          "const": "auto"
+        }
+      ]
+    },
+    "Preprocess": {
+      "description": "Host image preprocessing of a `family: vision` MDF (§2.9). Numeric fields are expressions over\nthe hparams (an mmproj GGUF carries `clip.vision.patch_size`, `.image_mean`, ...).",
+      "type": "object",
+      "properties": {
+        "patch": {
+          "description": "Pixels per patch side.",
+          "$ref": "#/$defs/ExprText"
+        },
+        "merge": {
+          "description": "Spatial merge factor per side (`pixel_merge`); default 1.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExprText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "plan": {
+          "$ref": "#/$defs/PlanKind"
+        },
+        "min_pixels": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExprText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "max_pixels": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExprText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "max_tokens": {
+          "description": "Most image tokens (encoder output rows) of one image.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExprText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "resize": {
+          "$ref": "#/$defs/Resize"
+        },
+        "half_even": {
+          "description": "`smart_resize` rounds the scaled sides with ties to even (Qwen); default away from zero\n(gemma4).",
+          "type": "boolean",
+          "default": false
+        },
+        "tiles": {
+          "description": "`tiles` (and the side of `fixed`).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Tiles"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "normalize": {
+          "$ref": "#/$defs/Normalize"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "patch",
+        "plan",
+        "resize",
+        "normalize"
+      ]
+    },
+    "PlanKind": {
+      "description": "The registered host function that plans the target grid.",
+      "oneOf": [
+        {
+          "description": "Min-pixel upscale, token cap, contain-resize and centred pad (deepseek41v).",
+          "type": "string",
+          "const": "pad_grid"
+        },
+        {
+          "description": "Both sides rounded to multiples of `patch * merge` inside `[min_pixels, max_pixels]` (Qwen).",
+          "type": "string",
+          "const": "smart_resize"
+        },
+        {
+          "description": "One size (`tiles.size` square).",
+          "type": "string",
+          "const": "fixed"
+        },
+        {
+          "description": "At most `tiles.max` crops of `tiles.size`, plus an overview.",
+          "type": "string",
+          "const": "tiles"
+        }
+      ]
+    },
+    "Resize": {
+      "type": "object",
+      "properties": {
+        "filter": {
+          "$ref": "#/$defs/Filter"
+        },
+        "pad": {
+          "description": "Pad colour (RGB) of `pad_grid`.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer",
+            "format": "uint8",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "default": null
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "filter"
+      ]
+    },
+    "Filter": {
+      "type": "string",
+      "enum": [
+        "pillow_bicubic",
+        "bicubic",
+        "bilinear"
+      ]
+    },
+    "Tiles": {
+      "type": "object",
+      "properties": {
+        "size": {
+          "$ref": "#/$defs/ExprText"
+        },
+        "max": {
+          "$ref": "#/$defs/ExprText"
+        },
+        "overview": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "size",
+        "max"
+      ]
+    },
+    "Normalize": {
+      "type": "object",
+      "properties": {
+        "mean": {
+          "description": "`V3`: `[N, N, N]` or an hparam of 3 floats.",
+          "$ref": "#/$defs/V3"
+        },
+        "std": {
+          "$ref": "#/$defs/V3"
+        },
+        "round": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoundTo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "mean",
+        "std"
+      ]
+    },
+    "V3": {
+      "description": "`[N, N, N]` (each an expression) or one expression yielding a list of 3 numbers.",
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExprText"
+          }
+        },
+        {
+          "$ref": "#/$defs/ExprText"
+        }
+      ]
+    },
+    "RoundTo": {
+      "type": "string",
+      "enum": [
+        "bf16"
+      ]
+    }
+  }
+}

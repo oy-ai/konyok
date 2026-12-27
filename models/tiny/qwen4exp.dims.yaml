@@ -1,0 +1,42 @@
+# Tiny qwen4exp (konyok-mdf `tiny_dims`, W6-06); format as models/tiny/deepseek41.dims.yaml.
+# 4 layers: gated delta net at 0-2, attention with a QSA indexer (pools of 4) at 3; PLE with the gated
+# dilated conv on layer 1; low-rank hyper-connection sites (rank 16). State size 128 and the indexer
+# key length 128 are fixed by the MDF.
+general.architecture: qwen4exp
+qwen4exp.block_count: 4
+qwen4exp.context_length: 256
+qwen4exp.embedding_length: 256
+qwen4exp.attention.head_count: 2
+qwen4exp.attention.head_count_kv: 1
+qwen4exp.attention.key_length: 32
+qwen4exp.attention.value_length: 32
+qwen4exp.attention.layer_norm_rms_epsilon: 1.0e-6
+qwen4exp.attention.compress_ratios: [0, 0, 0, 4]
+qwen4exp.attention.indexer.head_count: 1
+qwen4exp.attention.indexer.key_length: 128
+qwen4exp.attention.indexer.top_k: 8
+qwen4exp.rope.dimension_count: 16
+qwen4exp.rope.dimension_sections: [3, 3, 2, 0]
+qwen4exp.rope.freq_base: 10000000.0
+qwen4exp.full_attention_interval: 4
+qwen4exp.ssm.conv_kernel: 4
+qwen4exp.ssm.state_size: 128
+qwen4exp.ssm.group_count: 1
+qwen4exp.ssm.time_step_rank: 1
+qwen4exp.ssm.inner_size: 128
+qwen4exp.hyper_connection.count: 4
+qwen4exp.hyper_connection.low_rank: 16
+qwen4exp.expert_count: 8
+qwen4exp.expert_used_count: 2
+qwen4exp.expert_feed_forward_length: 64
+qwen4exp.expert_shared_feed_forward_length: 64
+qwen4exp.embedding_length_per_layer_input: 32
+qwen4exp.ple.layers: [1]
+qwen4exp.ple.ngram_size: 3
+qwen4exp.ple.heads_per_ngram: 2
+qwen4exp.ple.conv_kernel: 4
+qwen4exp.ple.eos_token_id: 5
+qwen4exp.ple.layer_multipliers: [1000003, 1000033, 1000037]
+qwen4exp.ple.head_vocab_sizes: [101, 103, 107, 109]
+qwen4exp.ple.head_offsets: [0, 101, 204, 311]
+tiny.rows.per_layer_token_embd.weight: 420

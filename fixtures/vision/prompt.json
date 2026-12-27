@@ -1,0 +1,33 @@
+{
+ "server": "llama.cpp 0.9.0 cd959bae9",
+ "request": "tools/ds-vision/vision_e2e.py describe_<image>",
+ "rows": {
+  "bonsai": {
+   "via": "Qwen3.8-27B text model + bonsai mmproj",
+   "prompt_tokens": {
+    "photo.jpg": 786,
+    "screenshot.png": 1018,
+    "chart.png": 550,
+    "icon.png": 27
+   }
+  },
+  "qwen38": {
+   "via": "llama-server",
+   "prompt_tokens": {
+    "photo.jpg": 786,
+    "screenshot.png": 1018,
+    "chart.png": 550,
+    "icon.png": 27
+   }
+  },
+  "gemma4": {
+   "via": "llama-server",
+   "prompt_tokens": {
+    "photo.jpg": 355,
+    "screenshot.png": 478,
+    "chart.png": 266,
+    "icon.png": 100
+   }
+  }
+ }
+}

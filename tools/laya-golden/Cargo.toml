@@ -1,0 +1,22 @@
+[package]
+name = "konyok-laya-golden"
+description = "Laya golden corpus: typed reader for golden/laya/{corpus.jsonl,summary.json,tls_facts.json}, category coverage, and the L1 comparison of a candidate /v1/systemone reply against the recorded laya[serve]==0.3.10 replies. The recorder itself is Python run in containers (py/, scripts/)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+publish.workspace = true
+
+[dependencies]
+konyok-core.workspace = true
+serde.workspace = true
+serde_json = { workspace = true, features = ["preserve_order"] }
+
+[lints]
+workspace = true

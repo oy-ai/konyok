@@ -1,0 +1,38 @@
+# This file contains settings for `cargo hakari`.
+# See https://docs.rs/cargo-hakari/latest/cargo_hakari/config for a full list of options.
+
+hakari-package = "workspace-hack"
+
+# Format version for hakari's output. Version 4 requires cargo-hakari 0.9.22 or above.
+dep-format-version = "4"
+
+# Matches the workspace's `resolver = "3"` in the root Cargo.toml.
+resolver = "3"
+
+# Members carry `workspace-hack.workspace = true`; the crate is declared once in the root
+# [workspace.dependencies] like every other internal crate.
+workspace-hack-line-style = "workspace-dotted"
+
+# konyok-laya-golden is the golden-data reader tool, not part of the engine build graph. Its
+# feature picks (serde with derive, serde_json with preserve_order) come from the root
+# [workspace.dependencies] and are already in the union through the engine crates, so it is
+# left out of the generated graph instead of carrying a workspace-hack dependency.
+#
+# konyok-backend is left out because its optional features select mutually exclusive GPU backends
+# (metal, metal-native, cuda, vulkan, rocm, cube-cpu) that enable mutually exclusive features in
+# burn/cubecl. Unifying them would force every backend at once; the vulkan backend alone cannot
+# build on macOS without the Vulkan SDK (vendor/cubecl-wgpu's build script requires it), which no
+# build host has. konyok's backend features all forward to konyok-backend, so excluding konyok-backend
+# prunes them too. The real feature picks still unify: every engine selection that builds a GPU
+# backend reaches it through the same konyok-backend edges, and backend features are never enabled by
+# more than one selection family, so nothing flips.
+traversal-excludes = { workspace-members = ["konyok-laya-golden", "konyok-backend"] }
+
+# Empty: the union covers the feature sets of platform-independent dependencies, which is what
+# differs between `-p <crate>` and workspace selections on one host. Add developer triples here
+# to unify target-specific dependencies across platforms as well.
+platforms = [
+    # "x86_64-unknown-linux-gnu",
+    # "aarch64-apple-darwin",
+    # "x86_64-pc-windows-msvc",
+]
