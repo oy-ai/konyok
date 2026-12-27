@@ -6,6 +6,9 @@ pub mod compiler;
 mod compute;
 mod device;
 pub mod elastic;
+pub mod headers;
+#[cfg(windows)]
+mod listed_headers;
 #[cfg(any(windows, test))]
 #[cfg_attr(windows, allow(dead_code))]
 mod llvm_free;
@@ -18,20 +21,24 @@ pub use runtime::*;
 pub mod install {
     use std::path::PathBuf;
 
-    pub fn include_path() -> PathBuf {
-        let mut path = cuda_path().expect("
-        CUDA installation not found.
-        Please ensure that CUDA is installed and the CUDA_PATH environment variable is set correctly.
-        Note: Default paths are used for Linux (/usr/local/cuda) and Windows (C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/), which may not be correct.
-    ");
-        path.push("include");
-        path
-    }
+    use crate::headers;
 
-    pub fn cccl_include_path() -> PathBuf {
-        let mut path = include_path();
-        path.push("cccl");
-        path
+    /// Where NVIDIA's headers may be, in the order they are looked for: next to the program, then
+    /// the toolkit.
+    pub fn header_folders() -> Vec<PathBuf> {
+        let program = std::env::current_exe().ok();
+        let mut folders: Vec<PathBuf> = program
+            .and_then(|path| headers::next_to(&path))
+            .into_iter()
+            .collect();
+        match cuda_path() {
+            Some(root) if cfg!(windows) && std::env::var_os("CUDA_PATH").is_none() => {
+                folders.extend(headers::installed_versions(&root));
+            }
+            Some(root) => folders.push(root.join("include")),
+            None => {}
+        }
+        folders
     }
 
     pub fn cuda_path() -> Option<PathBuf> {

@@ -337,10 +337,15 @@ pub const FOREIGN: &[&str] = &[
     "XDG_RUNTIME_DIR",
 ];
 
-/// A third-party variable from [`FOREIGN`]; `None` for any other name.
+/// A third-party variable from [`FOREIGN`]; `None` for any other name. Windows has no `HOME`: there
+/// it is the user's profile folder.
 pub fn foreign(name: &str) -> Option<String> {
-    FOREIGN
+    let value = FOREIGN
         .contains(&name)
         .then(|| std::env::var(name).ok())
-        .flatten()
+        .flatten();
+    match value {
+        None if cfg!(windows) && name == "HOME" => std::env::var("USERPROFILE").ok(),
+        value => value,
+    }
 }

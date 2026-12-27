@@ -645,6 +645,8 @@ impl BackendPlugin for CubeGpuBackend {
     fn memory(&self, index: usize) -> Result<DeviceMemory> {
         match self.kind {
             DeviceKind::Metal => host_memory(),
+            #[cfg(feature = "vulkan")]
+            DeviceKind::Vulkan => self.card_memory(index),
             _ => Err(Error::Unsupported(format!(
                 "{}:{index}: no driver memory query without a vendor plugin; set budgets_mib",
                 self.id
@@ -671,6 +673,45 @@ impl CubeGpuBackend {
     }
 }
 
+#[cfg(feature = "vulkan")]
+impl CubeGpuBackend {
+    /// The memory of Vulkan device `index`, as its driver reports it. The device is looked up once:
+    /// the memory manager asks before every load.
+    fn card_memory(&self, index: usize) -> Result<DeviceMemory> {
+        static KNOWN: std::sync::Mutex<std::collections::BTreeMap<usize, Device>> =
+            std::sync::Mutex::new(std::collections::BTreeMap::new());
+        let mut known = KNOWN
+            .lock()
+            .map_err(|_| Error::Internal("Vulkan device list poisoned".into()))?;
+        let device = match known.get(&index) {
+            Some(device) => device.clone(),
+            None => {
+                let device = self.open(index)?;
+                known.insert(index, device.clone());
+                device
+            }
+        };
+        let burn::backend::DispatchDevice::Cube(cubecl::Device::Wgpu(card)) = device.as_dispatch()
+        else {
+            return Err(Error::Internal(format!(
+                "{}:{index} is not a wgpu device",
+                self.id
+            )));
+        };
+        let (total, free) = cubecl::wgpu::vulkan::device_memory(card).ok_or_else(|| {
+            Error::Unsupported(format!(
+                "{}:{index}: the driver reports no GPU memory; set budgets_mib",
+                self.id
+            ))
+        })?;
+        Ok(DeviceMemory {
+            total: Bytes(total),
+            free: Bytes(free),
+            allocator_reserved: Bytes::ZERO,
+        })
+    }
+}
+
 /// Bring the wgpu runtime of `device` up with our [`RuntimeOptions`](cubecl::wgpu::RuntimeOptions)
 /// before anything else touches it (metal-perf H3). CubeCL's default dynamic memory is `Adaptive`:
 /// every allocation coalesces every page of its sliced pool, and every cleanup walks the pools a
@@ -681,8 +722,10 @@ impl CubeGpuBackend {
 /// buckets reach a steady state after the first step and a step allocates nothing new from the
 /// driver. `tasks_max` is how many dispatches wgpu records before it submits a command buffer.
 ///
-/// On macOS (Metal) the default is CubeCL's `Adaptive` (with the vendored patch) instead; see the
-/// numbers at the match below. `KONYOK_WGPU_MEMORY=adaptive|exclusive` picks either on any OS;
+/// On macOS (Metal) and on a card with its own memory the default is CubeCL's `Adaptive` (with the
+/// vendored patch) instead; see the numbers at the match below. RTX 3090, Vulkan, exclusive vs
+/// adaptive: a Qwen3.8-27B file of 17 GB runs out of memory vs answers, Qwen3-4B Q4_K_M peaks at
+/// 10.0 vs 8.5 GB and decodes 135 vs 137 t/s, Qwen3-0.6B Q8_0 222 vs 186 t/s. `KONYOK_WGPU_MEMORY=adaptive|exclusive` picks either on any OS;
 /// `KONYOK_WGPU_TASKS_MAX=<n>` overrides the
 /// task batch (default here 128; CubeCL's default 32). A device whose runtime is already up
 /// (opened twice in one process) keeps its first configuration.
@@ -726,6 +769,12 @@ pub fn lost_work() -> u64 {
 /// services share the GPU), and pp512 lost every time (970 vs 1008, 805 vs 998: more
 /// submissions while another process holds the GPU), so 128 stays.
 #[cfg(any(feature = "metal", feature = "vulkan"))]
+fn has_own_memory(device: &cubecl::wgpu::WgpuDevice) -> bool {
+    use cubecl::wgpu::WgpuDeviceKind;
+    matches!(device.kind, WgpuDeviceKind::DiscreteGpu(_))
+}
+
+#[cfg(any(feature = "metal", feature = "vulkan"))]
 fn configure_wgpu(device: &Device) {
     use burn::backend::DispatchDevice;
     use cubecl::wgpu::{AutoGraphicsApi, MemoryConfiguration, RuntimeOptions, try_init_setup};
@@ -741,7 +790,9 @@ fn configure_wgpu(device: &Device) {
     let memory_config = match crate::knobs::backend::get().wgpu_memory.as_deref() {
         Some("adaptive") => MemoryConfiguration::default(),
         Some("exclusive") => MemoryConfiguration::ExclusivePages,
-        _ if cfg!(target_os = "macos") => MemoryConfiguration::default(),
+        _ if cfg!(target_os = "macos") || has_own_memory(wgpu_device) => {
+            MemoryConfiguration::default()
+        }
         _ => MemoryConfiguration::ExclusivePages,
     };
     let mem_name = format!("{memory_config:?}");
@@ -802,7 +853,16 @@ mod tests {
     #[test]
     fn macos_host_memory_is_reported() {
         let m = host_memory().unwrap();
-        assert!(m.total.0 >= 8 << 30, "{m:?}");
+        let out = std::process::Command::new("/usr/sbin/sysctl")
+            .args(["-n", "hw.memsize"])
+            .output()
+            .unwrap();
+        let installed: u64 = String::from_utf8(out.stdout)
+            .unwrap()
+            .trim()
+            .parse()
+            .unwrap();
+        assert_eq!(m.total.0, installed, "{m:?}");
         assert!(m.free.0 > 0 && m.free.0 <= m.total.0, "{m:?}");
     }
 

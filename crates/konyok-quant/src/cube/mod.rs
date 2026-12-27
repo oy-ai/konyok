@@ -21,6 +21,7 @@ mod cmma_check;
 mod copy_async_check;
 #[cfg_attr(not(test), allow(dead_code))]
 pub(crate) mod bounds;
+pub mod dequant;
 pub mod int8_gemm;
 pub mod kernels;
 pub mod kq;

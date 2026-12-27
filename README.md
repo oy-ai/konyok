@@ -76,7 +76,7 @@ Runs Qwen4, Qwen3.x, Gemma 4, Bonsai and Dory. DeepSeek-V4.1 and Hy4 are still e
 ## Good to know
 
 - It is early. Flags and config keys will change.
-- macOS on Apple silicon is the only supported platform. Vulkan, CUDA and Windows are work in progress.
+- macOS on Apple silicon is the only supported platform. Vulkan, CUDA and Windows are work in progress. [The builds for Windows and Linux](https://github.com/oy-ai/konyok/releases/latest) are experimental.
 - Tool calls work with some models only, and the small one above is not among them.
 - Pictures are experimental.
 - GitHub's CI cannot run our GPU tests. We run them on our own Macs.

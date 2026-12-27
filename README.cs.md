@@ -1,4 +1,4 @@
-<!-- Translation of README.md 3c11975f1fdf -->
+<!-- Translation of README.md be416d95f3d8 -->
 <img src="assets/logo.svg" width="112" alt="Logo konyok">
 
 # konyok
@@ -77,7 +77,7 @@ Běží Qwen4, Qwen3.x, Gemma 4, Bonsai a Dory. DeepSeek-V4.1 a Hy4 jsou zatím 
 ## Co je dobré vědět
 
 - Projekt je mladý. Přepínače a klíče v konfiguraci se ještě budou měnit.
-- Podporujeme jen macOS na Apple silicon. Na Vulkanu, CUDA a Windows pracujeme.
+- Podporujeme jen macOS na Apple silicon. Na Vulkanu, CUDA a Windows pracujeme. [Sestavení pro Windows a Linux](https://github.com/oy-ai/konyok/releases/latest) jsou experimentální.
 - Volání nástrojů funguje jen s některými modely a ten malý z příkladu výše mezi ně nepatří.
 - Obrázky jsou experimentální.
 - CI na GitHubu neumí spustit naše testy na GPU. Pouštíme je na vlastních Macích.

@@ -228,6 +228,19 @@ fn backend_candidates(backend: WgpuBackend) -> alloc::vec::Vec<wgpu::Backend> {
 /// instances come and go on several threads at once.
 static INSTANCES: Mutex<Vec<(wgpu::Backend, wgpu::Instance)>> = Mutex::new(Vec::new());
 
+/// The Vulkan adapter of `device`, looked up once and kept.
+#[cfg(feature = "spirv")]
+pub(crate) fn vulkan_adapter(device: &WgpuDevice) -> Option<wgpu::Adapter> {
+    static FOUND: Mutex<Vec<(WgpuDevice, wgpu::Adapter)>> = Mutex::new(Vec::new());
+    let mut found = FOUND.lock();
+    if let Some((_, adapter)) = found.iter().find(|(known, _)| known == device) {
+        return Some(adapter.clone());
+    }
+    let (_, adapter) = future::block_on(request_adapter(device, wgpu::Backend::Vulkan)).ok()?;
+    found.push((device.clone(), adapter.clone()));
+    Some(adapter)
+}
+
 /// The adapters `backend` has on this machine, asked through an instance limited to it.
 #[cfg(not(target_family = "wasm"))]
 fn probe(backend: wgpu::Backend) -> Vec<wgpu::AdapterInfo> {

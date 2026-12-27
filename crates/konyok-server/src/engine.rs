@@ -431,19 +431,23 @@ impl Engine {
             tracing::error!(model = %id, "the worker thread died; starting a new one");
         }
         let (entry, _) = self.registry.resolve(id)?;
-        let mut cfg = self.options.scheduler_capped(
+        let mut sizes = self.options.scheduler_sizes(
             &entry.id,
             entry.options.n_ctx,
             self.registry.max_inflight(&entry.id),
         );
-        cfg.prompt_cache.device = konyok_cache::snap::CacheOpts::from_extra(&entry.options.extra);
+        for size in &mut sizes {
+            size.prompt_cache.device =
+                konyok_cache::snap::CacheOpts::from_extra(&entry.options.extra);
+        }
         let device = entry.device.clone();
         let (tx, rx) = mpsc::channel();
         let status = Arc::new(Mutex::new(None));
         let ctx = WorkerCtx {
             id: entry.id.clone(),
             device,
-            cfg,
+            speculative: self.options.spec.clone(),
+            sizes,
             registry: self.registry.clone(),
             status: status.clone(),
         };
@@ -567,7 +571,9 @@ impl Engine {
 struct WorkerCtx {
     id: String,
     device: String,
-    cfg: konyok_cache::SchedulerConfig,
+    speculative: konyok_cache::SpecConfig,
+    /// Scheduler configs, tried in turn while the memory for one is refused.
+    sizes: Vec<konyok_cache::SchedulerConfig>,
     registry: Arc<ModelRegistry>,
     status: Arc<Mutex<Option<SchedulerStatus>>>,
 }
@@ -836,10 +842,10 @@ impl WorkerCtx {
             return;
         }
         let drafter: Option<Box<dyn konyok_cache::Drafter>> =
-            (speculative.unwrap_or(true) && self.cfg.speculative.enabled).then(|| {
+            (speculative.unwrap_or(true) && self.speculative.enabled).then(|| {
                 Box::new(konyok_decode::NgramDrafter::new(
                     konyok_decode::NgramConfig {
-                        max_draft: self.cfg.speculative.max_draft,
+                        max_draft: self.speculative.max_draft,
                         ..konyok_decode::NgramConfig::default()
                     },
                 )) as Box<dyn konyok_cache::Drafter>
@@ -897,14 +903,30 @@ impl WorkerCtx {
         let device = konyok_backend::open(&spec)?;
         let schedule = ScheduleRegistry::require("sequential")?;
         let reserver = Arc::new(self.registry.reserver(&self.id)?);
-        let sched = guard::catch("scheduler init", || {
-            Scheduler::new(lm, schedule, self.cfg.clone(), &device, reserver)
-        });
-        if let Err(e) = &sched
-            && e.kind() == ErrorKind::OutOfMemory
-        {
-            tracing::warn!(model = %self.id, %e, "KV pool refused by the memory budget");
+        let mut refused = None;
+        for (step, size) in self.sizes.iter().enumerate() {
+            let sched = guard::catch("scheduler init", || {
+                Scheduler::new(lm, schedule, size.clone(), &device, reserver.clone())
+            });
+            match sched {
+                Err(e) if e.kind() == ErrorKind::OutOfMemory => {
+                    tracing::warn!(model = %self.id, %e, "KV pool refused by the memory budget");
+                    refused = Some(e);
+                }
+                Ok(sched) => {
+                    if step > 0 {
+                        tracing::warn!(
+                            model = %self.id,
+                            slots = size.slots.n_slots,
+                            prompt_cache_pages = size.prompt_cache_pages,
+                            "little memory: serving with fewer slots or no prompt-cache pages"
+                        );
+                    }
+                    return Ok(sched);
+                }
+                Err(e) => return Err(e),
+            }
         }
-        sched
+        Err(refused.unwrap_or_else(|| Error::Internal("no scheduler size to try".into())))
     }
 }

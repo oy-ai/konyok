@@ -50,7 +50,7 @@
 | backend.test_gate | bool |  | KONYOK__BACKEND__TEST_GATE, KONYOK_GPU_TEST_GATE | Gate test threads on one GPU at a time (unset = in test binaries only). |
 | backend.wave | one of auto, 32, 64 |  | KONYOK__BACKEND__WAVE, KONYOK_VK_WAVE | Vulkan compute wave pin: `auto` (the driver\'s own width), `32` or `64`. `32` runs compute at wave32 so the fixed-width kernels are eligible on drivers that report a varying plane range; the exact preset keeps the pin off. |
 | backend.wgpu_debug | bool | false | KONYOK__BACKEND__WGPU_DEBUG, KONYOK_WGPU_DEBUG | Log the wgpu runtime setup. |
-| backend.wgpu_memory | one of adaptive, exclusive |  | KONYOK__BACKEND__WGPU_MEMORY, KONYOK_WGPU_MEMORY | wgpu memory pools: `adaptive` or `exclusive` (unset = adaptive on macOS, exclusive pages elsewhere). |
+| backend.wgpu_memory | one of adaptive, exclusive |  | KONYOK__BACKEND__WGPU_MEMORY, KONYOK_WGPU_MEMORY | wgpu memory pools: `adaptive` or `exclusive` (unset = adaptive on macOS and on cards with their own memory, exclusive pages elsewhere). |
 | backend.wgpu_tasks_max | int 1..=4294967295 | 128 | KONYOK__BACKEND__WGPU_TASKS_MAX, KONYOK_WGPU_TASKS_MAX | wgpu runtime: queued tasks before a flush. |
 | cache.kv_pool | one of auto, f16, f32 | auto | KONYOK__CACHE__KV_POOL, KONYOK_KV_POOL | KV pool element type. |
 | decode.spec.graph | bool | true | KONYOK__DECODE__SPEC__GRAPH, KONYOK_DS41_SPEC_GRAPH | Pipelined (graph) stretches for plain steps (`false`: per-token forwards). |

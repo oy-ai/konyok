@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
-//! `qmatmul_kq_packed`: Q4_K / Q5_K / Q6_K weights on CUDA under the `F32` profile stay on the
-//! device as the packed ggml blocks they are stored in ([`upload_weight_words`]), instead of
+//! `qmatmul_kq_packed`: Q4_K / Q5_K / Q6_K weights on CUDA and Vulkan under the `F32` profile stay
+//! on the device as the packed ggml blocks they are stored in ([`upload_weight_words`]), instead of
 //! `qmatmul_kquant_dense`'s dense f32 copy (4 bytes per weight: Qwen3.5-2B Q4_K_M held 7.2 GB of a
 //! 6 GB GTX 1660 Ti, which paged it over the bus on every token; the 4B models ran out of memory).
 //!
@@ -14,7 +14,7 @@
 //! `qmatmul_kquant_dense`.
 
 use super::kq_gemv_cube::{self, GemvFmt};
-use super::{to_cube, to_cube_f, u32_of, upload_weight_words, upload_words};
+use super::{to_cube, to_cube_f, u32_of, units_per_cube, upload_weight_words, upload_words};
 use crate::sk::{F_Q4_K, F_Q5_K, F_Q6_K, RAW, bb_of, dc16, ld16, qk_of, tab_of};
 use crate::{BlockCodec, KQuantKind, QMatmulKernel, QMatmulRegistry, QWeight, QuantFormat};
 use burn::tensor::{DType, Int, TensorData};
@@ -102,14 +102,51 @@ pub fn packed_matmul(
         let out = kq_gemv_cube::gemv(format.0, words, &input, rows, cols, tokens)?;
         return Ok(Matrix::from_primitive::<CubeBackend>(out));
     }
+    slab_matmul(format.1, words, input, [rows, cols], slab)
+}
+
+/// The packed words (the first `need` bytes of `weight`) and the f32 input of a call, both
+/// contiguous on the device of `x`. The uploaded copy is used when it lives there.
+pub(super) fn device_operands(
+    weight: &QWeight,
+    need: usize,
+    x: Matrix,
+) -> Result<(CubeTensor, CubeTensor)> {
+    let device = x.device();
+    let words = match &weight.device {
+        Some(uploaded) if uploaded.device() == device => uploaded.clone(),
+        _ => upload_words(&weight.host.as_slice()[..need], &device),
+    };
+    let words = into_contiguous(to_cube(words, &weight.name)?);
+    let x = if x.dtype() == DType::F32 {
+        x
+    } else {
+        x.cast(DType::F32)
+    };
+    let input = into_contiguous(to_cube_f(x, &weight.name)?);
+    Ok((words, input))
+}
+
+/// `[tokens, rows] = x · Wᵀ` for any block format of `crate::sk` without a group (`format` its id):
+/// slabs of at most `slab` weights are decoded to a transient f32 `[cols, slab rows]` matrix for
+/// the burn matmul. `words` from [`upload_words`], `input` contiguous f32 `[tokens, cols]`.
+pub(super) fn slab_matmul(
+    format: u32,
+    words: &CubeTensor,
+    input: CubeTensor,
+    [rows, cols]: [usize; 2],
+    slab: usize,
+) -> Result<Matrix> {
+    let client = input.client.clone();
     let device = input.device.clone();
     let x = Matrix::from_primitive::<CubeBackend>(input);
-    let table = tab_of(format.1);
+    let table = tab_of(format);
     let size = table.len();
     let table =
         burn::tensor::Tensor::<1, Int>::from_data(TensorData::new(table, [size]), &x.device());
     let table = to_cube(table, "packed table")?;
     let step = (slab / cols).max(1);
+    let width = units_per_cube(&client).clamp(1, 256);
     let mut parts = Vec::with_capacity(rows.div_ceil(step));
     for first in (0..rows).step_by(step) {
         let count = step.min(rows - first);
@@ -122,15 +159,15 @@ pub fn packed_matmul(
         let units = count * (cols / 16);
         dequant_slab::launch(
             &client,
-            CubeCount::Static(u32_of(units.div_ceil(256), "slab cubes")?, 1, 1),
-            CubeDim::new_1d(256),
+            CubeCount::Static(u32_of(units.div_ceil(width as usize), "slab cubes")?, 1, 1),
+            CubeDim::new_1d(width),
             words.clone().into_tensor_arg(),
             table.clone().into_tensor_arg(),
             dense.clone().into_tensor_arg(),
             u32_of(first, "first row")?,
             u32_of(count, "slab rows")?,
             u32_of(cols, "cols")?,
-            format.1,
+            format,
             0,
         );
         parts.push(
@@ -155,13 +192,13 @@ impl Plugin for PackedMatmul {
         "qmatmul_kq_packed"
     }
     fn description(&self) -> &'static str {
-        "Q4_K/Q5_K/Q6_K kept packed on CUDA (F32): cube GEMV, per-call slab dequant + matmul"
+        "Q4_K/Q5_K/Q6_K kept packed on CUDA/Vulkan (F32): cube GEMV, per-call slab dequant + matmul"
     }
 }
 
 impl KernelPlugin for PackedMatmul {
     fn priority(&self, ctx: &KernelCtx) -> Option<i32> {
-        (ctx.caps.cubecl_kernels && ctx.caps.kind == DeviceKind::Cuda)
+        (ctx.caps.cubecl_kernels && matches!(ctx.caps.kind, DeviceKind::Cuda | DeviceKind::Vulkan))
             .then_some(crate::dense::PRIORITY_DENSE + 1)
     }
     fn needs_cubecl(&self) -> bool {
@@ -201,17 +238,7 @@ impl QMatmulKernel for PackedMatmul {
         if tokens == 0 || weight.rows == 0 {
             return Ok(Matrix::zeros([tokens, weight.rows], &device));
         }
-        let words = match &weight.device {
-            Some(uploaded) if uploaded.device() == device => uploaded.clone(),
-            _ => upload_words(&weight.host.as_slice()[..need], &device),
-        };
-        let words = into_contiguous(to_cube(words, &weight.name)?);
-        let x = if x.dtype() == DType::F32 {
-            x
-        } else {
-            x.cast(DType::F32)
-        };
-        let input = into_contiguous(to_cube_f(x, &weight.name)?);
+        let (words, input) = device_operands(weight, need, x)?;
         packed_matmul(
             format,
             &words,

@@ -21,7 +21,7 @@ use crate::store::{Store, hex};
 use crate::{Progress, PullConfig};
 use serde::{Deserialize, Serialize};
 use std::fs::{File, OpenOptions};
-use std::io::Read;
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -320,11 +320,13 @@ fn poisoned() -> PullError {
     PullError::Protocol("download state lock poisoned".into())
 }
 
-/// Hash `path` (sha256, plus the git blob sha1 when asked).
-fn hash_file(path: &Path, git: bool) -> Result<(String, Option<String>, u64)> {
+/// Hash the whole of `file`, open at `path` (sha256, plus the git blob sha1 when asked). Takes the
+/// open file because Windows lets nobody else read a locked one, not even this process through a
+/// second handle.
+fn hash_file(mut file: &File, path: &Path, git: bool) -> Result<(String, Option<String>, u64)> {
     use sha1::Digest as _;
-    let mut f = File::open(path).map_err(|e| io(path, e))?;
-    let len = f.metadata().map_err(|e| io(path, e))?.len();
+    file.seek(SeekFrom::Start(0)).map_err(|e| io(path, e))?;
+    let len = file.metadata().map_err(|e| io(path, e))?.len();
     let mut h = sha2::Sha256::new();
     let mut g = git.then(|| {
         let mut g = sha1::Sha1::new();
@@ -333,7 +335,7 @@ fn hash_file(path: &Path, git: bool) -> Result<(String, Option<String>, u64)> {
     });
     let mut buf = vec![0u8; 1 << 20];
     loop {
-        let n = f.read(&mut buf).map_err(|e| io(path, e))?;
+        let n = file.read(&mut buf).map_err(|e| io(path, e))?;
         if n == 0 {
             break;
         }
@@ -607,7 +609,7 @@ pub(crate) fn fetch(
             Some(Stop::Fatal(e) | Stop::Retry(e)) => return Err(e),
         }
     }
-    let (sha256, git_sha1, len) = hash_file(&part, expect.git_sha1.is_some())?;
+    let (sha256, git_hash, len) = hash_file(&file, &part, expect.git_sha1.is_some())?;
     let fail = |algo: &'static str, expected: &str, got: &str| {
         let _ = std::fs::remove_file(&part);
         let _ = std::fs::remove_file(&sp);
@@ -628,7 +630,7 @@ pub(crate) fn fetch(
     {
         return fail("sha256", want, &sha256);
     }
-    if let (Some(want), Some(got)) = (&expect.git_sha1, &git_sha1)
+    if let (Some(want), Some(got)) = (&expect.git_sha1, &git_hash)
         && !want.eq_ignore_ascii_case(got)
     {
         return fail("git-sha1", want, got);
@@ -649,7 +651,8 @@ pub(crate) fn fetch(
 
 /// Hash an existing file (a blob reused from another store) and compare.
 pub(crate) fn verify_existing(path: &Path, expect: &Expect, name: &str) -> Result<String> {
-    let (sha, git, len) = hash_file(path, expect.git_sha1.is_some())?;
+    let file = File::open(path).map_err(|e| io(path, e))?;
+    let (sha, git, len) = hash_file(&file, path, expect.git_sha1.is_some())?;
     let mismatch = |algo, e: &str, g: &str| PullError::Integrity {
         file: name.to_string(),
         algo,

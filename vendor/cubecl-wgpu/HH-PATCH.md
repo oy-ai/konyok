@@ -79,6 +79,13 @@ Drop this section when rebasing onto a CubeCL that contains #2596 (merged upstre
 |---|---|
 | `src/backend/metal.rs` | Registers the Metal 4 tensor-op `cmma` shapes of the vendored cubecl-cpp (`vendor/cubecl-cpp/METAL4.md`) when the device is Apple10 + Metal4 and a canary kernel compiles (`CUBECL_METAL_TENSOR_OPS` overrides). |
 
+## Vulkan memory size
+
+| File | What |
+|---|---|
+| `src/backend/vulkan.rs` | `device_memory`: total and free bytes of the largest device-local heap (`VK_EXT_memory_budget`), so that `konyok serve <model>` needs no `budgets_mib` on Vulkan. |
+| `src/runtime.rs` | `vulkan_adapter`: the adapter of a device, looked up once. |
+
 ## Dropping the patch
 
 Remove `vendor/cubecl-wgpu` and its `[patch.crates-io]` line; the native encoder and the stamps go with it,

@@ -11,7 +11,7 @@ use cubecl_server::{
 use crate::compiler::{CudaBackend, CudaCompilationOptions, CudaCompiler, CudaRepresentation};
 use crate::compute::events::{EventProfiler, driver_error, poisons_device};
 use crate::compute::stream::Stream;
-use crate::install::{cccl_include_path, include_path};
+use crate::{headers, install::header_folders};
 use cubecl_core::{
     hash::{StableHash, StableHasher},
     ir::DeviceProperties,
@@ -31,6 +31,7 @@ use cubecl_server::{
 use cudarc::driver::DriverError;
 use cudarc::driver::sys::CUfunc_st;
 use cudarc::driver::sys::{CUctx_st, CUfunction_attribute, CUstream};
+use std::borrow::Cow;
 use std::ffi::CString;
 use std::ffi::c_char;
 use std::str::FromStr;
@@ -108,6 +109,38 @@ fn cache_namespace(
         #[cfg(not(windows))]
         (CudaBackend::Llvm, Some(ptx_version)) => format!("{fingerprint}-llvm-{ptx_version}"),
     }
+}
+
+/// `source` as NVRTC gets it, and the include options for it: the first folder that has NVIDIA's
+/// headers, and its `cccl`. A folder whose path is not ASCII goes into the source instead.
+///
+/// # Errors
+///
+/// [`CompilationError::Generic`] with the manual steps when `source` needs the headers and no
+/// folder has them, or when a header cannot be read.
+fn with_headers(source: &str) -> Result<(Cow<'_, str>, Vec<String>), CompilationError> {
+    let refuse = |reason: String| CompilationError::Generic {
+        reason,
+        backtrace: BackTrace::capture(),
+    };
+    let folders = header_folders();
+    let Some(folder) = headers::find(&folders) else {
+        return match headers::needed_by(source) {
+            true => Err(refuse(headers::how_to_get_them(&folders))),
+            false => Ok((source.into(), Vec::new())),
+        };
+    };
+    let Some(text) = folder.to_str().filter(|text| text.is_ascii()) else {
+        let inlined = headers::inlined(source, folder).map_err(|error| {
+            refuse(format!("NVIDIA's headers in {}: {error}", folder.display()))
+        })?;
+        return Ok((inlined.into(), Vec::new()));
+    };
+    let mut options = vec![format!("--include-path={text}")];
+    if folder.join("cccl").is_dir() {
+        options.push(format!("--include-path={text}/cccl"));
+    }
+    Ok((source.into(), options))
 }
 
 impl CudaContext {
@@ -240,6 +273,7 @@ impl CudaContext {
             Some(CudaRepresentation::Cpp(_)) => {
                 self.load_transpiled(kernel_id, key, jitc_kernel, logger, recording)
             }
+            #[cfg(not(windows))]
             Some(CudaRepresentation::Llvm(_)) => {
                 self.load_emitted_ptx(kernel_id, key, jitc_kernel, logger, recording)
             }
@@ -251,6 +285,7 @@ impl CudaContext {
                 CudaBackend::Cpp => {
                     self.load_transpiled(kernel_id, key, jitc_kernel, logger, recording)
                 }
+                #[cfg(not(windows))]
                 CudaBackend::Llvm => Err(CompilationError::Generic {
                     reason: "the LLVM backend cannot load a precompiled kernel: it has no text to \
                          compile from"
@@ -262,6 +297,7 @@ impl CudaContext {
         }
     }
 
+    #[cfg(not(windows))]
     /// Turns a kernel the LLVM backend just compiled into a loaded module.
     ///
     /// What it hands back is already PTX, so no `nvrtc*` call belongs here: the bytes go
@@ -418,14 +454,9 @@ impl CudaContext {
             format!("--gpu-architecture=sm_{}", self.arch)
         };
 
-        let include_path = include_path();
-        let include_option = format!("--include-path={}", include_path.to_str().unwrap());
-        let cccl_include_path = cccl_include_path();
-        let cccl_include_option = format!("--include-path={}", cccl_include_path.to_str().unwrap());
-        let mut options = vec![arch.as_str(), include_option.as_str(), "-lineinfo"];
-        if cccl_include_path.exists() {
-            options.push(&cccl_include_option);
-        }
+        let (full_source, include_options) = with_headers(source)?;
+        let mut options = vec![arch.as_str(), "-lineinfo"];
+        options.extend(include_options.iter().map(String::as_str));
 
         // SAFETY: Calling NVRTC FFI to create, compile, and extract PTX from a program.
         // The `CString` source is null-terminated and outlives the program. On compilation
@@ -433,7 +464,7 @@ impl CudaContext {
         unsafe {
             // I'd like to set the name to the kernel name, but keep getting UTF-8 errors so let's
             // leave it `None` for now
-            let c_source = CString::from_str(source).unwrap();
+            let c_source = CString::from_str(&full_source).unwrap();
             let program = cudarc::nvrtc::result::create_program(c_source.as_c_str(), None)
                 .map_err(|err| CompilationError::Generic {
                     reason: format!("{err}"),

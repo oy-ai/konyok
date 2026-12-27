@@ -1,4 +1,4 @@
-<!-- Translation of README.md 3c11975f1fdf -->
+<!-- Translation of README.md be416d95f3d8 -->
 <img src="assets/logo.svg" width="112" alt="konyok 标志">
 
 # konyok
@@ -77,7 +77,7 @@ cargo build --release -p konyok --features metal-native
 ## 须知
 
 - 项目还很早期，命令行参数和配置项以后会变。
-- 目前只支持搭载 Apple 芯片的 macOS 设备。Vulkan、CUDA 和 Windows 正在开发。
+- 目前只支持搭载 Apple 芯片的 macOS 设备。Vulkan、CUDA 和 Windows 正在开发。[Windows 和 Linux 版本](https://github.com/oy-ai/konyok/releases/latest)目前是实验性的。
 - 工具调用只在部分模型上可用，上面那个小模型不行。
 - 图片输入是实验性的。
 - GitHub 的 CI 跑不了我们的 GPU 测试，我们在自己的 Mac 上跑。

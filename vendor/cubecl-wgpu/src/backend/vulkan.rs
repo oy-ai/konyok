@@ -514,6 +514,48 @@ fn register_features(
     true
 }
 
+/// Total and free bytes of `device`'s memory: its largest device-local heap. Free is what the
+/// driver's budget (`VK_EXT_memory_budget`) leaves this process, or the total without that
+/// extension. `None` when the device has no Vulkan adapter or no such heap.
+pub fn device_memory(device: &crate::WgpuDevice) -> Option<(u64, u64)> {
+    let adapter = crate::runtime::vulkan_adapter(device)?;
+    let hal_adapter = unsafe { adapter.as_hal::<hal::api::Vulkan>() }?;
+    let shared = hal_adapter.shared_instance();
+    let instance = shared.raw_instance();
+    let physical = hal_adapter.raw_physical_device();
+    let version = unsafe { instance.get_physical_device_properties(physical) }.api_version;
+    let has_budget = shared.instance_api_version() >= API_VERSION_1_1
+        && version >= API_VERSION_1_1
+        && unsafe { instance.enumerate_device_extension_properties(physical) }
+            .unwrap_or_default()
+            .iter()
+            .any(|it| it.extension_name_as_c_str() == Ok(ash::ext::memory_budget::NAME));
+
+    let mut budget = vk::PhysicalDeviceMemoryBudgetPropertiesEXT::default();
+    let memory_props = if has_budget {
+        let mut props = vk::PhysicalDeviceMemoryProperties2::default().push_next(&mut budget);
+        unsafe { instance.get_physical_device_memory_properties2(physical, &mut props) };
+        props.memory_properties
+    } else {
+        unsafe { instance.get_physical_device_memory_properties(physical) }
+    };
+    let (index, heap) = memory_props
+        .memory_heaps
+        .iter()
+        .take(memory_props.memory_heap_count as usize)
+        .enumerate()
+        .filter(|(_, heap)| heap.flags.contains(MemoryHeapFlags::DEVICE_LOCAL))
+        .max_by_key(|(_, heap)| heap.size)?;
+    let free = if has_budget {
+        budget.heap_budget[index]
+            .saturating_sub(budget.heap_usage[index])
+            .min(heap.size)
+    } else {
+        heap.size
+    };
+    Some((heap.size, free))
+}
+
 /// The device-local heaps, in the order the driver reports them. Empty when
 /// the driver reports none.
 fn device_local_heaps(instance: &InstanceShared, device: PhysicalDevice) -> Vec<MemoryHeap> {

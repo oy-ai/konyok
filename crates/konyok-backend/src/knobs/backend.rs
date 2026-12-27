@@ -12,8 +12,8 @@ pub struct Backend {
     /// Gate test threads on one GPU at a time (unset = in test binaries only).
     #[knob(legacy = "KONYOK_GPU_TEST_GATE", rule = "map", map = [("1", "true"), ("0", "false")])]
     pub test_gate: Option<bool>,
-    /// wgpu memory pools: `adaptive` or `exclusive` (unset = adaptive on macOS, exclusive pages
-    /// elsewhere).
+    /// wgpu memory pools: `adaptive` or `exclusive` (unset = adaptive on macOS and on cards
+    /// with their own memory, exclusive pages elsewhere).
     #[knob(words = ["adaptive", "exclusive"], legacy = "KONYOK_WGPU_MEMORY", rule = "parse")]
     pub wgpu_memory: Option<String>,
     /// wgpu runtime: queued tasks before a flush.

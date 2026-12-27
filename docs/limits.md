@@ -8,12 +8,15 @@ MiniJinja in `vendor/` and such patches do not reach crates.io users. Install th
 | backend | device | status |
 |---|---|---|
 | Metal (`--features metal-native`) | Apple silicon | **supported**. Developed and measured on an M5 Ultra, whose matrix units it uses through Metal 4. M1 to M4 take a second path (Metal 3), see below |
-| Vulkan (`--features vulkan`) | AMD (RADV, tested on Strix Halo / Radeon 8060S) | in progress, slower than llama.cpp: [numbers](benchmarks.md#vulkan) |
-| CUDA (`--features cuda`) | NVIDIA (tested on one RTX 3090) | in progress. Three of the four models of the last comparison, among them Qwen3.6-35B-A3B and Qwen4-35B-A3B, did not load with the default settings; llama.cpp ran them |
-| Windows | NVIDIA through Vulkan (one GTX 1660 Ti) | in progress. On a real GPU it has only run a tiny test model so far. Real models are not tested there |
+| Vulkan (`--features vulkan`) | AMD (RADV, tested on Strix Halo / Radeon 8060S), NVIDIA (one RTX 3090) | in progress, slower than llama.cpp: [numbers](benchmarks.md#vulkan). The Linux build ran the same models on the RTX 3090 as with CUDA, see below |
+| CUDA (`--features cuda`) | NVIDIA (tested on one RTX 3090) | in progress. In our last comparison with llama.cpp three of four models did not load with the default settings; llama.cpp ran them. The newer Linux build answers correctly with Qwen3 0.6B, 4B and 14B, Dory 1.0 and Qwen3.8-27B, the last at only 1.5 to 3 tokens per second. Qwen4-35B-A3B does not fit in 24 GB |
+| Windows | NVIDIA through CUDA (one GTX 1660 Ti, 6 GB) | in progress. Qwen3 0.6B and 4B answer correctly. Dory 1.0 needs `--ctx 1792` and `KONYOK_KV_POOL=f16` there, and Qwen3 14B does not fit. No RTX card was tested on Windows. The program is not signed, so Windows can warn you |
 | ROCm (`--features rocm`) | AMD HIP | compile target only |
 | CPU `flex` (default) | any | pure-Rust reference kernels, the correctness baseline; slow |
 | CPU `cube-cpu` | any (needs LLVM) | the same CubeCL kernels as the GPUs, compiled for the host; used to test GPU kernels without a GPU |
+
+The builds for Windows and Linux are newer than the tag v0.1.0 and experimental. They need only the graphics driver, for CUDA
+version 580 or newer, and on Linux glibc 2.35 or newer. We have not tested them with an AMD or Intel card.
 
 In the config these devices are called `metal:0`, `vulkan:0`, `cuda:0`, `flex` and `cube-cpu`.
 

@@ -243,6 +243,37 @@ impl ServerOptions {
         c.owner = id.to_string();
         c
     }
+
+    /// The configs a worker tries in turn while the memory for one is refused:
+    /// [`scheduler_capped`](Self::scheduler_capped), then without the extra prompt-cache pages,
+    /// then also with one slot. Sizes a setting names stay, and a step that changes nothing is
+    /// left out.
+    pub fn scheduler_sizes(
+        &self,
+        id: &str,
+        context_len: usize,
+        max_running: Option<usize>,
+    ) -> Vec<SchedulerConfig> {
+        let first = self.scheduler_capped(id, context_len, max_running);
+        let is_set = |field: fn(&SchedulerOverride) -> Option<usize>| {
+            field(&self.scheduler).is_some()
+                || self.scheduler_per_model.get(id).and_then(field).is_some()
+        };
+        let mut smaller = first.clone();
+        let mut sizes = vec![first];
+        if is_set(|sizes| sizes.kv_pages) {
+            return sizes;
+        }
+        if smaller.prompt_cache_pages > 0 && !is_set(|sizes| sizes.prompt_cache_pages) {
+            smaller.prompt_cache_pages = 0;
+            sizes.push(smaller.clone());
+        }
+        if smaller.slots.n_slots > 1 && !is_set(|sizes| sizes.n_slots) {
+            smaller.slots.n_slots = 1;
+            sizes.push(smaller);
+        }
+        sizes
+    }
 }
 
 /// The engine defaults of a server: n-gram drafts are on, and the kernel tuner keeps its results

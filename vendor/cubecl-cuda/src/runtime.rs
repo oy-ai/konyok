@@ -382,6 +382,14 @@ impl DeviceService for CudaServer {
         if backend == CudaBackend::Llvm {
             restrict_features(&mut device_props, GpuTarget::Nvptx);
         }
+        #[cfg(windows)]
+        {
+            crate::llvm_free::restrict_features(
+                &mut device_props,
+                crate::llvm_free::GpuTarget::Nvptx,
+            );
+            crate::listed_headers::without_matrix_header(&mut device_props);
+        }
 
         let comp_opts = CudaCompilationOptions {
             cpp: comp_opts,

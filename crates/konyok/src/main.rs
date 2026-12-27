@@ -607,7 +607,7 @@ fn pulled_ref(r: &str) -> Result<PathBuf> {
 /// The log filter used when `RUST_LOG` is unset: `warn` everywhere, `info` for the engine's own
 /// crates, so `konyok serve` reports what it does without third-party noise.
 fn default_log_filter() -> &'static str {
-    "warn,konyok=info,konyok_server=info,konyok_runtime=info"
+    "warn,buildid=off,konyok=info,konyok_server=info,konyok_runtime=info"
 }
 
 /// ANSI terminal colours only when stderr is a terminal and `NO_COLOR` is unset.

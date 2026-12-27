@@ -1,4 +1,4 @@
-<!-- Translation of README.md 3c11975f1fdf -->
+<!-- Translation of README.md be416d95f3d8 -->
 <img src="assets/logo.svg" width="112" alt="Логотип konyok">
 
 # konyok
@@ -77,7 +77,7 @@ cargo build --release -p konyok --features metal-native
 ## Что стоит знать
 
 - Проект молодой. Флаги и ключи конфига ещё поменяются.
-- Поддерживается только macOS на Apple silicon. Vulkan, CUDA и Windows в работе.
+- Поддерживается только macOS на Apple silicon. Vulkan, CUDA и Windows в работе. [Сборки для Windows и Linux](https://github.com/oy-ai/konyok/releases/latest) экспериментальные.
 - Вызов инструментов работает не со всеми моделями, и маленькая модель из примера выше его не умеет.
 - Картинки пока экспериментальные.
 - CI на GitHub не может гонять наши тесты на GPU. Мы запускаем их на своих маках.

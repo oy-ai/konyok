@@ -37,8 +37,10 @@ Measured: the R03-why soak (`crates/konyok-exec/tests/replay_soak.rs`), see the 
 5. `src`: every `cubecl_llvm` use is behind `#[cfg(not(windows))]`; on Windows
    `CudaBackend::default()` is `Cpp` (CubeCL -> CUDA C++ -> NVRTC at run time; the Windows zip
    already bundles nvrtc64_130_0.dll + nvrtc-builtins + libdevice) and the `Llvm` variant does not
-   exist. The two pure helpers the `Llvm` path borrows -- `nvptx::ptx_version::PtxVersion` and the
-   Nvptx half of `shared::lowered_features::{GpuTarget, restrict_features}` -- are copied verbatim
+   exist. The `Llvm` arms and `load_emitted_ptx` in `compute/context.rs` carry the gate too, and
+   `crates/konyok-backend/tests/windows_cuda.rs` checks it. The two pure helpers the `Llvm` path
+   borrows -- `nvptx::ptx_version::PtxVersion` and the Nvptx half of
+   `shared::lowered_features::{GpuTarget, restrict_features}` -- are copied verbatim
    into `src/llvm_free.rs` (MIT OR Apache-2.0 kept), compiled under `cfg(any(windows, test))`,
    where the `llvm_free_*` unit tests check them against the cubecl-llvm originals' results for
    sm_75 / sm_86 / sm_90 inputs. Linux/macOS keep the LLVM NVPTX default, bit-identical; no new
@@ -68,3 +70,15 @@ Measured: the R03-why soak (`crates/konyok-exec/tests/replay_soak.rs`), see the 
    * Every change of a mapping waits for the context (`cuCtxSynchronize`) and is refused while a
      graph capture is prepared or open. The address never changes, so captured graphs stay valid.
    The caller is `plugins/konyok-backend-cuda/src/elastic.rs`.
+
+8. Windows offers only kernels whose NVIDIA headers konyok may ship (issue #3439): after the device is
+   probed, `runtime.rs` calls `llvm_free::restrict_features` (no TMA, barriers, async copies or complex
+   values) and `listed_headers::without_matrix_header` (no cooperative matrices, no TF32: they include
+   `mma.h`). Linux is unchanged. Tests: `crates/konyok-backend/tests/cuda_listed_headers.rs`.
+
+9. NVRTC's include folder (issue #3440): `install::header_folders` names `include` next to the program,
+   then `CUDA_PATH`, then on Windows every version folder of the default toolkit root, newest first.
+   `compile_to_ptx` passes the first complete one (`src/headers.rs`) and returns the manual steps as the
+   error when a kernel needs the headers and none has them. If that folder's path is not ASCII, NVRTC
+   cannot open it on Windows; the headers then go into the kernel source. `install::include_path` and
+   `cccl_include_path` are gone. Tests: `crates/konyok-backend/tests/cuda_headers.rs`.

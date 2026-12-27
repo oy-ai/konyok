@@ -1,4 +1,4 @@
-<!-- Translation of README.md 3c11975f1fdf -->
+<!-- Translation of README.md be416d95f3d8 -->
 <img src="assets/logo.svg" width="112" alt="Logo de konyok">
 
 # konyok
@@ -77,7 +77,7 @@ Fonctionne avec Qwen4, Qwen3.x, Gemma 4, Bonsai et Dory. DeepSeek-V4.1 et Hy4 so
 ## Bon à savoir
 
 - Le projet est jeune. Les options et les clés de configuration vont encore changer.
-- Seul macOS sur Apple silicon est pris en charge. Vulkan, CUDA et Windows sont en cours.
+- Seul macOS sur Apple silicon est pris en charge. Vulkan, CUDA et Windows sont en cours. [Les versions pour Windows et Linux](https://github.com/oy-ai/konyok/releases/latest) sont expérimentales.
 - Les appels d’outils ne marchent qu’avec certains modèles, et pas avec le petit ci-dessus.
 - Les images sont expérimentales.
 - La CI de GitHub ne peut pas lancer nos tests GPU. On les lance sur nos propres Mac.

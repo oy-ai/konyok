@@ -1,6 +1,3 @@
 # Cells allowed to stay without a device path or without a portable kernel.
 # Columns (tab-separated): formats, targets, kind, reason (comma-separated lists; kinds: none, not_portable).
-iq2_s,iq2_xs,iq2_xxs,iq3_s,iq3_xxs,iq4_nl,iq4_xs,mxfp4,q2_k,q3_k,q4_0,q4_1,q4_k,q5_0,q5_1,q5_k,q6_k	metal	not_portable	only the hand-written MSL kernels or host dequant kernels serve these formats; no portable kernel yet
-q4_k,q5_1,q5_k,q6_k	cuda,vulkan,cube-cpu	not_portable	the host dequant kernel serves these formats; no portable kernel yet
-iq2_s,iq2_xs,iq2_xxs,iq3_s,iq3_xxs,iq4_nl,iq4_xs,mxfp4,q2_k,q3_k,q4_0,q4_1,q5_0	cuda,vulkan,cube-cpu	none	only the host scalar oracle serves these formats; no device kernel yet
 mxfp8	metal,cuda,vulkan,cube-cpu	none	only a decode GEMV exists, no registered matmul kernel; no loader path produces the format and a GGUF that names it is refused; goes away with #2818
