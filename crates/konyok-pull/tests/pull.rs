@@ -230,40 +230,46 @@ fn wrong_hash_is_refused_and_leaves_nothing() {
     assert!(p.which(&r("hf:org/repo:Q4_K_M")).is_err());
 }
 
+/// The mock cuts the next 3 responses, and with 4 connections any chunk can be cut, also more than
+/// once. Every request has to start at the first byte that its chunk still misses.
 #[test]
 fn interrupted_chunks_resume_within_the_run() {
+    const CUT: u64 = 3_000;
     let t = Tmp::new("cut");
     let (hub, cdn, files) = gguf_repo();
-    let sha = sha256_hex(&files[1].data);
+    let data = &files[1].data;
     cdn.cut(
-        &format!("/cdn/{sha}"),
+        &format!("/cdn/{}", sha256_hex(data)),
         Cut {
-            after: 10_000,
+            after: CUT,
             times: 3,
         },
     );
-    let p = Puller::new(cfg(&t.0, &hub)).unwrap();
+    let mut c = cfg(&t.0, &hub);
+    c.retries = 3;
+    let p = Puller::new(c).unwrap();
     let rep = p.pull(&r("hf:org/repo:Q4_K_M"), &NoProgress).unwrap();
-    assert_eq!(std::fs::read(&rep.path).unwrap(), files[1].data);
-    let ranges: Vec<String> = cdn
+    assert_eq!(&std::fs::read(&rep.path).unwrap(), data);
+    let mut ranges: Vec<(u64, u64)> = cdn
         .hits("/cdn/")
         .iter()
-        .filter_map(|q| q.header("range").map(str::to_string))
-        .collect();
-    assert_eq!(ranges.len(), 4 + 3, "{ranges:?}");
-    let resumed = ranges
-        .iter()
-        .filter(|r| {
-            let start: u64 = r["bytes=".len()..]
-                .split('-')
-                .next()
-                .unwrap()
-                .parse()
-                .unwrap();
-            start % (MIB as u64) == 10_000
+        .map(|q| {
+            let range = q.header("range").unwrap().strip_prefix("bytes=").unwrap();
+            let (start, end) = range.split_once('-').unwrap();
+            (start.parse().unwrap(), end.parse().unwrap())
         })
-        .count();
-    assert_eq!(resumed, 3, "{ranges:?}");
+        .collect();
+    ranges.sort_unstable();
+    assert_eq!(ranges.len(), 4 + 3, "{ranges:?}");
+    let expected: Vec<(u64, u64)> = (0..data.len() as u64)
+        .step_by(MIB)
+        .flat_map(|first| {
+            let last = (first + MIB as u64).min(data.len() as u64) - 1;
+            let requests = ranges.iter().filter(|r| r.1 == last).count() as u64;
+            (0..requests.max(1)).map(move |cuts| (first + cuts * CUT, last))
+        })
+        .collect();
+    assert_eq!(ranges, expected);
 }
 
 #[test]
