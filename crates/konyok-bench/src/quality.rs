@@ -39,26 +39,86 @@ pub struct Report {
     pub problems: Vec<String>,
 }
 
-/// KL lower bound over one step: both sides restricted to the tokens they share in their top-k and
-/// renormalized inside that support, so divergence mass outside the shared top-k is not counted.
+/// One KL term: `probability * (ln probability - ln other)` for probabilities `probability`
+/// and `other`, and 0.0 for `probability <= 0`; `other` is floored at 1e-12 so its
+/// logarithm stays finite.
+fn term(probability: f64, other: f64) -> f64 {
+    if probability <= 0.0 {
+        return 0.0;
+    }
+    probability * (probability.ln() - other.max(1e-12).ln())
+}
+
+/// The most probability mass `giver` can put on `group`: its exact probabilities for the group
+/// tokens it lists, its smallest listed probability for each group token it does not list,
+/// capped by the mass it must spend on tokens it lists outside the group, then cut to
+/// 0.0..=1.0.
+fn group_limit(group: &[String], giver: &BTreeMap<String, f64>) -> f64 {
+    let smallest = giver.values().copied().fold(f64::INFINITY, f64::min).exp();
+    let listed: f64 = group
+        .iter()
+        .filter_map(|token| giver.get(token))
+        .map(|logprob| logprob.exp())
+        .sum();
+    let absent = group
+        .iter()
+        .filter(|token| !giver.contains_key(*token))
+        .count();
+    let outside: f64 = giver
+        .iter()
+        .filter(|(token, _)| !group.contains(token))
+        .map(|(_, logprob)| logprob.exp())
+        .sum();
+    (listed + absent as f64 * smallest)
+        .min(1.0 - outside)
+        .clamp(0.0, 1.0)
+}
+
+/// Lower bound of the exact KL(exact || fast) of one step, from the two top-k lists alone.
+/// `p` is a probability in `exact` and `q` one in `fast` (the exponential of the stored
+/// logprobs); a term is `p * (ln p - ln q)`. Returns the largest of three valid lower bounds
+/// and 0.0. Joining tokens into groups never makes the divergence larger, so each of the three
+/// coarse-grainings stays below the exact KL: the shared tokens plus one rest bucket per side;
+/// all tokens `exact` lists as one group, against the most `fast` can give that group, guarded
+/// by the group's own share staying above that cap; and all tokens `fast` lists as one group,
+/// the mirror image with exact on the left.
 pub fn kl_topk_lower(exact: &BTreeMap<String, f64>, fast: &BTreeMap<String, f64>) -> f64 {
+    if exact.is_empty() || fast.is_empty() {
+        return 0.0;
+    }
     let shared: Vec<&String> = exact
         .keys()
         .filter(|token| fast.contains_key(*token))
         .collect();
-    if shared.is_empty() {
-        return 0.0;
-    }
-    let exact_mass: f64 = shared.iter().map(|token| exact[*token].exp()).sum();
-    let fast_mass: f64 = shared.iter().map(|token| fast[*token].exp()).sum();
-    shared
+    let exact_rest = 1.0 - shared.iter().map(|token| exact[*token].exp()).sum::<f64>();
+    let fast_rest = 1.0 - shared.iter().map(|token| fast[*token].exp()).sum::<f64>();
+    let mut bound = shared
         .iter()
-        .map(|token| {
-            let want = exact[*token].exp() / exact_mass;
-            let got = fast[*token].exp() / fast_mass;
-            want * (want.ln() - got.ln())
-        })
-        .sum()
+        .map(|token| term(exact[*token].exp(), fast[*token].exp()))
+        .sum::<f64>()
+        + term(exact_rest.max(0.0), fast_rest.max(0.0));
+    let exact_tokens: Vec<String> = exact.keys().cloned().collect();
+    let exact_mass = exact
+        .values()
+        .map(|logprob| logprob.exp())
+        .sum::<f64>()
+        .min(1.0);
+    let exact_limit = group_limit(&exact_tokens, fast);
+    if exact_mass > exact_limit {
+        bound =
+            bound.max(term(exact_mass, exact_limit) + term(1.0 - exact_mass, 1.0 - exact_limit));
+    }
+    let fast_tokens: Vec<String> = fast.keys().cloned().collect();
+    let fast_mass = fast
+        .values()
+        .map(|logprob| logprob.exp())
+        .sum::<f64>()
+        .min(1.0);
+    let fast_limit = group_limit(&fast_tokens, exact);
+    if fast_mass > fast_limit {
+        bound = bound.max(term(fast_limit, fast_mass) + term(1.0 - fast_limit, 1.0 - fast_mass));
+    }
+    bound.max(0.0)
 }
 
 /// Exact KL(exact || fast) over two full raw logit vectors: each is turned into a distribution
@@ -82,56 +142,93 @@ pub fn kl_full_logits(exact: &[f64], fast: &[f64]) -> f64 {
         .sum()
 }
 
-fn step_kl(exact: &PromptDump, fast: &PromptDump, step: usize) -> f64 {
+/// KL of one step, or `None` when a side has no entry for the step or an empty probability
+/// list for it: the exact full-logit KL when both dumps carry full logits, otherwise the
+/// top-k lower bound.
+fn step_kl(exact: &PromptDump, fast: &PromptDump, step: usize) -> Option<f64> {
     match (&exact.full_logits, &fast.full_logits) {
         (Some(want), Some(got)) => match (want.get(step), got.get(step)) {
-            (Some(want_logits), Some(got_logits)) => kl_full_logits(want_logits, got_logits),
-            _ => 0.0,
+            (Some(want_logits), Some(got_logits))
+                if !want_logits.is_empty() && !got_logits.is_empty() =>
+            {
+                Some(kl_full_logits(want_logits, got_logits))
+            }
+            _ => None,
         },
         _ => match (exact.top_logprobs.get(step), fast.top_logprobs.get(step)) {
-            (Some(want), Some(got)) => kl_topk_lower(want, got),
-            _ => 0.0,
+            (Some(want), Some(got)) if !want.is_empty() && !got.is_empty() => {
+                Some(kl_topk_lower(want, got))
+            }
+            _ => None,
         },
     }
 }
 
 /// Compare two corpus runs step by step: per-step KL (exact full-logit KL when both dumps carry
 /// full logits, otherwise the top-k lower bound), greedy-token agreement over the shared steps,
-/// the worst prompt by mean step KL, and the budget check.
+/// the worst prompt by mean step KL, and the budget check. Steps without probabilities on one
+/// side stay out of the KL sums but still count for the agreement, and each prompt with any of
+/// them reports one problem; prompts only one run has and mismatched prompt names are problems
+/// too. The mean KL is over the steps that have one.
 pub fn compare(exact: &[PromptDump], fast: &[PromptDump]) -> Report {
     let mut steps = 0;
+    let mut kl_steps = 0;
     let mut sum_kl: f64 = 0.0;
     let mut max_kl: f64 = 0.0;
     let mut agree = 0;
     let mut worst_prompt = String::new();
     let mut worst_mean: f64 = 0.0;
     let mut problems = Vec::new();
+    if exact.len() != fast.len() {
+        problems.push(format!(
+            "prompt count differs: {} and {}",
+            exact.len(),
+            fast.len()
+        ));
+    }
     for (want, got) in exact.iter().zip(fast.iter()) {
+        if want.name != got.name {
+            problems.push(format!("{}: compared with {}", want.name, got.name));
+        }
         let count = want.tokens.len().min(got.tokens.len());
         let mut prompt_sum: f64 = 0.0;
+        let mut prompt_steps = 0;
+        let mut missing = 0;
         for step in 0..count {
-            let kl = step_kl(want, got, step);
-            prompt_sum += kl;
-            steps += 1;
-            sum_kl += kl;
-            max_kl = max_kl.max(kl);
             if want.tokens[step] == got.tokens[step] {
                 agree += 1;
             }
+            steps += 1;
+            match step_kl(want, got, step) {
+                Some(kl) => {
+                    prompt_sum += kl;
+                    prompt_steps += 1;
+                    sum_kl += kl;
+                    max_kl = max_kl.max(kl);
+                    kl_steps += 1;
+                }
+                None => missing += 1,
+            }
+        }
+        if missing > 0 {
+            problems.push(format!(
+                "{}: {} steps without probabilities",
+                want.name, missing
+            ));
         }
         if want.tokens.len() != got.tokens.len() {
             problems.push(format!("{}: continuation length differs", want.name));
         }
-        if count > 0 {
-            let prompt_mean = prompt_sum / count as f64;
+        if prompt_steps > 0 {
+            let prompt_mean = prompt_sum / prompt_steps as f64;
             if prompt_mean > worst_mean {
                 worst_mean = prompt_mean;
                 worst_prompt = want.name.clone();
             }
         }
     }
-    let mean_kl = if steps > 0 {
-        sum_kl / steps as f64
+    let mean_kl = if kl_steps > 0 {
+        sum_kl / kl_steps as f64
     } else {
         0.0
     };
@@ -274,5 +371,79 @@ mod quality_budget {
         got.full_logits = Some(vec![vec![2.0f64.ln(), 0.0]]);
         let report = compare(&[want], &[got]);
         assert!((report.mean_kl - analytic()).abs() < 1e-12);
+    }
+
+    #[test]
+    fn quality_budget_disjoint_topk_is_positive() {
+        let want = map(&[("a", 0.9f64.ln()), ("b", 0.05f64.ln())]);
+        let got = map(&[("c", 0.9f64.ln()), ("d", 0.05f64.ln())]);
+        assert!(kl_topk_lower(&want, &got) > 1.0);
+    }
+
+    #[test]
+    fn quality_budget_topk_is_a_lower_bound() {
+        fn next_logits(seed: &mut u64) -> Vec<f64> {
+            (0..32)
+                .map(|_| {
+                    *seed = seed
+                        .wrapping_mul(6364136223846793005)
+                        .wrapping_add(1442695040888963407);
+                    ((*seed >> 11) as f64 / (1u64 << 53) as f64) * 6.0 - 3.0
+                })
+                .collect()
+        }
+        fn top_five(logits: &[f64]) -> BTreeMap<String, f64> {
+            let max = logits.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            let total = max
+                + logits
+                    .iter()
+                    .map(|logit| (logit - max).exp())
+                    .sum::<f64>()
+                    .ln();
+            let mut order: Vec<usize> = (0..logits.len()).collect();
+            order.sort_by(|left, right| logits[*right].total_cmp(&logits[*left]));
+            order
+                .iter()
+                .take(5)
+                .map(|index| (format!("token{index}"), logits[*index] - total))
+                .collect()
+        }
+        let mut seed = 0x5EED;
+        for _ in 0..1000 {
+            let want_logits = next_logits(&mut seed);
+            let got_logits = next_logits(&mut seed);
+            let bound = kl_topk_lower(&top_five(&want_logits), &top_five(&got_logits));
+            let full = kl_full_logits(&want_logits, &got_logits);
+            assert!(bound <= full + 1e-9);
+        }
+    }
+
+    #[test]
+    fn quality_budget_missing_step_is_a_problem() {
+        let step = map(&[("a", 0.5f64.ln())]);
+        let run = dump("p", &["a", "b"], &[step]);
+        let report = compare(std::slice::from_ref(&run), std::slice::from_ref(&run));
+        assert!(!report.pass);
+        assert!(
+            report
+                .problems
+                .iter()
+                .any(|problem| problem == "p: 1 steps without probabilities")
+        );
+    }
+
+    #[test]
+    fn quality_budget_prompt_count_is_a_problem() {
+        let step = map(&[("a", 0.5f64.ln())]);
+        let first = dump("p", &["a"], std::slice::from_ref(&step));
+        let second = dump("q", &["a"], std::slice::from_ref(&step));
+        let report = compare(&[first.clone(), second], &[first]);
+        assert!(!report.pass);
+        assert!(
+            report
+                .problems
+                .iter()
+                .any(|problem| problem == "prompt count differs: 2 and 1")
+        );
     }
 }

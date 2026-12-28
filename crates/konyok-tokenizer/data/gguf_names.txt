@@ -1,0 +1,25 @@
+# Accepted GGUF tokenizer names: kind, name in the GGUF, splitter.
+# A line starting with # is a comment. For kind `model` the splitter `-`
+# means the splitter is read from `tokenizer.ggml.pre`; any other word
+# forces that splitter.
+model gpt2 -
+model gemma4 Gemma4
+pre qwen35 Qwen35
+pre qwen4 Qwen4
+pre qwen2 Qwen2
+pre deepseek-r1-qwen Qwen2
+pre megrez Qwen2
+pre llama3 Llama3
+pre llama-v3 Llama3
+pre llama-bpe Llama3
+pre falcon3 Llama3
+pre falcon-h1 Llama3
+pre pixtral Llama3
+pre midm-2.0 Llama3
+pre lfm2 Llama3
+pre jina-v5-nano Llama3
+pre gemma4 Gemma4
+pre deepseek-v3 Deepseek3
+pre joyai-llm Deepseek3
+pre hunyuan-dense Deepseek3
+pre hy_v4 Deepseek3

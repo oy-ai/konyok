@@ -164,6 +164,38 @@ pub const CONTROL_LOOKING: &[&str] = &[
     "[e~[",
 ];
 
+/// The accepted `tokenizer.ggml.model` and `tokenizer.ggml.pre` names with their splitters,
+/// from `data/gguf_names.txt`: one `kind name splitter` row per non-comment line.
+const GGUF_NAMES: &str = include_str!("../../data/gguf_names.txt");
+
+/// The rows of the data file as (kind, GGUF name, splitter); comment and blank lines skipped.
+fn name_rows() -> impl Iterator<Item = (&'static str, &'static str, &'static str)> {
+    GGUF_NAMES.lines().filter_map(|line| {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            return None;
+        }
+        let mut words = line.split_whitespace();
+        Some((words.next()?, words.next()?, words.next()?))
+    })
+}
+
+/// The splitter the data file gives a kind and a GGUF name, or `None` when the name is not listed.
+fn splitter_for(kind: &str, name: &str) -> Option<&'static str> {
+    name_rows()
+        .find(|(row_kind, row_name, _)| *row_kind == kind && *row_name == name)
+        .map(|(_, _, splitter)| splitter)
+}
+
+/// The names the data file lists for a kind, each quoted, joined with `, ` for error messages.
+fn supported_names(kind: &str) -> String {
+    name_rows()
+        .filter(|(row_kind, _, _)| *row_kind == kind)
+        .map(|(_, name, _)| format!("{name:?}"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 /// Supported `tokenizer.ggml.pre` values.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Pre {
@@ -190,6 +222,19 @@ enum Pre {
 }
 
 impl Pre {
+    /// The variant the data file's splitter column names, or `None` when no variant carries it.
+    fn from_label(label: &str) -> Option<Pre> {
+        match label {
+            "Qwen35" => Some(Pre::Qwen35),
+            "Qwen4" => Some(Pre::Qwen4),
+            "Qwen2" => Some(Pre::Qwen2),
+            "Llama3" => Some(Pre::Llama3),
+            "Gemma4" => Some(Pre::Gemma4),
+            "Deepseek3" => Some(Pre::Deepseek3),
+            _ => None,
+        }
+    }
+
     /// llama.cpp `ignore_merges` for this pre type.
     fn ignore_merges(self) -> bool {
         matches!(self, Pre::Llama3 | Pre::Qwen4)
@@ -370,6 +415,38 @@ fn opt_id(meta: &Metadata, key: &str, n_vocab: usize) -> Result<Option<TokenId>>
     }
 }
 
+/// The variant the data file selects for a model: a `-` splitter reads `tokenizer.ggml.pre`
+/// and resolves its label through the file, any other splitter forces that variant.
+fn chosen_for(meta: &Metadata, model: &str, splitter: &str) -> Result<Pre> {
+    if splitter != "-" {
+        return Pre::from_label(splitter).ok_or_else(|| {
+            Error::Internal(format!(
+                "gguf_bpe: {model:?} names the unknown splitter {splitter:?}"
+            ))
+        });
+    }
+    let label = meta
+        .get("tokenizer.ggml.pre")
+        .and_then(MetaValue::as_str)
+        .ok_or_else(|| {
+            Error::Unsupported(format!(
+                "gguf_bpe: tokenizer.ggml.pre is missing (supported: {})",
+                supported_names("pre")
+            ))
+        })?;
+    let variant = splitter_for("pre", label).ok_or_else(|| {
+        Error::Unsupported(format!(
+            "gguf_bpe: tokenizer.ggml.pre {label:?} (supported: {})",
+            supported_names("pre")
+        ))
+    })?;
+    Pre::from_label(variant).ok_or_else(|| {
+        Error::Internal(format!(
+            "gguf_bpe: {label:?} names the unknown splitter {variant:?}"
+        ))
+    })
+}
+
 impl GgufBpe {
     /// Build from GGUF metadata (`tokenizer.ggml.*`), as llama.cpp's `load` does: model `gemma4` is BPE
     /// with the pre-tokenizer forced to `gemma4` and `add_bos` on; the later of two equal tokens takes
@@ -377,32 +454,13 @@ impl GgufBpe {
     /// like a control token become CONTROL whatever type the file gives them.
     pub fn from_metadata(meta: &Metadata) -> Result<GgufBpe> {
         let model = meta.str("tokenizer.ggml.model")?;
-        if model != "gpt2" && model != "gemma4" {
-            return Err(Error::Unsupported(format!(
-                "gguf_bpe: tokenizer.ggml.model {model:?} (only \"gpt2\", \"gemma4\")"
-            )));
-        }
-        let pre_key = if model == "gemma4" {
-            Some("gemma4")
-        } else {
-            meta.get("tokenizer.ggml.pre").and_then(MetaValue::as_str)
-        };
-        let pre = match pre_key {
-            Some("qwen35") => Pre::Qwen35,
-            Some("qwen4") => Pre::Qwen4,
-            Some("qwen2" | "deepseek-r1-qwen" | "megrez") => Pre::Qwen2,
-            Some(
-                "llama3" | "llama-v3" | "llama-bpe" | "falcon3" | "falcon-h1" | "pixtral"
-                | "midm-2.0" | "lfm2" | "jina-v5-nano",
-            ) => Pre::Llama3,
-            Some("gemma4") => Pre::Gemma4,
-            Some("deepseek-v3" | "joyai-llm" | "hunyuan-dense" | "hy_v4") => Pre::Deepseek3,
-            other => {
-                return Err(Error::Unsupported(format!(
-                    "gguf_bpe: tokenizer.ggml.pre {other:?} (supported: \"qwen35\", \"qwen4\", \"qwen2\", \"gemma4\", the llama3 family, the deepseek-v3 family)"
-                )));
-            }
-        };
+        let splitter = splitter_for("model", model).ok_or_else(|| {
+            Error::Unsupported(format!(
+                "gguf_bpe: tokenizer.ggml.model {model:?} (supported: {})",
+                supported_names("model")
+            ))
+        })?;
+        let chosen = chosen_for(meta, model, splitter)?;
         let tokens = str_array(meta, "tokenizer.ggml.tokens")?;
         let n = tokens.len();
         if n == 0 || n > u32::MAX as usize {
@@ -494,9 +552,9 @@ impl GgufBpe {
             special_cache,
             special_index,
             special,
-            add_bos: pre == Pre::Gemma4 || flag("tokenizer.ggml.add_bos_token", false),
+            add_bos: chosen == Pre::Gemma4 || flag("tokenizer.ggml.add_bos_token", false),
             add_eos: flag("tokenizer.ggml.add_eos_token", false),
-            pre,
+            pre: chosen,
             chat_template: meta
                 .get("tokenizer.chat_template")
                 .and_then(MetaValue::as_str)
@@ -898,7 +956,7 @@ impl TokenizerFactory for GgufBpeFactory {
             .metadata()
             .get("tokenizer.ggml.model")
             .and_then(MetaValue::as_str)
-            .is_some_and(|m| m == "gpt2" || m == "gemma4")
+            .is_some_and(|model| splitter_for("model", model).is_some())
     }
 
     fn build(&self, source: &dyn WeightSource) -> Result<Box<dyn Tokenizer>> {
