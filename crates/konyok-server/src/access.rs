@@ -6,6 +6,10 @@
 //! * A listener on a loopback address answers everything, as before.
 //! * Any other listener must authenticate its clients (`bearer_file`, or TLS with `client_ca`);
 //!   without that the server refuses to start ([`ListenerConfig::check`]).
+//! * The key comes from `Authorization: Bearer <key>`; a request without that header may present
+//!   the same key as `x-api-key: <key>` (the scheme the Anthropic Messages API uses). `Authorization`
+//!   goes first: a request carrying it is judged by it alone, so a wrong `Authorization` stays a
+//!   refusal even beside a right `x-api-key`. The admin keys work the same way.
 //! * The admin routes (`/admin/...`, `/unload`, `/api/models/unload...`, `/upstream/...`: they load
 //!   and unload models and reach the supervised children) answer 403 on such a listener. The
 //!   holder of a key from `admin_bearer_file` may use them there; `admin = false` closes them on a
@@ -187,17 +191,29 @@ pub fn with_access(router: Router, access: Access) -> Router {
     ))
 }
 
+/// The key bytes a request presents: from `Authorization` when that header is there (its value
+/// must carry the `Bearer ` scheme), otherwise from `x-api-key`. A request carrying an
+/// `Authorization` is judged by it alone, so a wrong one is a refusal even beside a right
+/// `x-api-key`.
+fn presented_key(request: &Request) -> Option<&[u8]> {
+    if let Some(value) = request.headers().get(header::AUTHORIZATION) {
+        return value.as_bytes().strip_prefix(b"Bearer ");
+    }
+    request
+        .headers()
+        .get("x-api-key")
+        .map(|value| value.as_bytes())
+}
+
 async fn authenticate(
     State(access): State<Arc<Access>>,
     mut request: Request,
     next: Next,
 ) -> Response {
-    let key = request
-        .headers()
-        .get(header::AUTHORIZATION)
-        .map(|value| value.as_bytes());
-    let admin_key = matches!(&access.admin, Admin::Key(keys) if keys.accepts(key));
-    let known = admin_key || access.bearer.as_ref().is_none_or(|keys| keys.accepts(key));
+    let key = presented_key(&request);
+    let holds = |keys: &Bearer| key.is_some_and(|given| keys.holds(given));
+    let admin_key = matches!(&access.admin, Admin::Key(keys) if holds(keys));
+    let known = admin_key || access.bearer.as_ref().is_none_or(holds);
     if !known {
         if access.report_only {
             access.report(&request);

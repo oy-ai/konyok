@@ -18,6 +18,7 @@
 //! one task (T-B), accepted by `cargo test -p konyok-bricks --test b_<id>`.
 
 pub mod attr;
+mod gated;
 mod pure;
 
 /// One module per brick file.

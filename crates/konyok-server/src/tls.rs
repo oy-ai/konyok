@@ -155,15 +155,21 @@ impl Bearer {
         Bearer(Arc::new(vec![t.as_bytes().to_vec()]))
     }
 
-    /// Constant-time check of an `Authorization` header value: every token is compared (the
+    /// Constant-time check of the key bytes a client presents: every token is compared (the
     /// lengths are not secret).
+    pub fn holds(&self, key: &[u8]) -> bool {
+        self.0.iter().fold(false, |found, token| {
+            found | (key.len() == token.len() && bool::from(key.ct_eq(token.as_slice())))
+        })
+    }
+
+    /// Constant-time check of an `Authorization` header value: it strips the `Bearer ` scheme and
+    /// compares the rest with every token.
     pub fn accepts(&self, header: Option<&[u8]>) -> bool {
         let Some(given) = header.and_then(|value| value.strip_prefix(b"Bearer ")) else {
             return false;
         };
-        self.0.iter().fold(false, |found, token| {
-            found | (given.len() == token.len() && bool::from(given.ct_eq(token.as_slice())))
-        })
+        self.holds(given)
     }
 }
 

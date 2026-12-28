@@ -42,6 +42,7 @@ pub const OPSET1: &[&str] = &[
     "attend",
     "short_conv",
     "gdn",
+    "gdp",
     "select_rows",
     "argmax",
     "sample",

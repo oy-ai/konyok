@@ -205,6 +205,22 @@ fn hyper_mix_shapes(
     Ok((weights, vec![m]))
 }
 
+/// The weight shapes of a `gdn`/`gdp` node: the `dt` and `a` gate weights of `v_heads`, and the
+/// output `[v_heads, d]` for `gdn` or `[v_heads * v_dim]` for `gdp`. `attr` reads a `u64` attr of
+/// the node, refusing with `Error::Format` when it is absent or not an integer.
+fn gated_node_shapes(
+    attr: &dyn Fn(&str) -> Result<u64>,
+    gdp: bool,
+) -> Result<(Vec<(&'static str, Shape)>, Shape)> {
+    let v = attr("v_heads")?;
+    let out = if gdp {
+        vec![v * attr("v_dim")?]
+    } else {
+        vec![v, attr("d")?]
+    };
+    Ok((vec![("dt", vec![v]), ("a", vec![v])], out))
+}
+
 /// The weight shape of every (node, slot), by walking the nodes with the shape of each value
 /// (`tokens` is value 0; shapes exclude the row dimension T).
 fn weight_shapes(r: &Resolved, vocab: u64, e: u64) -> Result<BTreeMap<(usize, String), Shape>> {
@@ -271,10 +287,7 @@ fn weight_shapes(r: &Resolved, vocab: u64, e: u64) -> Result<BTreeMap<(usize, St
             "combine" if !n.weights.is_empty() => (vec![("scale", vec![attr("experts")?])], first),
             "glu" if merged => (vec![], [&first[..first.len() - 1], &[last / 2]].concat()),
             "short_conv" => (vec![("k", vec![last, attr("taps")?])], first),
-            "gdn" => {
-                let v = attr("v_heads")?;
-                (vec![("dt", vec![v]), ("a", vec![v])], vec![v, attr("d")?])
-            }
+            "gdn" | "gdp" => gated_node_shapes(&attr, n.op == "gdp")?,
             "view" => {
                 let heads = attr("heads")?;
                 let stride = match opt("stride") {
