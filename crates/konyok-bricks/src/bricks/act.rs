@@ -9,16 +9,11 @@
 
 use crate::attr::{bad, f32s, kinds, need, only, word};
 use crate::attr::prelude::*;
+use crate::pure::pure_brick;
 use konyok_ops::reference as r;
 
 #[derive(Debug)]
 pub struct Act;
-
-impl Plugin for Act {
-    fn id(&self) -> &'static str {
-        "act"
-    }
-}
 
 /// The scalar function named by the `fn` attr.
 fn pick(a: &Attrs) -> Result<fn(f32) -> f32> {
@@ -40,36 +35,25 @@ fn pick(a: &Attrs) -> Result<fn(f32) -> f32> {
     })
 }
 
-impl Brick for Act {
-    fn infer(&self, a: &Attrs, ins: &[VTy]) -> Result<Sig> {
-        only(a, &["fn"])?;
-        pick(a)?;
-        kinds("act", ins, &[VKind::Act])?;
-        Ok(Sig {
-            outs: vec![ins[0].clone()],
-            weights: vec![],
-            state: None,
-        })
-    }
-
-    fn eval(
-        &self,
-        a: &Attrs,
-        ins: &[HostVal],
-        _w: &[Option<HostW<'_>>],
-        _st: Option<&mut HostState>,
-        _seqs: &[SeqRows],
-    ) -> Result<Vec<HostVal>> {
-        let one = pick(a)?;
-        let [x] = ins else {
-            return Err(bad("act: want one input"));
-        };
-        let (shape, data) = f32s(x)?;
-        Ok(vec![HostVal::F32 {
-            shape: shape.to_vec(),
-            data: data.iter().map(|&v| one(v)).collect(),
-        }])
-    }
+/// `a` in, the same type out; refuses unknown attrs and non-`a` inputs.
+fn out(a: &Attrs, ins: &[VTy]) -> Result<VTy> {
+    only(a, &["fn"])?;
+    pick(a)?;
+    kinds("act", ins, &[VKind::Act])?;
+    Ok(ins[0].clone())
 }
 
-konyok_core::register!(BrickRegistry, Act);
+/// The input values with the `fn` scalar applied to each.
+fn run(a: &Attrs, ins: &[HostVal]) -> Result<HostVal> {
+    let one = pick(a)?;
+    let [x] = ins else {
+        return Err(bad("act: want one input"));
+    };
+    let (shape, data) = f32s(x)?;
+    Ok(HostVal::F32 {
+        shape: shape.to_vec(),
+        data: data.iter().map(|&v| one(v)).collect(),
+    })
+}
+
+pure_brick!(Act, "act", out, run);

@@ -60,6 +60,7 @@ pub const OPSET1: &[&str] = &[
     "inject",
     "port",
     "concat",
+    "wave_embed",
 ];
 
 /// M1-03. `Node` → `serde_json::Value` (maps in order) → [`Mdf`] by serde, then the checks serde

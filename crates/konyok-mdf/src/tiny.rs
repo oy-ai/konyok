@@ -166,6 +166,45 @@ fn value_base(name: &str, base: f32) -> f32 {
     if name.ends_with("ssm_a") { -1.0 } else { base }
 }
 
+/// Weight shapes and output width of an `hc_mix` node: a `sinkhorn` or `indep` gate over `lanes`
+/// lanes of width `width`, or a low-rank mix of `rank` that adds an `inject` weight when `post`
+/// is set. `rank` is read only for the low-rank kind.
+fn hyper_mix_shapes(
+    kind: &str,
+    lanes: u64,
+    width: u64,
+    rank: Result<u64>,
+    post: bool,
+) -> Result<(Vec<(&'static str, Shape)>, Shape)> {
+    let (l, d) = (lanes, width);
+    let (m, weights) = match kind {
+        "sinkhorn" => {
+            let m = (l + 2) * l;
+            (
+                m,
+                vec![("fn", vec![m, d]), ("base", vec![m]), ("scale", vec![3])],
+            )
+        }
+        "indep" => (
+            2 * l,
+            vec![
+                ("fn", vec![2 * l, d]),
+                ("base", vec![2 * l]),
+                ("scale", vec![2]),
+            ],
+        ),
+        _ => {
+            let r = rank?;
+            let mut weights = vec![("norm", vec![d]), ("down", vec![r, d]), ("up", vec![d, r])];
+            if post {
+                weights.push(("inject", vec![l, d]));
+            }
+            (d + if post { l } else { 0 }, weights)
+        }
+    };
+    Ok((weights, vec![m]))
+}
+
 /// The weight shape of every (node, slot), by walking the nodes with the shape of each value
 /// (`tokens` is value 0; shapes exclude the row dimension T).
 fn weight_shapes(r: &Resolved, vocab: u64, e: u64) -> Result<BTreeMap<(usize, String), Shape>> {
@@ -250,36 +289,13 @@ fn weight_shapes(r: &Resolved, vocab: u64, e: u64) -> Result<BTreeMap<(usize, St
                 };
                 (vec![], vec![heads, width])
             }
-            "hc_mix" => {
-                let (l, d) = (first.first().copied().unwrap_or(1), cols);
-                let (m, ws) = match word("kind").unwrap_or("sinkhorn") {
-                    "sinkhorn" => {
-                        let m = (l + 2) * l;
-                        (
-                            m,
-                            vec![("fn", vec![m, d]), ("base", vec![m]), ("scale", vec![3])],
-                        )
-                    }
-                    "indep" => (
-                        2 * l,
-                        vec![
-                            ("fn", vec![2 * l, d]),
-                            ("base", vec![2 * l]),
-                            ("scale", vec![2]),
-                        ],
-                    ),
-                    _ => {
-                        let r = attr("rank")?;
-                        let mut ws =
-                            vec![("norm", vec![d]), ("down", vec![r, d]), ("up", vec![d, r])];
-                        if flag("post", true) {
-                            ws.push(("inject", vec![l, d]));
-                        }
-                        (d + if flag("post", true) { l } else { 0 }, ws)
-                    }
-                };
-                (ws, vec![m])
-            }
+            "hc_mix" => hyper_mix_shapes(
+                word("kind").unwrap_or("sinkhorn"),
+                first.first().copied().unwrap_or(1),
+                cols,
+                attr("rank"),
+                flag("post", true),
+            )?,
             "hc_collapse" => (vec![("norm", vec![cols])], vec![last]),
             "kv_compress" => {
                 let (dim, i) = (attr("dim")?, opt("idx_dim").unwrap_or(0));
@@ -351,6 +367,7 @@ fn weight_shapes(r: &Resolved, vocab: u64, e: u64) -> Result<BTreeMap<(usize, St
                     .to_vec(),
                 input(1),
             ),
+            "wave_embed" => (vec![], vec![attr("dim")?]),
             _ if n.weights.is_empty() => (vec![], first),
             _ => return Err(bad("no shape rule")),
         };

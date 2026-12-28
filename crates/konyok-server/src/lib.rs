@@ -49,6 +49,7 @@ pub mod generate;
 pub mod limits;
 pub mod llamaswap;
 pub mod media;
+pub mod messages;
 mod observed;
 pub mod openai;
 pub mod repeats;

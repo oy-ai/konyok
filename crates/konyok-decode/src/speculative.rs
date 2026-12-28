@@ -17,6 +17,8 @@
 //!   logits are).
 //! * [`rejection_accept`]: speculative sampling (Leviathan et al. 2022, Chen et al. 2023): the
 //!   emitted tokens are distributed exactly as sampling from the target step by step.
+//! * [`block_accept`]: block verification (Sun et al. 2024, arXiv 2403.10444): the same rule over
+//!   the whole draft at once, with on average at least as many draft tokens kept.
 //!
 //! The model side is `konyok_graph::CausalLm::forward_verify` + `konyok_graph::rewind_verify`.
 
@@ -357,6 +359,88 @@ pub fn rejection_accept(
     }
     let w: Vec<f64> = p[drafts.len()].iter().map(|&a| f64::from(a)).collect();
     (drafts.len(), sample_weights(&w, uniform))
+}
+
+/// Block verification acceptance (Sun et al. 2024, arXiv 2403.10444): the same rule as
+/// [`rejection_accept`] with the same arguments and result, but the draft is verified as one block
+/// instead of token by token. The emitted tokens are distributed exactly as sampling each step
+/// from `p`, and on average at least as many draft tokens are kept.
+pub fn block_accept(
+    p: &[&[f32]],
+    drafts: &[TokenId],
+    q: Option<&[&[f32]]>,
+    uniform: &mut dyn FnMut() -> f64,
+) -> (usize, TokenId) {
+    let length = drafts.len();
+    if length == 0 {
+        let first: Vec<f64> = p[0].iter().map(|&a| f64::from(a)).collect();
+        return (0, sample_weights(&first, uniform));
+    }
+    let mut ratio: Vec<f64> = Vec::with_capacity(length + 1);
+    ratio.push(1.0);
+    for j in 0..length {
+        let d = drafts[j] as usize;
+        let target_at = f64::from(p[j].get(d).copied().unwrap_or(0.0));
+        let drafter_at = match q {
+            Some(q) => f64::from(q[j].get(d).copied().unwrap_or(0.0)),
+            None => 1.0,
+        };
+        ratio.push(if drafter_at == 0.0 {
+            0.0
+        } else {
+            (ratio[j] * target_at / drafter_at).min(1.0)
+        });
+    }
+    let mut residual: Vec<Vec<f64>> = Vec::with_capacity(length);
+    for j in 0..length {
+        let d = drafts[j] as usize;
+        residual.push(
+            p[j].iter()
+                .enumerate()
+                .map(|(i, &a)| {
+                    let drafter_at = match q {
+                        Some(q) => f64::from(q[j].get(i).copied().unwrap_or(0.0)),
+                        None => {
+                            if i == d {
+                                1.0
+                            } else {
+                                0.0
+                            }
+                        }
+                    };
+                    (ratio[j] * f64::from(a) - drafter_at).max(0.0)
+                })
+                .collect(),
+        );
+    }
+    let rest: Vec<f64> = residual.iter().map(|row| row.iter().sum()).collect();
+    let mut kept = 0;
+    for j in (1..=length).rev() {
+        let keep = if j == length {
+            ratio[length]
+        } else {
+            let divisor = rest[j] + 1.0 - ratio[j];
+            if divisor == 0.0 {
+                1.0
+            } else {
+                rest[j] / divisor
+            }
+        };
+        if uniform() < keep {
+            kept = j;
+            break;
+        }
+    }
+    let next = if kept == length {
+        let last: Vec<f64> = p[length].iter().map(|&a| f64::from(a)).collect();
+        sample_weights(&last, uniform)
+    } else if rest[kept] == 0.0 {
+        let back: Vec<f64> = p[kept].iter().map(|&a| f64::from(a)).collect();
+        sample_weights(&back, uniform)
+    } else {
+        sample_weights(&residual[kept], uniform)
+    };
+    (kept, next)
 }
 
 /// Inverse-CDF draw over non-negative weights (the last positive one on rounding).
