@@ -33,7 +33,9 @@ struct Pre {
     tables: std::sync::Mutex<Vec<FreqTable>>,
 }
 
-fn freqs_on(a: &Attrs) -> bool {
+/// Whether a `rope` node's attrs turn on `freqs: true`: the angle of pair i is then divided by
+/// the learned divisor `freqs[i]`.
+pub(crate) fn freqs_on(a: &Attrs) -> bool {
     matches!(a.get("freqs"), Some(AttrVal::Val(Val::Bool(true))))
 }
 

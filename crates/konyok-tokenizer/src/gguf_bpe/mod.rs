@@ -19,6 +19,7 @@
 //! Supported pre-tokenizer types: `qwen35` (bonsai) and the llama3 family (`pixtral` = Dory) and `gemma4` (SPM-style BPE on raw UTF-8). Any other `tokenizer.ggml.pre` is an error
 //! naming it — a guessed regex would silently produce different ids.
 
+mod special;
 pub(crate) mod split;
 #[rustfmt::skip]
 mod unicode_data;
@@ -26,7 +27,7 @@ mod unicode_data;
 use crate::{SpecialTokens, TokenId, Tokenizer, TokenizerFactory, TokenizerRegistry};
 use konyok_core::{Error, Plugin, Result, register};
 use konyok_loader::source::{MetaValue, Metadata, WeightSource};
-use std::cmp::Reverse;
+use std::cmp::{Ordering, Reverse};
 use std::collections::{BinaryHeap, HashMap};
 
 /// llama.cpp token types (`tokenizer.ggml.token_type`).
@@ -227,6 +228,85 @@ fn hex_byte_token(text: &str) -> Option<u8> {
     u8::from_str_radix(h, 16).ok()
 }
 
+/// One entry of the id merge table: the rank of the merge and the id of its merged text, if the
+/// merged text is a token.
+#[derive(Clone, Copy)]
+struct MergeEntry {
+    rank: u32,
+    merged: Option<TokenId>,
+}
+
+/// The two merge tables over `merges`, in merge order: the string table `"left right"` -> rank for
+/// every merge, and the id table `(left id << 32) | right id` -> rank and merged id for the merges
+/// whose two sides are both tokens. A duplicate pair keeps the rank of its first merge, as the
+/// string table does. Errors when a merge has no `" "` separator.
+fn rank_tables(
+    merges: &[String],
+    token_to_id: &HashMap<String, TokenId>,
+) -> Result<(HashMap<String, u32>, HashMap<u64, MergeEntry>)> {
+    let mut ranks = HashMap::with_capacity(merges.len());
+    let mut merge_ranks = HashMap::with_capacity(merges.len());
+    for (rank, m) in merges.iter().enumerate() {
+        let pos = m
+            .char_indices()
+            .skip(1)
+            .find(|&(_, c)| c == ' ')
+            .map(|(i, _)| i)
+            .ok_or_else(|| Error::Format(format!("merge {rank} {m:?} has no separator")))?;
+        let (left, right) = (&m[..pos], &m[pos + 1..]);
+        ranks
+            .entry(format!("{} {}", left, right))
+            .or_insert(rank as u32);
+        if let (Some(&left_id), Some(&right_id)) = (token_to_id.get(left), token_to_id.get(right)) {
+            let pair = (u64::from(left_id) << 32) | u64::from(right_id);
+            let joined = format!("{left}{right}");
+            merge_ranks.entry(pair).or_insert(MergeEntry {
+                rank: rank as u32,
+                merged: token_to_id.get(joined.as_str()).copied(),
+            });
+        }
+    }
+    Ok((ranks, merge_ranks))
+}
+
+/// One queued candidate merge. Ordered by `(rank, left, right, size)` alone, so the merge order of
+/// the queue is the one the string ranks gave; it carries the id of the merged text, so applying a
+/// merge needs no further lookup. `merged` is `None` for a pair found through the string table.
+#[derive(Clone, Copy)]
+struct QueueEntry {
+    rank: u32,
+    left: usize,
+    right: usize,
+    size: usize,
+    merged: Option<TokenId>,
+}
+
+impl PartialEq for QueueEntry {
+    fn eq(&self, other: &Self) -> bool {
+        (self.rank, self.left, self.right, self.size)
+            == (other.rank, other.left, other.right, other.size)
+    }
+}
+
+impl Eq for QueueEntry {}
+
+impl PartialOrd for QueueEntry {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for QueueEntry {
+    fn cmp(&self, other: &Self) -> Ordering {
+        (self.rank, self.left, self.right, self.size).cmp(&(
+            other.rank,
+            other.left,
+            other.right,
+            other.size,
+        ))
+    }
+}
+
 /// The GGUF byte-level BPE tokenizer.
 pub struct GgufBpe {
     tokens: Vec<String>,
@@ -236,6 +316,10 @@ pub struct GgufBpe {
     ranks: HashMap<String, u32>,
     /// partitioned tokens, longest text first (ties: lower id first)
     special_cache: Vec<TokenId>,
+    /// byte index over the `special_cache` texts: one pass over the text finds which of them occur
+    special_index: special::SpecialIndex,
+    /// `(left id << 32) | right id` -> rank and merged id, for merges whose both sides are tokens
+    merge_ranks: HashMap<u64, MergeEntry>,
     special: SpecialTokens,
     add_bos: bool,
     add_eos: bool,
@@ -355,17 +439,7 @@ impl GgufBpe {
             token_to_id.insert(t.clone(), i as TokenId);
         }
         let merges = str_array(meta, "tokenizer.ggml.merges")?;
-        let mut ranks = HashMap::with_capacity(merges.len());
-        for (rank, m) in merges.iter().enumerate() {
-            let pos = m
-                .char_indices()
-                .skip(1)
-                .find(|&(_, c)| c == ' ')
-                .map(|(i, _)| i)
-                .ok_or_else(|| Error::Format(format!("merge {rank} {m:?} has no separator")))?;
-            let key = format!("{} {}", &m[..pos], &m[pos + 1..]);
-            ranks.entry(key).or_insert(rank as u32);
-        }
+        let (ranks, merge_ranks) = rank_tables(&merges, &token_to_id)?;
         let mut types = types;
         for (i, t) in tokens.iter().enumerate() {
             if CONTROL_LOOKING.contains(&t.as_str()) && types[i] != TokenType::Control {
@@ -377,6 +451,7 @@ impl GgufBpe {
             .map(|i| i as TokenId)
             .collect();
         special_cache.sort_by_key(|&id| (Reverse(tokens[id as usize].len()), id));
+        let special_index = special::SpecialIndex::new(&tokens, &special_cache);
 
         let bos = opt_id(meta, "tokenizer.ggml.bos_token_id", n)?;
         let eos = opt_id(meta, "tokenizer.ggml.eos_token_id", n)?;
@@ -415,7 +490,9 @@ impl GgufBpe {
             types,
             token_to_id,
             ranks,
+            merge_ranks,
             special_cache,
+            special_index,
             special,
             add_bos: pre == Pre::Gemma4 || flag("tokenizer.ggml.add_bos_token", false),
             add_eos: flag("tokenizer.ggml.add_eos_token", false),
@@ -440,13 +517,19 @@ impl GgufBpe {
     }
 
     /// `tokenizer_st_partition`: raw text fragments and special ids. Without `parse_special` the
-    /// control and unknown tokens are not split out; user-defined tokens always are.
+    /// control and unknown tokens are not split out; user-defined tokens always are. The byte index
+    /// skips the tokens whose text does not occur in `text`: every fragment is a substring of the
+    /// text, so a token absent from it cannot occur in any fragment.
     fn partition<'t>(&self, text: &'t str, parse_special: bool) -> Vec<Fragment<'t>> {
         let mut frags = vec![Fragment::Text(text)];
         if text.is_empty() {
             return Vec::new();
         }
+        let hits = self.special_index.scan(text);
         for &id in &self.special_cache {
+            if hits.binary_search(&id).is_err() {
+                continue;
+            }
             let tok = self.tokens[id as usize].as_str();
             let hidden = !parse_special
                 && matches!(
@@ -545,9 +628,11 @@ impl GgufBpe {
     }
 
     /// Merges the best-ranked pair of `word` until none is left. The queue is a min-heap on (rank,
-    /// left symbol); an entry whose merged length no longer matches is outdated and skipped. A symbol
-    /// that is not a token becomes one token per byte: `<0xXX>` tokens in a raw UTF-8 vocabulary
-    /// (gemma4), else each byte of the byte-level text, as llama.cpp does.
+    /// left symbol); an entry whose merged length no longer matches is outdated and skipped. Each
+    /// symbol keeps the id of its text: a pair of two ids is looked up in the id merge table, a pair
+    /// with an id-less side falls back to the string rank table. A symbol that is not a token
+    /// becomes one token per byte: `<0xXX>` tokens in a raw UTF-8 vocabulary (gemma4), else each
+    /// byte of the byte-level text, as llama.cpp does.
     fn bpe_word(&self, word: &str, key: &mut String, out: &mut Vec<TokenId>) {
         #[derive(Clone, Copy)]
         struct Sym {
@@ -555,6 +640,7 @@ impl GgufBpe {
             len: usize,
             prev: Option<usize>,
             next: Option<usize>,
+            id: Option<TokenId>,
         }
         let mut syms: Vec<Sym> = Vec::with_capacity(word.len());
         let starts: Vec<usize> = word.char_indices().map(|(i, _)| i).collect();
@@ -565,25 +651,61 @@ impl GgufBpe {
                 len: e - s,
                 prev: k.checked_sub(1),
                 next: (k + 1 < starts.len()).then_some(k + 1),
+                id: self.token_to_id.get(&word[s..e]).copied(),
             });
         }
         let text = |s: &Sym| &word[s.start..s.start + s.len];
-        let mut queue: BinaryHeap<Reverse<(u32, usize, usize, usize)>> = BinaryHeap::new();
+        let mut queue: BinaryHeap<Reverse<QueueEntry>> = BinaryHeap::new();
         let push = |l: usize, r: usize, syms: &[Sym], q: &mut BinaryHeap<_>, key: &mut String| {
             let (ls, rs) = (&syms[l], &syms[r]);
-            if let Some(rank) = self.rank(text(ls), text(rs), key) {
-                q.push(Reverse((rank, l, r, ls.len + rs.len)));
+            let size = ls.len + rs.len;
+            let entry = match (ls.id, rs.id) {
+                (Some(left_id), Some(right_id)) => {
+                    let pair = (u64::from(left_id) << 32) | u64::from(right_id);
+                    self.merge_ranks
+                        .get(&pair)
+                        .copied()
+                        .map(|merge| QueueEntry {
+                            rank: merge.rank,
+                            left: l,
+                            right: r,
+                            size,
+                            merged: merge.merged,
+                        })
+                }
+                _ => self.rank(text(ls), text(rs), key).map(|rank| QueueEntry {
+                    rank,
+                    left: l,
+                    right: r,
+                    size,
+                    merged: None,
+                }),
+            };
+            if let Some(entry) = entry {
+                q.push(Reverse(entry));
             }
         };
         for i in 1..syms.len() {
             push(i - 1, i, &syms, &mut queue, key);
         }
-        while let Some(Reverse((_, l, r, size))) = queue.pop() {
+        while let Some(Reverse(entry)) = queue.pop() {
+            let QueueEntry {
+                left: l,
+                right: r,
+                size,
+                merged,
+                ..
+            } = entry;
             let (ls, rs) = (syms[l], syms[r]);
             if ls.len == 0 || rs.len == 0 || ls.next != Some(r) || ls.len + rs.len != size {
                 continue;
             }
+            let merged_text = &word[ls.start..ls.start + ls.len + rs.len];
             syms[l].len += rs.len;
+            syms[l].id = match (ls.id, rs.id) {
+                (Some(_), Some(_)) => merged,
+                _ => self.token_to_id.get(merged_text).copied(),
+            };
             syms[r].len = 0;
             syms[l].next = rs.next;
             if let Some(n) = rs.next {
@@ -674,7 +796,7 @@ impl GgufBpe {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 enum Fragment<'t> {
     Text(&'t str),
     Token(TokenId),

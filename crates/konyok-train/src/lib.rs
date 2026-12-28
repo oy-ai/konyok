@@ -29,6 +29,7 @@ pub mod ckpt;
 pub mod kernel;
 pub mod lora;
 pub mod objective;
+pub mod run;
 pub mod target;
 pub mod tiny;
 
