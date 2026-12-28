@@ -7,9 +7,10 @@
 //! `LightOps::swiglu(ins[0], ins[1])`, `geglu` / `geglu_tanh` → `konyok_ops::tensor::glu` (`GeluErf` /
 //! `GeluTanh`, the brick's reference math; TDK, gemma4); `merged: true` (one input `[.., 2W]`, the
 //! first half activated) is the one-input decl `k_glu1`; a `[T, K, W]` expert input stays
-//! `[T, K, W]` (`linear_id` reads it per pick); `gate(a, g)` = `a · fn(g)`: `sigmoid` → `a *
-//! ops.sigmoid(g)`, `silu` → `ops.swiglu(g, a)` (as `layers.rs:999`); a `[T, 1]` gate broadcasts
-//! over `a`. `guard` (KX-act) refuses a `fn` that `run` does not implement and a `clamp`ed glu.
+//! `[T, K, W]` (`linear_id` reads it per pick); `gate(a, g)` = `a · fn(g)`: `id` → `a * g`,
+//! `sigmoid` → `a * ops.sigmoid(g)`, `silu` → `ops.swiglu(g, a)` (as `layers.rs:999`); a `[T, 1]`
+//! gate broadcasts over `a`. `guard` (KX-act) refuses a `fn` that `run` does not implement and a
+//! `clamp`ed glu.
 //!
 //! Replace the `not_yet` bodies of `prepare` and `run` so that `cargo test -p konyok-exec --test k_act`
 //! passes; the declarations and `guard` stay. Work through `crate::eager::cx::{parts, loader}`.
@@ -37,7 +38,7 @@ fn guard(k: &K, m: &Match, cx: &SelectCx<'_>) -> bool {
     let ran: &[&str] = match n.op {
         "act" => &["silu", "sigmoid", "gelu", "gelu_tanh", "relu_squared"],
         "glu" => &["swiglu", "geglu", "geglu_tanh"],
-        _ => &["sigmoid", "silu"],
+        _ => &["id", "sigmoid", "silu"],
     };
     if !text(&n.attrs, "fn").is_ok_and(|f| ran.contains(&f)) {
         return false;
@@ -104,15 +105,15 @@ fn run(k: &K, m: &Match, _p: &Prep, cx: &mut RunCx<'_, '_>) -> Result<Ran> {
         ("k_act", "gelu") => konyok_ops::tensor::gelu_erf(x),
         ("k_act", "gelu_tanh") => konyok_ops::tensor::gelu_tanh(x),
         ("k_act", "relu_squared") => konyok_ops::tensor::relu_squared(x),
-        ("k_gate", "sigmoid" | "silu") => {
+        ("k_gate", "id" | "sigmoid" | "silu") => {
             let mut gt = px.input(n, 1)?.a2()?;
             if gt.dims()[1] == 1 {
                 gt = gt.expand(x.dims());
             }
-            if fun == "silu" {
-                ops.swiglu(gt, x)?
-            } else {
-                x * ops.sigmoid(gt)?
+            match fun {
+                "id" => x * gt,
+                "silu" => ops.swiglu(gt, x)?,
+                _ => x * ops.sigmoid(gt)?,
             }
         }
         (id, f) => return Err(Error::Unsupported(format!("{id}: fn {f:?}"))),

@@ -4,8 +4,9 @@
 //! Refusals in `infer` are `Error::Format` (helpers in `crate::attr`; unknown attrs refused).
 //!
 //! (x, g) → a, both of one type, or g with last dim 1 (one gate per row, broadcast: the shared
-//! expert's `ffn_gate_inp_shexp`). Attrs: `fn` sigmoid | silu (required). Eval: `x · fn(g)` with
-//! `konyok_ops::reference::{sigmoid_one, silu_one}`. Reference: konyok-ops `tensor.rs::sigmoid_gate`.
+//! expert's `ffn_gate_inp_shexp`). Attrs: `fn` id | sigmoid | silu (required). Eval: `x · fn(g)`
+//! with `id` the identity, `konyok_ops::reference::{sigmoid_one, silu_one}`. Reference: konyok-ops
+//! `tensor.rs::sigmoid_gate`.
 
 use crate::attr::prelude::*;
 use konyok_ir::ty::Dim;
@@ -25,7 +26,7 @@ impl Plugin for Gate {
 impl Brick for Gate {
     fn infer(&self, a: &Attrs, ins: &[VTy]) -> Result<Sig> {
         only(a, &["fn"])?;
-        need(word(a, "fn", &["sigmoid", "silu"])?, "fn")?;
+        need(word(a, "fn", &["id", "sigmoid", "silu"])?, "fn")?;
         kinds("gate", ins, &[VKind::Act, VKind::Act])?;
         let (x, g) = (&ins[0].dims, &ins[1].dims);
         let row = x.len() == g.len()
@@ -53,7 +54,8 @@ impl Brick for Gate {
         seqs: &[SeqRows],
     ) -> Result<Vec<HostVal>> {
         let _ = (w, st, seqs);
-        let one: fn(f32) -> f32 = match need(word(a, "fn", &["sigmoid", "silu"])?, "fn")? {
+        let one: fn(f32) -> f32 = match need(word(a, "fn", &["id", "sigmoid", "silu"])?, "fn")? {
+            "id" => |v| v,
             "sigmoid" => sigmoid_one,
             _ => silu_one,
         };
