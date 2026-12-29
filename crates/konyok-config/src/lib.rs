@@ -331,8 +331,11 @@ pub const FOREIGN: &[&str] = &[
     "HOME",
     "HUGGING_FACE_HUB_TOKEN",
     "LLAMA_MEDIA_MARKER",
+    "LOCALAPPDATA",
     "OLLAMA_MODELS",
     "RAYON_NUM_THREADS",
+    "TEMP",
+    "USERPROFILE",
     "XDG_CACHE_HOME",
     "XDG_RUNTIME_DIR",
 ];

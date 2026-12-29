@@ -162,6 +162,31 @@ pub fn upload_words(host: &[u8], device: &burn::tensor::Device) -> Tensor<1, Int
     Tensor::<1, Int>::from_data(TensorData::new(ints, [n]), device)
 }
 
+/// The device words of a model weight: a clone of [`QWeight::device`] when it already lives on
+/// `device` (the host bytes are not looked at), else the first `need` host bytes uploaded by
+/// [`upload_words`]. Errors ([`Error::Format`]) when the weight has no device words on `device`
+/// and its host bytes are shorter than `need`.
+pub(crate) fn device_words(
+    weight: &QWeight,
+    need: usize,
+    device: &burn::tensor::Device,
+) -> Result<Tensor<1, Int>> {
+    if let Some(words) = &weight.device
+        && words.device() == *device
+    {
+        return Ok(words.clone());
+    }
+    let host = weight.host.as_slice();
+    if host.len() < need {
+        return Err(Error::Format(format!(
+            "{}: weight needs {need} bytes, have {}",
+            weight.name,
+            host.len()
+        )));
+    }
+    Ok(upload_words(&host[..need], device))
+}
+
 /// [`upload_words`] for a model weight at load (`QMatmulKernel::prepare`): afterwards the host
 /// pages are released ([`release_host_pages`]) and the queue of uploads is bounded
 /// ([`bound_uploads`]). Not for uploads made while a model runs.
@@ -1246,18 +1271,8 @@ impl CubeQMatmul {
         let need = rb
             .checked_mul(w.rows)
             .ok_or_else(|| Error::Format(format!("{}: weight size overflows", w.name)))?;
-        if w.host.len() < need {
-            return Err(Error::Format(format!(
-                "{}: weight needs {need} bytes, have {}",
-                w.name,
-                w.host.len()
-            )));
-        }
         let device = x.device();
-        let words = match &w.device {
-            Some(t) if t.device() == device => t.clone(),
-            _ => upload_words(&w.host.as_slice()[..need], &device),
-        };
+        let words = device_words(w, need, &device)?;
         let keep_half =
             x.dtype() == DType::F16 && f32_threads.is_none() && half_input(w, tokens, ctx);
         let x = if x.dtype() == DType::F32 || keep_half {
@@ -5791,5 +5806,74 @@ mod tests {
                 bytes / us / 1e3 / 9.36
             );
         }
+    }
+
+    /// A Q8_0 weight of `rows * row_bytes(cols)` patterned bytes, with the bytes and `need`.
+    fn device_words_case(name: &str) -> (QWeight, Vec<u8>, usize) {
+        let format = QuantRegistry::require("q8_0").unwrap();
+        let (rows, cols) = (4, 64);
+        let need = row_bytes(format, cols).unwrap() * rows;
+        let bytes: Vec<u8> = (0..need).map(|offset| offset.wrapping_mul(31) as u8).collect();
+        let weight = QWeight {
+            name: name.to_string(),
+            format,
+            rows,
+            cols,
+            host: SharedBytes::from_vec(bytes.clone()),
+            device: None,
+            ternary: false,
+        };
+        (weight, bytes, need)
+    }
+
+    /// A weight `prepare` uploaded, its host bytes then freed: the words come from the device.
+    #[test]
+    fn device_words_from_the_card() {
+        let Some(device) = cube_cpu() else {
+            return;
+        };
+        let (weight, bytes, need) = device_words_case("device_words_card");
+        let mut weight = CubeQMatmul.prepare(weight, &device).unwrap();
+        assert!(weight.device.is_some());
+        weight.host = SharedBytes::from_vec(Vec::new());
+        let got = device_words(&weight, need, &device).unwrap();
+        let want = upload_words(&bytes, &device);
+        assert_eq!(
+            got.into_data().try_into_vec::<i32>().unwrap(),
+            want.into_data().try_into_vec::<i32>().unwrap()
+        );
+    }
+
+    /// The same weight with its host bytes and no device words: the words come from the upload.
+    #[test]
+    fn device_words_from_the_host() {
+        let Some(device) = cube_cpu() else {
+            return;
+        };
+        let (weight, bytes, need) = device_words_case("device_words_host");
+        let got = device_words(&weight, need, &device).unwrap();
+        let want = upload_words(&bytes, &device);
+        assert_eq!(
+            got.into_data().try_into_vec::<i32>().unwrap(),
+            want.into_data().try_into_vec::<i32>().unwrap()
+        );
+    }
+
+    /// No device words and empty host bytes: the refusal names the weight and the bytes.
+    #[test]
+    fn device_words_refuses_short_bytes() {
+        let Some(device) = cube_cpu() else {
+            return;
+        };
+        let (weight, _bytes, need) = device_words_case("device_words_short");
+        let weight = QWeight {
+            host: SharedBytes::from_vec(Vec::new()),
+            ..weight
+        };
+        let message = device_words(&weight, need, &device)
+            .unwrap_err()
+            .to_string();
+        assert!(message.contains("device_words_short"), "{message}");
+        assert!(message.contains("weight needs"), "{message}");
     }
 }

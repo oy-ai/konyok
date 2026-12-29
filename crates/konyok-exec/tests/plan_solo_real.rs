@@ -567,11 +567,18 @@ fn logits(model: &mut dyn DeviceDecode, tokens: &[u32]) -> Vec<u32> {
 }
 
 /// The next turn of a conversation starts where its last prompt's last whole prefill call began,
-/// on its own slot and on another one that ran something else before, and gives the logits and
-/// tokens of a fresh prefill bit for bit.
-fn follow_up_matches_a_fresh_prefill(id: &str, file: &str) {
+/// on its own slot and on another one that ran something else before and was cancelled inside a
+/// prompt of `other` tokens, and gives the logits and tokens of a fresh prefill bit for bit. The
+/// first prompt is `calls` prefill calls and a part of one.
+fn follow_up_matches_a_fresh_prefill(
+    id: &str,
+    file: &str,
+    (context, rows): (usize, usize),
+    (calls, other): (usize, usize),
+) {
     let path = checkpoint(file);
-    let first = prompt(5, 3 * PREFILL_ROWS + 21);
+    let open = |slots| open_sized(id, &path, slots, rows, context);
+    let first = prompt(5, calls * rows + 21);
     let next = [first.clone(), prompt(6, 90)].concat();
     let decode = |model: &mut dyn DeviceDecode| -> Vec<u32> {
         let mut out = vec![model.chosen()];
@@ -582,17 +589,21 @@ fn follow_up_matches_a_fresh_prefill(id: &str, file: &str) {
         out
     };
     let want = {
-        let mut fresh = open(id, &path, 1);
+        let mut fresh = open(1);
         (logits(&mut fresh, &next), decode(&mut fresh))
     };
-    let mut pooled = open(id, &path, 2);
+    let mut pooled = open(2);
     let model: &mut dyn DeviceDecode = &mut pooled;
     model.select(1).unwrap();
     solo(model, &prompt(7, 300), true);
+    model.truncate(0);
+    for chunk in prompt(8, other).chunks_exact(rows) {
+        model.prefill(chunk, None, false, None, &[]).unwrap();
+    }
     model.select(0).unwrap();
     solo(model, &first, true);
     let point = model.snapshot_point().unwrap();
-    assert_eq!(point, 3 * PREFILL_ROWS, "{file}: snapshot point");
+    assert_eq!(point, calls * rows, "{file}: snapshot point");
     let snap = model.export(0, point).unwrap();
     for slot in [0, 1] {
         model.select(slot).unwrap();
@@ -611,13 +622,62 @@ fn follow_up_matches_a_fresh_prefill(id: &str, file: &str) {
 #[test]
 #[ignore = "needs truncated checkpoints in KONYOK_M3_TRUNC"]
 fn delta_net_model_follow_up_matches_a_fresh_prefill() {
-    follow_up_matches_a_fresh_prefill("qwen4exp", "qwen4-t8.gguf");
+    follow_up_matches_a_fresh_prefill(
+        "qwen4exp",
+        "qwen4-t8.gguf",
+        (CONTEXT, PREFILL_ROWS),
+        (3, 400),
+    );
+}
+
+/// The snapshot, the rows after it and the cancelled prompt lie past the length where the index
+/// selects blocks; the cancelled prompt leaves rows behind the snapshot's position.
+#[test]
+#[ignore = "needs truncated checkpoints in KONYOK_M3_TRUNC"]
+fn delta_net_model_follow_up_past_the_index_selection_matches_a_fresh_prefill() {
+    follow_up_matches_a_fresh_prefill("qwen4exp", "qwen4-t8.gguf", (8192, 512), (5, 6000));
+}
+
+/// A request cancelled inside a prompt past the length where the index selects blocks, then another
+/// one in its slot, leave the tokens of a neighbour past that length alone.
+#[test]
+#[ignore = "needs truncated checkpoints in KONYOK_M3_TRUNC"]
+fn delta_net_model_cancelled_prompt_past_the_index_selection_changes_no_other_slot() {
+    let (context, rows) = (8192, 512);
+    let path = checkpoint("qwen4-t8.gguf");
+    let tokens = prompt(1, 5 * rows + 77);
+    let step = |model: &mut dyn DeviceDecode, run: &mut Vec<u32>| {
+        let last = *run.last().unwrap();
+        run.push(model.verify(&[last], false, &[]).unwrap().chosen[0]);
+    };
+    let want = solo(
+        &mut open_sized("qwen4exp", &path, 1, rows, context),
+        &tokens,
+        false,
+    );
+    let mut pooled = open_sized("qwen4exp", &path, 2, rows, context);
+    let model: &mut dyn DeviceDecode = &mut pooled;
+    let mut run = vec![prefill(model, &tokens)];
+    for chunk in prompt(8, 12 * rows).chunks_exact(rows).take(7) {
+        model.select(1).unwrap();
+        model.prefill(chunk, None, false, None, &[]).unwrap();
+        model.select(0).unwrap();
+        step(model, &mut run);
+    }
+    model.select(1).unwrap();
+    model.truncate(0);
+    prefill(model, &prompt(9, 90));
+    model.select(0).unwrap();
+    while run.len() < want.len() {
+        step(model, &mut run);
+    }
+    assert_eq!(run, want);
 }
 
 #[test]
 #[ignore = "needs truncated checkpoints in KONYOK_M3_TRUNC"]
 fn hyper_connection_model_follow_up_matches_a_fresh_prefill() {
-    follow_up_matches_a_fresh_prefill("hy_v4", "hy4-l3.gguf");
+    follow_up_matches_a_fresh_prefill("hy_v4", "hy4-l3.gguf", (CONTEXT, PREFILL_ROWS), (3, 400));
 }
 
 #[test]

@@ -16,7 +16,7 @@ use konyok_loader::ArchSpec;
 use konyok_loader::arch::ResolvedArch;
 use konyok_loader::source::WeightSource;
 use konyok_loader::transform::InputTransform;
-use konyok_mdf::schema::{Adapter, Patch};
+use konyok_mdf::schema::{Adapter, DequantTo, Patch};
 use konyok_mdf::{Limits, Resolved};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -69,9 +69,14 @@ impl ModelArch for GraphArch {
         true
     }
 
-    /// 5E07: stored bytes of the bound tensors (each file tensor once) + `copy_bytes` (C4).
+    /// 5E07: stored bytes of the bound tensors (each file tensor once) + `copy_bytes` (C4), with
+    /// the `dense` load option applied so the memory check sees the converted sizes.
     fn estimate_bytes(&self, req: &EstimateRequest<'_>) -> Result<Bytes> {
-        estimate(req.source, &overrides(&req.options.extra)?)
+        estimate_with(
+            req.source,
+            &overrides(&req.options.extra)?,
+            dense_of(&req.options.extra)?,
+        )
     }
 
     fn load(&self, req: LoadRequest<'_>) -> Result<Box<dyn Model>> {
@@ -141,18 +146,32 @@ impl GraphArch {
     /// window of another model.
     pub fn load_graph(&self, req: LoadRequest<'_>) -> Result<GraphModel> {
         let _g = konyok_ops::graph::capture_guard(&req.device)?;
+        let dense = dense_of(&req.options.extra)?;
         let over = overrides(&req.options.extra)?;
         let mut opts = req.options.clone();
         if let Some(map) = opts.extra.as_object_mut() {
             map.remove("mdf");
         }
-        load_opened(
+        load_dense(
             LoadRequest {
                 options: &opts,
                 ..req
             },
             &over,
+            dense,
         )
+    }
+}
+
+/// The `dense` load option of `extra["mdf"]`: `None` when absent or null, `Some(Q8_0)` for
+/// `"q8_0"`; any other value is refused (`Error::InvalidInput`). Only Q8_0 is supported.
+fn dense_of(extra: &serde_json::Value) -> Result<Option<DequantTo>> {
+    match extra.get("mdf").and_then(|mdf| mdf.get("dense")) {
+        None | Some(serde_json::Value::Null) => Ok(None),
+        Some(serde_json::Value::String(name)) if name == "q8_0" => Ok(Some(DequantTo::Q8_0)),
+        Some(value) => Err(Error::InvalidInput(format!(
+            "extra.mdf.dense: {value:?} is not supported (only \"q8_0\")"
+        ))),
     }
 }
 
@@ -276,20 +295,36 @@ fn transforms(
 
 /// 5E07. [`GraphModel::load`] of [`opened`] (`req.options` without `mdf`).
 pub(crate) fn load_opened(req: LoadRequest<'_>, over: &[Patch]) -> Result<GraphModel> {
-    let (o, w) = opened(req.source.clone(), over)?;
-    let transforms = transforms(&o, w.as_ref(), req.transforms)?;
-    let req = LoadRequest {
-        path: req.path,
+    let dense = dense_of(&req.options.extra)?;
+    load_dense(req, over, dense)
+}
+
+/// [`load_opened`] with the `dense` load option already read from the caller's own options (a
+/// load through [`GraphArch::load_graph`] strips `mdf` from the options before here): the option
+/// adds a `dequant` step to every dense matrix of the resolved description, so the eager loader
+/// converts each matrix to the target type row by row while loading.
+fn load_dense(
+    request: LoadRequest<'_>,
+    over: &[Patch],
+    dense: Option<DequantTo>,
+) -> Result<GraphModel> {
+    let (mut o, w) = opened(request.source.clone(), over)?;
+    if let Some(to) = dense {
+        konyok_mdf::layout::convert_dense(&mut o.r, to);
+    }
+    let transforms = transforms(&o, w.as_ref(), request.transforms)?;
+    let request = LoadRequest {
+        path: request.path,
         source: w,
         resolved: resolved_arch(&o.r)?,
         transforms,
-        device: req.device,
-        caps: req.caps,
-        options: req.options,
+        device: request.device,
+        caps: request.caps,
+        options: request.options,
     };
-    let (device, profile) = (req.device.clone(), req.options.numerics);
-    let source = req.source.clone();
-    let mut m = GraphModel::load(req, o.r.clone())?;
+    let (device, profile) = (request.device.clone(), request.options.numerics);
+    let source = request.source.clone();
+    let mut m = GraphModel::load(request, o.r.clone())?;
     attach_vision(&mut m, &o, &source, &device, profile)?;
     Ok(m)
 }
@@ -525,35 +560,71 @@ impl WeightSource for Member {
 
 /// 5E07. Stored bytes of every bound file tensor (each (source, file) once) + `copy_bytes`.
 pub(crate) fn estimate(src: &dyn WeightSource, over: &[Patch]) -> Result<Bytes> {
-    let (o, w) = opened(reopen(src)?, over)?;
+    estimate_with(src, over, None)
+}
+
+/// [`estimate`] with the `dense` load option applied to the resolved description: a file tensor
+/// whose `via` chain converts it to another type is counted at the stored size of the conversion
+/// result (`copy_bytes`, recounted after the option) instead of at its file size, so the memory
+/// check sees the small size. With `None` the estimate is the one of [`estimate`].
+pub(crate) fn estimate_with(
+    src: &dyn WeightSource,
+    over: &[Patch],
+    dense: Option<DequantTo>,
+) -> Result<Bytes> {
+    let (mut o, w) = opened(reopen(src)?, over)?;
+    let tensors = crate::open::Files(w.as_ref());
+    if let Some(to) = dense {
+        konyok_mdf::layout::convert_dense(&mut o.r, to);
+        o.copy_bytes = konyok_mdf::layout::total(&o.r.weights, &tensors)?;
+    }
     let composite = w.format() == "mdf";
     let mut seen = BTreeSet::new();
     let mut total = o.copy_bytes;
     for b in &o.r.weights {
         let Some(file) = &b.file else { continue };
-        if seen.insert((b.src.clone(), file.clone())) {
-            let n = w
-                .tensor(&konyok_mdf::layout::key(composite, &b.src, file))?
-                .bytes
-                .len() as u64;
-            total = total
-                .checked_add(n)
-                .ok_or_else(|| Error::Format("tensor sizes overflow".into()))?;
+        if !seen.insert((b.src.clone(), file.clone())) {
+            continue;
         }
+        if dense.is_some() && converted(b, &tensors) {
+            continue;
+        }
+        let n = w
+            .tensor(&konyok_mdf::layout::key(composite, &b.src, file))?
+            .bytes
+            .len() as u64;
+        total = total
+            .checked_add(n)
+            .ok_or_else(|| Error::Format("tensor sizes overflow".into()))?;
     }
     Ok(Bytes(total))
+}
+
+/// Whether the `via` chain of `weight` converts its file tensor to a different type: the file's
+/// own bytes are then never the resident form, and the estimate counts the result instead.
+fn converted(weight: &konyok_mdf::resolved::BoundWeight, tensors: &crate::open::Files<'_>) -> bool {
+    let Some(file_ty) = &weight.ty else {
+        return false;
+    };
+    konyok_mdf::layout::plan(weight, tensors).is_ok_and(|planned| planned.ty != *file_ty)
 }
 
 /// EB3. The layering config from `extra["mdf"]` (a JSON object; `None` when absent): the shape of
 /// the TOML config's `[model.options.extra]` `mdf` table (`{ set, unset, quirks, file, env, ... }`),
 /// as a TOML value for [`konyok_mdf::layering::overrides`] (`konyok-config` re-exports `toml`; konyok-exec has
-/// no direct `toml` dependency).
+/// no direct `toml` dependency). The `dense` key is removed: it is not a layering key and is read
+/// by [`dense_of`].
 fn mdf_cfg(extra: &serde_json::Value) -> Result<Option<konyok_config::toml::Value>> {
     match extra.get("mdf") {
         None | Some(serde_json::Value::Null) => Ok(None),
-        Some(v) => Ok(Some(json_to_toml(v).ok_or_else(|| {
-            Error::InvalidInput("extra.mdf: not a TOML value".into())
-        })?)),
+        Some(v) => {
+            let mut cfg = json_to_toml(v)
+                .ok_or_else(|| Error::InvalidInput("extra.mdf: not a TOML value".into()))?;
+            if let Some(table) = cfg.as_table_mut() {
+                table.remove("dense");
+            }
+            Ok(Some(cfg))
+        }
     }
 }
 

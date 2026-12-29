@@ -27,7 +27,8 @@
 //! * [`capture`]: opt-in request capture for sleep-time tuning (`[capture]` config: consent per
 //!   API key or zone, redaction before the write, JSONL shards, retention purge).
 //! * [`api`]: [`ApiPlugin`](api::ApiPlugin)s mount extra routes (Laya's `/v1/systemone`).
-//! * [`toolcall`]: [`ToolCallParser`](toolcall::ToolCallParser) plugins (`qwen3_coder_xml`).
+//! * [`toolcall`]: [`ToolCallParser`](toolcall::ToolCallParser) plugins (`qwen3_coder_xml`,
+//!   `json_calls`).
 //! * [`tls`]: listeners — plain, TLS, mTLS — and the bearer check.
 //! * [`access`]: who may use a listener and its admin routes.
 //! * [`limits`]: connections, request bodies and requests at a time.

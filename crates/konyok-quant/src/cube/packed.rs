@@ -14,7 +14,7 @@
 //! `qmatmul_kquant_dense`.
 
 use super::kq_gemv_cube::{self, GemvFmt};
-use super::{to_cube, to_cube_f, u32_of, units_per_cube, upload_weight_words, upload_words};
+use super::{device_words, to_cube, to_cube_f, u32_of, units_per_cube, upload_weight_words};
 use crate::sk::{F_Q4_K, F_Q5_K, F_Q6_K, RAW, bb_of, dc16, ld16, qk_of, tab_of};
 use crate::{BlockCodec, KQuantKind, QMatmulKernel, QMatmulRegistry, QWeight, QuantFormat};
 use burn::tensor::{DType, Int, TensorData};
@@ -113,10 +113,7 @@ pub(super) fn device_operands(
     x: Matrix,
 ) -> Result<(CubeTensor, CubeTensor)> {
     let device = x.device();
-    let words = match &weight.device {
-        Some(uploaded) if uploaded.device() == device => uploaded.clone(),
-        _ => upload_words(&weight.host.as_slice()[..need], &device),
-    };
+    let words = device_words(weight, need, &device)?;
     let words = into_contiguous(to_cube(words, &weight.name)?);
     let x = if x.dtype() == DType::F32 {
         x
@@ -129,7 +126,8 @@ pub(super) fn device_operands(
 
 /// `[tokens, rows] = x · Wᵀ` for any block format of `crate::sk` without a group (`format` its id):
 /// slabs of at most `slab` weights are decoded to a transient f32 `[cols, slab rows]` matrix for
-/// the burn matmul. `words` from [`upload_words`], `input` contiguous f32 `[tokens, cols]`.
+/// the burn matmul. `words` from [`super::upload_words`], `input` contiguous f32 `[tokens,
+/// cols]`.
 pub(super) fn slab_matmul(
     format: u32,
     words: &CubeTensor,
@@ -223,15 +221,13 @@ impl QMatmulKernel for PackedMatmul {
         let [tokens, cols] = x.dims();
         let format = packed_format(weight.format).filter(|found| cols.is_multiple_of(found.0.qk()));
         let need = format.map_or(usize::MAX, |found| found.0.row_bytes(cols) * weight.rows);
-        let Some(format) = format.filter(|_| cols == weight.cols && weight.host.len() >= need)
-        else {
+        let Some(format) = format.filter(|_| cols == weight.cols) else {
             return Err(Error::InvalidInput(format!(
-                "{}: input has {cols} columns, weight {} x {} {} in {} bytes",
+                "{}: input has {cols} columns, weight {} x {} {}",
                 weight.name,
                 weight.rows,
                 weight.cols,
-                weight.format.id(),
-                weight.host.len()
+                weight.format.id()
             )));
         };
         let device = x.device();
@@ -254,6 +250,7 @@ register!(QMatmulRegistry, PackedMatmul);
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used)]
+    use super::super::upload_words;
     use super::*;
 
     /// The GEMV and the slab GEMM (one slab and several) against the f64 dot of the decoded rows.

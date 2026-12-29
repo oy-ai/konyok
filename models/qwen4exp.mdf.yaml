@@ -249,7 +249,7 @@ attach:
   # ships it as a sibling GGUF (architecture qwen4exp-mtp, tools/qwen4exp/extract_mtp.py): quirk
   # `mtp_sibling` below.
   # The part: models/qwen4exp_mtp.mdf.yaml (its hyper-parameters are the host's).
-  mtp: {kind: mtp, src: {self: true}, mdf: qwen4exp_mtp, opts: {vocab: full}}
+  mtp: {kind: mtp, src: {self: true}, mdf: qwen4exp_mtp, opts: {vocab: full}, ports: {hidden: x}}
 quirks:
   - id: mtp_sibling
     when: {not: {meta_in: {"{a}.nextn_predict_layers": [1, 2, 3, 4, 5, 6, 7, 8]}}}

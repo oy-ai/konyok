@@ -18,7 +18,7 @@
 use crate::adapter::{AdapterSegment, validate_segments};
 use crate::transform::{self, HadamardExec, HadamardMatrices, PreparedTransform};
 use burn::tensor::{Device, Tensor};
-use konyok_core::{Error, Result};
+use konyok_core::{Error, Result, SharedBytes};
 use konyok_loader::transform::InputTransform;
 use konyok_ops::KernelCtx;
 use konyok_ops::numerics::{CudaClass, cuda_weight_class};
@@ -392,6 +392,16 @@ impl Linear {
 
     pub fn weight(&self) -> &QWeight {
         &self.weight
+    }
+
+    /// Frees the weight's host bytes when the weight lives on the device: a weight converted while
+    /// loading owns a real copy (a `Vec`), while one read straight from the file is a view of the
+    /// mapped file. A weight with no device words (`device: None`, a host kernel reads the bytes)
+    /// keeps them. Call after the weight is uploaded (`LinearFactory::build`).
+    pub fn drop_host_bytes(&mut self) {
+        if self.weight.device.is_some() {
+            self.weight.host = SharedBytes::from_vec(Vec::new());
+        }
     }
 
     pub fn in_features(&self) -> usize {

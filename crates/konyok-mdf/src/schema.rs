@@ -925,6 +925,10 @@ pub struct Attach {
     pub mdf: Option<String>,
     #[serde(default)]
     pub taps: Vec<ExprText>,
+    /// The host value each `port` node of the attached graph reads: the `port` node's id to the
+    /// value's name; a name written several times means its last write. Only `drafter` and `mtp`.
+    #[serde(default)]
+    pub ports: OrdMap<String>,
     /// Options of the attachment's protocol (checked by the attach plugin, not the schema).
     #[serde(default)]
     #[schemars(with = "OrdMap<serde_json::Value>")]

@@ -12,8 +12,8 @@ use crate::arch::GraphArch;
 use crate::arch_default::DefaultArch;
 #[cfg(target_vendor = "apple")]
 use crate::plan::run::Tried;
-use konyok_core::{Bytes, Plugin, Result, register};
-use konyok_graph::{ArchRegistry, EstimateRequest, LoadRequest, Model, ModelArch};
+use konyok_core::{Bytes, Plugin, Result};
+use konyok_graph::{EstimateRequest, LoadRequest, Model, ModelArch};
 use konyok_loader::ArchSpec;
 use konyok_loader::arch::ResolvedArch;
 use konyok_loader::source::WeightSource;
@@ -72,22 +72,3 @@ impl ModelArch for PlanArch {
         general.load(request)
     }
 }
-
-register!(
-    ArchRegistry,
-    PlanArch {
-        inner: DefaultArch { id: "qwen4exp" }
-    }
-);
-register!(
-    ArchRegistry,
-    PlanArch {
-        inner: DefaultArch { id: "deepseek41" }
-    }
-);
-register!(
-    ArchRegistry,
-    PlanArch {
-        inner: DefaultArch { id: "hy_v4" }
-    }
-);

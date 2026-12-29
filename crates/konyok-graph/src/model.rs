@@ -22,8 +22,10 @@ use std::sync::Arc;
 
 /// Load-time options (from the model registry entry). Fields left out of a registry entry's
 /// `[model.options]` keep their [`Default`] values (`n_ctx = 4096` only is a valid table).
+/// A key the table does not know is refused at parse time, naming the key: architecture options
+/// belong under `extra`, and the slot count is `[server.scheduler] n_slots`, not a model option.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct LoadOptions {
     /// Maximum context per sequence (KV sizing).
     pub n_ctx: usize,

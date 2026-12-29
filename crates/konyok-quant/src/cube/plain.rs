@@ -53,7 +53,9 @@
 
 #![allow(clippy::manual_div_ceil)]
 use super::kernels::{GEMV_MAX_TOKENS, f16_bits_to_f32, round_to_f16};
-use super::{grid, to_cube, to_cube_f, u32_of, units_per_cube, upload_weight_words, upload_words};
+use super::{device_words, grid, to_cube, to_cube_f, u32_of, units_per_cube, upload_weight_words};
+#[cfg(test)]
+use super::upload_words;
 use crate::{BlockCodec, QMatmulKernel, QMatmulRegistry, QWeight, QuantFormat, row_bytes};
 use burn::tensor::{DType, Tensor as BTensor};
 use burn_cubecl::CubeBackend;
@@ -1048,10 +1050,6 @@ impl CubePlainQMatmul {
         }
         let mut wts = Vec::with_capacity(ws.len());
         for w in ws {
-            let rb = row_bytes(w.format, w.cols)?;
-            if w.host.len() < rb * w.rows {
-                return Ok(None);
-            }
             let t = w
                 .device
                 .clone()
@@ -1120,18 +1118,6 @@ impl CubePlainQMatmul {
         {
             return Ok(None);
         }
-        for w in [a, b] {
-            let need = row_bytes(w.format, w.cols)?
-                .checked_mul(w.rows)
-                .ok_or_else(|| Error::Format(format!("{}: weight size overflows", w.name)))?;
-            if w.host.len() < need {
-                return Err(Error::Format(format!(
-                    "{}: weight needs {need} bytes, have {}",
-                    w.name,
-                    w.host.len()
-                )));
-            }
-        }
         let x = if x.dtype() == DType::F32 {
             x
         } else {
@@ -1192,21 +1178,11 @@ impl CubePlainQMatmul {
         let need = rb
             .checked_mul(w.rows)
             .ok_or_else(|| Error::Format(format!("{}: weight size overflows", w.name)))?;
-        if w.host.len() < need {
-            return Err(Error::Format(format!(
-                "{}: weight needs {need} bytes, have {}",
-                w.name,
-                w.host.len()
-            )));
-        }
         let device = x.device();
+        let words = device_words(w, need, &device)?;
         if tokens == 0 || w.rows == 0 || cols == 0 {
             return Ok(BTensor::<2>::zeros([tokens, w.rows], &device));
         }
-        let words = match &w.device {
-            Some(t) if t.device() == device => t.clone(),
-            _ => upload_words(&w.host.as_slice()[..need], &device),
-        };
         let x = if x.dtype() == DType::F32 {
             x
         } else {

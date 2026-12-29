@@ -29,7 +29,9 @@
 //! life of the process.
 //!
 //! **On disk** (`KONYOK_TUNE_CACHE`): unset = process-only, except in `konyok serve`, which sets
-//! `1` (`konyok_server::config::engine_defaults`). `1` = the directory `$HOME/.cache/konyok/tune`, any other value = that directory. One JSON file per device
+//! `1` (`konyok_server::config::engine_defaults`). `1` = the directory `$HOME/.cache/konyok/tune`, any other value = that directory.
+//! On Windows `1` is `%LOCALAPPDATA%\konyok\tune`, or `%USERPROFILE%\.cache\konyok\tune` with no `LOCALAPPDATA`;
+//! with neither set the results are not kept and the start prints why. One JSON file per device
 //! (`<device>.json`, the device's debug name plus a hash of its hardware properties), entries
 //! keyed `kernel | version | m<method> | shape key`, the value the winner's display name (not its index:
 //! candidate lists change). `version` is the caller's (crate version plus a hash of the kernel's
@@ -44,11 +46,10 @@
 //! **A candidate never hangs a device twice.** The validation pass runs and syncs one candidate
 //! at a time, and before each candidate's launch the entry gets an in-progress marker (`tuning`:
 //! the candidate's name, `pid`). The winner's write clears it. A marker whose process is gone
-//! means that process never came back from that candidate (a GPU hang ends in a kill; an ordinary exit waits for the candidate,
-//! `konyok_backend::trials`): the next
-//! process moves the name to the entry's `bad` list and never runs it again (the device stall
-//! itself shows in `/health`, `konyok_backend::probe`). Process-only tuning (no disk) has no
-//! markers.
+//! means that process never came back from that candidate: a GPU hang ends in a kill, and an
+//! ordinary exit waits for the running candidate (`konyok_backend::trials`). The next process
+//! moves the name to the entry's `bad` list and never runs it again (the device stall itself
+//! shows in `/health`, `konyok_backend::probe`). Process-only tuning (no disk) has no markers.
 //!
 //! The stamps are process-wide: do not tune while another stamped window is open (the bench's
 //! warm-up runs outside its windows, so the first call tunes there).
@@ -198,16 +199,52 @@ fn cache_dir() -> Option<PathBuf> {
         let v = konyok_config::section::<konyok_config::fixed::Tune>()
             .cache
             .as_deref()?;
-        match v {
-            "" | "0" => None,
-            "1" => {
-                let home = konyok_config::foreign("HOME")?;
-                Some(PathBuf::from(home).join(".cache/konyok/tune"))
+        match dir_from(Some(v), cfg!(windows), konyok_config::foreign) {
+            Ok(dir) => dir,
+            Err(message) => {
+                eprintln!("konyok-kernel tune: {message}");
+                None
             }
-            p => Some(PathBuf::from(p)),
         }
     })
     .clone()
+}
+
+/// The folder `value` asks for: `None`, `""` and `"0"` ask for none, any other value is that
+/// folder, and `"1"` asks for the system's cache folder — on Windows `LOCALAPPDATA`, then
+/// `USERPROFILE`, elsewhere `HOME` — read through `get`, where an empty value counts as not set.
+/// The error names the variables `"1"` looked for and says the tuning results are not kept.
+fn dir_from(
+    value: Option<&str>,
+    windows: bool,
+    get: impl Fn(&str) -> Option<String>,
+) -> std::result::Result<Option<PathBuf>, String> {
+    let Some(value) = value.filter(|v| !v.is_empty() && *v != "0") else {
+        return Ok(None);
+    };
+    if value != "1" {
+        return Ok(Some(PathBuf::from(value)));
+    }
+    let set = |name: &str| get(name).filter(|value| !value.is_empty());
+    if windows {
+        if let Some(local) = set("LOCALAPPDATA") {
+            return Ok(Some(PathBuf::from(local).join("konyok/tune")));
+        }
+        if let Some(profile) = set("USERPROFILE") {
+            return Ok(Some(PathBuf::from(profile).join(".cache/konyok/tune")));
+        }
+        return Err(
+            "KONYOK_TUNE_CACHE=1, but neither LOCALAPPDATA nor USERPROFILE is set, so tuning results are not kept; KONYOK_TUNE_CACHE can also be a folder"
+                .into(),
+        );
+    }
+    match set("HOME") {
+        Some(home) => Ok(Some(PathBuf::from(home).join(".cache/konyok/tune"))),
+        None => Err(
+            "KONYOK_TUNE_CACHE=1, but HOME is not set, so tuning results are not kept; KONYOK_TUNE_CACHE can also be a folder"
+                .into(),
+        ),
+    }
 }
 
 /// The device's file stem: its debug name and a hash of its hardware properties.
@@ -266,6 +303,17 @@ fn stored(v: &serde_json::Value, now: Option<&str>) -> Option<Stored> {
     })
 }
 
+/// Whether the winner of `entry` was measured under another driver than `driver` now: true only
+/// when the entry names a `driver`, the current one is known, and they differ. An entry without
+/// the field is never stale, so the fixed files under `tools/gates/tune` (which name none) stay
+/// valid; a result of another driver is measured again instead of kept.
+fn stale(entry: &serde_json::Value, driver: Option<&str>) -> bool {
+    match (entry.get("driver").and_then(|d| d.as_str()), driver) {
+        (Some(then), Some(now)) => then != now,
+        _ => false,
+    }
+}
+
 /// Candidates timed between two runs of the reference, see [`steady`].
 const STRIDE: usize = 8;
 
@@ -289,7 +337,7 @@ fn relative(time: f64, n: usize, times: &[f64]) -> f64 {
 
 static DISK: Mutex<Option<Disk>> = Mutex::new(None);
 
-fn read_file(path: &std::path::Path) -> HashMap<String, Stored> {
+fn read_file(path: &std::path::Path, driver: Option<&str>) -> HashMap<String, Stored> {
     let Ok(text) = std::fs::read_to_string(path) else {
         return HashMap::new();
     };
@@ -304,22 +352,26 @@ fn read_file(path: &std::path::Path) -> HashMap<String, Stored> {
         .map(|m| {
             let now = konyok_backend::system_release();
             m.iter()
-                .filter_map(|(k, v)| Some((k.clone(), stored(v, now.as_deref())?)))
+                .filter_map(|(k, v)| {
+                    if stale(v, driver) {
+                        return None;
+                    }
+                    Some((k.clone(), stored(v, now.as_deref())?))
+                })
                 .collect()
         })
         .unwrap_or_default()
 }
 
-fn disk_get(dev: &str, entry: &str) -> Option<Stored> {
+fn disk_get(dev: &str, entry: &str, driver: Option<&str>) -> Option<Stored> {
     let dir = cache_dir()?;
     let mut g = DISK.lock().unwrap_or_else(|e| e.into_inner());
     let d = g.get_or_insert_with(|| Disk {
         files: HashMap::new(),
     });
-    let f = d
-        .files
-        .entry(dev.to_string())
-        .or_insert_with(|| read_file(&dir.join(format!("{dev}.json"))));
+    let f = d.files.entry(dev.to_string()).or_insert_with(|| {
+        read_file(&dir.join(format!("{dev}.json")), driver)
+    });
     f.get(entry).cloned()
 }
 
@@ -327,14 +379,17 @@ fn disk_get(dev: &str, entry: &str) -> Option<Stored> {
 /// merged with what another process may have written meanwhile. Errors are reported, not fatal.
 /// The entry's list of candidates that hung (`bad`, see [`ColdTuner::pick`]) is kept; its
 /// in-progress marker is cleared.
-fn disk_put(dev: &str, entry: &str, winner: &Stored) {
-    disk_edit(dev, entry, |old| {
+fn disk_put(dev: &str, entry: &str, winner: &Stored, driver: Option<&str>) {
+    disk_edit(dev, entry, driver, |old| {
         let us = winner.us.map(|us| (us * 100.0).round() / 100.0);
         let mut v = serde_json::json!({
             "pick": winner.pick, "us": us, "steady": winner.steady, "tunings": winner.tunings,
         });
         if let Some(system) = konyok_backend::system_release() {
             v["system"] = serde_json::json!(system);
+        }
+        if let Some(driver) = driver {
+            v["driver"] = serde_json::json!(driver);
         }
         if let Some(bad) = old.and_then(|o| o.get("bad")).filter(|b| b.is_array()) {
             v["bad"] = bad.clone();
@@ -348,10 +403,11 @@ fn disk_put(dev: &str, entry: &str, winner: &Stored) {
 fn disk_edit(
     dev: &str,
     entry: &str,
+    driver: Option<&str>,
     f: impl FnOnce(Option<&serde_json::Value>) -> Option<serde_json::Value>,
 ) {
     if let Some(dir) = cache_dir() {
-        disk_edit_in(&dir, dev, entry, f);
+        disk_edit_in(&dir, dev, entry, driver, f);
     }
 }
 
@@ -359,6 +415,7 @@ fn disk_edit_in(
     dir: &std::path::Path,
     dev: &str,
     entry: &str,
+    driver: Option<&str>,
     f: impl FnOnce(Option<&serde_json::Value>) -> Option<serde_json::Value>,
 ) {
     let mut g = DISK.lock().unwrap_or_else(|e| e.into_inner());
@@ -389,6 +446,9 @@ fn disk_edit_in(
         f.clear();
         let now = konyok_backend::system_release();
         for (k, v) in entries.iter() {
+            if stale(v, driver) {
+                continue;
+            }
             if let Some(winner) = stored(v, now.as_deref()) {
                 f.insert(k.clone(), winner);
             }
@@ -437,15 +497,11 @@ fn disk_bad_in(dir: &std::path::Path, dev: &str, entry: &str) -> Vec<String> {
         })
     });
     if let Some(name) = stale {
-        eprintln!(
-            "konyok-kernel tune: {entry}: an earlier process died while running candidate {name} \
-             (a device hang or a kill); it is not run again"
-        );
         if !bad.iter().any(|b| b == name) {
             bad.push(name.to_string());
         }
         let keep = bad.clone();
-        disk_edit_in(dir, dev, entry, move |old| {
+        disk_edit_in(dir, dev, entry, None, move |old| {
             let mut v = old.cloned().unwrap_or_else(|| serde_json::json!({}));
             if let Some(o) = v.as_object_mut() {
                 o.remove("tuning");
@@ -456,6 +512,21 @@ fn disk_bad_in(dir: &std::path::Path, dev: &str, entry: &str) -> Vec<String> {
         });
     }
     bad
+}
+
+/// The line a start prints for an entry that carries a ban: the candidates that must not run,
+/// the reason they are banned and how to lift the ban. `None` when nothing is banned.
+fn ban_line(path: &std::path::Path, entry: &str, bad: &[String]) -> Option<String> {
+    if bad.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "konyok-kernel tune: {entry}: {} must not run: an earlier process ended without \
+         coming back from them (the device hung, or the process was killed). To lift the ban, \
+         stop konyok, then delete the bad list of this entry in {}, or the whole file",
+        bad.join(", "),
+        path.display()
+    ))
 }
 
 /// Runs candidate `name` of `entry` with `f`, which must sync, behind a marker on disk: if the
@@ -496,7 +567,7 @@ fn announce() {
 }
 
 fn disk_mark_in(dir: &std::path::Path, dev: &str, entry: &str, name: Option<&str>) {
-    disk_edit_in(dir, dev, entry, |old| {
+    disk_edit_in(dir, dev, entry, None, |old| {
         let mut v = old.cloned().unwrap_or_else(|| serde_json::json!({}));
         let o = v.as_object_mut()?;
         match name {
@@ -513,18 +584,19 @@ fn disk_mark_in(dir: &std::path::Path, dev: &str, entry: &str, name: Option<&str
     });
 }
 
-/// Compile and validate every candidate of `entry` but the ones an earlier process never came
-/// back from ([`disk_bad`]): the indices that ran. Each launch is synced on its own behind an
+/// Compile and validate every candidate of `entry` but the ones `bad` names (what [`disk_bad`]
+/// reads for it): the indices that ran. Each launch is synced on its own behind an
 /// in-progress marker on disk, so a candidate that hangs the device is named there and skipped
-/// by the next process (the hang itself shows as a device stall, `konyok_backend::probe`).
+/// by the next process (the hang itself shows as a device stall, `konyok_backend::probe`). While
+/// the process is ending ([`Trials::stopping`]) it stops after the first candidate that ran.
 fn validate<C: std::fmt::Display>(
     dev: &str,
     entry: &str,
+    bad: &[String],
     candidates: &[C],
     weights: &CubeTensor,
     run: &dyn Fn(&C, &CubeTensor) -> Result<()>,
 ) -> Vec<usize> {
-    let bad = disk_bad(dev, entry);
     let mut ok = Vec::new();
     for (i, c) in candidates.iter().enumerate() {
         let name = c.to_string();
@@ -537,7 +609,12 @@ fn validate<C: std::fmt::Display>(
             r
         });
         match r {
-            Some(Ok(())) => ok.push(i),
+            Some(Ok(())) => {
+                ok.push(i);
+                if TRIALS.stopping() {
+                    break;
+                }
+            }
             Some(Err(_)) => {}
             None => break,
         }
@@ -771,7 +848,13 @@ impl ColdTuner {
         let debug = konyok_config::section::<konyok_config::fixed::Tune>().debug;
         let dev = device_id(weights);
         let entry = self.entry(version, key);
-        let kept = disk_get(&dev, &entry).and_then(|s| {
+        let driver = konyok_backend::driver::version(&weights.device);
+        let bad = disk_bad(&dev, &entry);
+        let file = cache_dir().map(|dir| dir.join(format!("{dev}.json")));
+        if let Some(line) = file.as_deref().and_then(|path| ban_line(path, &entry, &bad)) {
+            eprintln!("{line}");
+        }
+        let kept = disk_get(&dev, &entry, driver.as_deref()).and_then(|s| {
             let i = candidates.iter().position(|c| c.to_string() == s.pick)?;
             run(&candidates[i], weights).is_ok().then_some((i, s))
         });
@@ -788,6 +871,9 @@ impl ColdTuner {
         let timing = Timing::new(weights, weight_bytes, run);
         let dir = cache_dir();
         let time = |c: &C| -> f64 {
+            if TRIALS.stopping() {
+                return f64::INFINITY;
+            }
             marked(&TRIALS, dir.as_deref(), &dev, &entry, &c.to_string(), || {
                 timing.median(c)
             })
@@ -799,12 +885,12 @@ impl ColdTuner {
             });
         };
         announce();
-        let ok = validate(&dev, &entry, candidates, weights, run);
-        if ok.is_empty()
-            && TRIALS.closed()
-            && let Some(i) = candidates.iter().position(|c| run(c, weights).is_ok())
-        {
-            return Ok(i);
+        let ok = validate(&dev, &entry, &bad, candidates, weights, run);
+        if ok.is_empty() && TRIALS.closed() {
+            return Err(Error::Busy(format!(
+                "{}: the process is stopping, no candidate runs for {key}",
+                self.name
+            )));
         }
         let Some(&lead) = ok.first() else {
             return Err(Error::Unsupported(format!(
@@ -812,6 +898,9 @@ impl ColdTuner {
                 self.name
             )));
         };
+        if TRIALS.stopping() {
+            return Ok(lead);
+        }
         ramp(&candidates[lead]);
         let mut reference = Vec::new();
         let mut first: Vec<(f64, usize)> = ok
@@ -882,7 +971,7 @@ impl ColdTuner {
             steady,
             tunings,
         };
-        disk_put(&dev, &entry, &winner);
+        disk_put(&dev, &entry, &winner, driver.as_deref());
         Ok(best.1)
     }
 }
@@ -912,20 +1001,62 @@ mod tests {
         assert!(disk_bad_in(&dir, dev, e).is_empty(), "own live marker");
         disk_mark_in(&dir, dev, e, None);
         assert!(disk_raw(&dir, dev, e).is_none(), "an empty entry is removed");
-        disk_edit_in(&dir, dev, e, |_| {
+        disk_edit_in(&dir, dev, e, None, |_| {
             Some(serde_json::json!({ "tuning": "c2", "pid": u64::from(u32::MAX) }))
         });
         assert_eq!(disk_bad_in(&dir, dev, e), vec!["c2".to_string()]);
         let v = disk_raw(&dir, dev, e).unwrap();
         assert!(v.get("tuning").is_none() && v.get("pid").is_none(), "{v}");
         assert_eq!(disk_bad_in(&dir, dev, e), vec!["c2".to_string()], "stays bad");
-        disk_edit_in(&dir, dev, e, |old| {
+        disk_edit_in(&dir, dev, e, None, |old| {
             let mut v = serde_json::json!({ "pick": "c3", "us": 1.0 });
             v["bad"] = old.and_then(|o| o.get("bad")).cloned().unwrap();
             Some(v)
         });
-        assert_eq!(read_file(&dir.join("dev.json"))[e].pick, "c3");
+        assert_eq!(read_file(&dir.join("dev.json"), None)[e].pick, "c3");
         assert_eq!(disk_bad_in(&dir, dev, e), vec!["c2".to_string()]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The ban line is one line naming every banned candidate, the entry, the file and the word
+    /// `bad`.
+    #[test]
+    fn tune_ban_line_names_all() {
+        let path = std::path::Path::new("/kon/yok/dev.json");
+        let bad = vec!["c1".to_string(), "c2".to_string()];
+        let line = ban_line(path, "k|v|m3|key", &bad).unwrap();
+        assert!(line.contains("c1") && line.contains("c2"), "{line}");
+        assert!(line.contains("k|v|m3|key"), "{line}");
+        assert!(line.contains("dev.json"), "{line}");
+        assert!(line.contains("bad"), "{line}");
+        assert!(!line.contains('\n'), "{line}");
+        assert!(line.starts_with("konyok-kernel tune: "), "{line}");
+    }
+
+    /// With nothing banned there is no line.
+    #[test]
+    fn tune_ban_line_is_empty_without_a_ban() {
+        let path = std::path::Path::new("/kon/yok/dev.json");
+        assert!(ban_line(path, "k|v|m3|key", &[]).is_none());
+    }
+
+    /// A ban left by a dead process is told on every start that reaches the entry.
+    #[test]
+    fn tune_ban_of_a_dead_process_is_told_every_time() {
+        let dir = std::env::temp_dir().join(format!("konyok-tune-told-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (dev, entry) = ("dev", "k|v|m3|key");
+        disk_edit_in(&dir, dev, entry, None, |_| {
+            Some(serde_json::json!({ "tuning": "c2", "pid": u64::from(u32::MAX) }))
+        });
+        let path = dir.join(format!("{dev}.json"));
+        let bad = disk_bad_in(&dir, dev, entry);
+        assert_eq!(bad, vec!["c2".to_string()]);
+        let line = ban_line(&path, entry, &bad).unwrap();
+        assert!(line.contains("c2"), "{line}");
+        let again = disk_bad_in(&dir, dev, entry);
+        assert_eq!(again, bad);
+        assert_eq!(ban_line(&path, entry, &again).unwrap(), line);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -945,6 +1076,129 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// A candidate that runs and ends before the process leaves: `stop`, the closure finishes,
+    /// `close` waits for nothing; the entry carries no marker and the candidate is not banned.
+    #[test]
+    fn tune_stop_in_order_bans_nothing() {
+        let dir = std::env::temp_dir().join(format!("konyok-tune-stop-ok-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let trials = Trials::new();
+        let (started_sender, started_receiver) = std::sync::mpsc::channel();
+        let (go_sender, go_receiver) = std::sync::mpsc::channel();
+        let trials_ref = &trials;
+        let dir_ref = &dir;
+        std::thread::scope(|scope| {
+            let handle = scope.spawn(move || {
+                marked(trials_ref, Some(dir_ref), "dev", "e", "c1", move || {
+                    started_sender.send(()).unwrap();
+                    go_receiver.recv().unwrap();
+                })
+            });
+            started_receiver.recv().unwrap();
+            trials.stop();
+            go_sender.send(()).unwrap();
+            handle.join().unwrap();
+        });
+        assert!(trials.close(std::time::Duration::from_secs(5)));
+        assert!(disk_raw(&dir, "dev", "e").is_none(), "an in-order end leaves no marker");
+        assert!(disk_bad_in(&dir, "dev", "e").is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A candidate that never comes back: `close` gives up after the limit and the marker stays,
+    /// naming it; a pid the next process cannot find turns the marker into a `bad` entry.
+    #[test]
+    fn tune_stop_hanging_candidate_stays_marked() {
+        let dir =
+            std::env::temp_dir().join(format!("konyok-tune-stop-hang-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let trials = Trials::new();
+        let (started_sender, started_receiver) = std::sync::mpsc::channel();
+        let (go_sender, go_receiver) = std::sync::mpsc::channel();
+        let trials_ref = &trials;
+        let dir_ref = &dir;
+        std::thread::scope(|scope| {
+            let handle = scope.spawn(move || {
+                let _ = marked(trials_ref, Some(dir_ref), "dev", "e", "c1", move || {
+                    started_sender.send(()).unwrap();
+                    let _ = go_receiver.recv();
+                });
+            });
+            started_receiver.recv().unwrap();
+            assert!(!trials.close(std::time::Duration::from_millis(50)));
+            let entry = disk_raw(&dir, "dev", "e").unwrap();
+            assert_eq!(entry["tuning"], serde_json::json!("c1"));
+            disk_edit_in(&dir, "dev", "e", None, |_| {
+                Some(serde_json::json!({ "tuning": "c1", "pid": u64::from(u32::MAX) }))
+            });
+            assert_eq!(disk_bad_in(&dir, "dev", "e"), vec!["c1".to_string()]);
+            go_sender.send(()).unwrap();
+            handle.join().unwrap();
+        });
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A killed process leaves its marker: the next one sees the dead pid and bans the candidate,
+    /// the same single name on every call.
+    #[test]
+    fn tune_stop_kill_bans_once() {
+        let dir =
+            std::env::temp_dir().join(format!("konyok-tune-stop-kill-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("child"), "").unwrap();
+        let test_binary = std::env::current_exe().unwrap();
+        let mut child = std::process::Command::new(test_binary)
+            .args(["--exact", "tune::tests::tune_child_waits"])
+            .current_dir(&dir)
+            .spawn()
+            .unwrap();
+        let deadline = Instant::now() + std::time::Duration::from_secs(30);
+        loop {
+            if disk_raw(&dir, "dev", "e").is_some_and(|entry| entry.get("tuning").is_some()) {
+                break;
+            }
+            assert!(Instant::now() < deadline, "the child never marked its candidate");
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        child.kill().unwrap();
+        let _ = child.wait();
+        assert_eq!(disk_bad_in(&dir, "dev", "e"), vec!["c1".to_string()]);
+        assert_eq!(disk_bad_in(&dir, "dev", "e"), vec!["c1".to_string()]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The child of [`tune_stop_kill_bans_once`]: with a `child` file in the current folder it
+    /// marks a candidate and never returns; without one it does nothing, which is the case of
+    /// the whole suite running here.
+    #[test]
+    fn tune_child_waits() {
+        let dir = std::env::current_dir().unwrap();
+        if !dir.join("child").exists() {
+            return;
+        }
+        let trials = Trials::new();
+        let _ = marked(&trials, Some(&dir), "dev", "e", "c1", || {
+            std::thread::sleep(std::time::Duration::from_secs(60));
+        });
+    }
+
+    /// After a close nothing runs: `marked` refuses, the closure never starts, no marker appears.
+    #[test]
+    fn tune_stop_closed_runs_nothing() {
+        let dir =
+            std::env::temp_dir().join(format!("konyok-tune-stop-closed-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let trials = Trials::new();
+        assert!(trials.close(std::time::Duration::ZERO));
+        let mut ran = false;
+        let result = marked(&trials, Some(&dir), "dev", "e", "c1", || ran = true);
+        assert!(result.is_none());
+        assert!(!ran);
+        assert!(disk_raw(&dir, "dev", "e").is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn a_winner_of_another_system_is_not_kept() {
         let v = serde_json::json!({ "pick": "a", "us": 9.0, "system": "27.2.0" });
@@ -953,6 +1207,111 @@ mod tests {
         assert!(stored(&v, Some("27.3.0")).is_none());
         assert!(stored(&serde_json::json!({ "pick": "a" }), Some("27.3.0")).is_some());
         assert!(stored(&serde_json::json!({ "bad": ["a"] }), None).is_none());
+    }
+
+    /// An entry measured under one driver is found under that driver, not under another; once a
+    /// new result is written under the current driver, it is found under it and the old one is
+    /// stale.
+    #[test]
+    fn tune_driver_change_measures_again() {
+        let dir = std::env::temp_dir().join(format!("konyok-tune-again-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (dev, entry) = ("dev", "k|v|m3|key");
+        let file = dir.join(format!("{dev}.json"));
+        disk_edit_in(&dir, dev, entry, Some("a"), |_| {
+            Some(serde_json::json!({ "pick": "c1", "us": 1.0, "driver": "a" }))
+        });
+        assert_eq!(read_file(&file, Some("a"))[entry].pick, "c1", "found under a");
+        assert!(
+            !read_file(&file, Some("b")).contains_key(entry),
+            "not found under b"
+        );
+        disk_edit_in(&dir, dev, entry, Some("b"), |_| {
+            Some(serde_json::json!({ "pick": "c2", "us": 2.0, "driver": "b" }))
+        });
+        assert_eq!(
+            read_file(&file, Some("b"))[entry].pick,
+            "c2",
+            "found under b after the new result"
+        );
+        assert!(
+            !read_file(&file, Some("a")).contains_key(entry),
+            "stale under a now"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// An entry that names no driver is found under any driver, and an entry that names one is
+    /// found while the current driver is unknown (`None`).
+    #[test]
+    fn tune_driver_unknown_keeps_the_entry() {
+        let dir = std::env::temp_dir().join(format!("konyok-tune-keep-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (dev, entry) = ("dev", "k|v|m3|key");
+        let file = dir.join(format!("{dev}.json"));
+        disk_edit_in(&dir, dev, entry, None, |_| {
+            Some(serde_json::json!({ "pick": "c1", "us": 1.0 }))
+        });
+        assert!(
+            read_file(&file, Some("a")).contains_key(entry),
+            "no driver field: found under a"
+        );
+        assert!(
+            read_file(&file, Some("b")).contains_key(entry),
+            "no driver field: found under b"
+        );
+        assert!(
+            read_file(&file, None).contains_key(entry),
+            "no driver field: found under none"
+        );
+        disk_edit_in(&dir, dev, entry, None, |_| {
+            Some(serde_json::json!({ "pick": "c2", "us": 1.0, "driver": "a" }))
+        });
+        assert!(
+            read_file(&file, None).contains_key(entry),
+            "driver field, current none: found"
+        );
+        assert!(
+            read_file(&file, Some("a")).contains_key(entry),
+            "driver field, current a: found"
+        );
+        assert!(
+            !read_file(&file, Some("b")).contains_key(entry),
+            "driver field a, current b: stale"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A candidate that hung the card stays banned across a changed driver and a new result: the
+    /// ban is not tied to the driver that measured it.
+    #[test]
+    fn tune_driver_change_keeps_the_ban() {
+        let dir = std::env::temp_dir().join(format!("konyok-tune-ban-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (dev, entry) = ("dev", "k|v|m3|key");
+        let file = dir.join(format!("{dev}.json"));
+        disk_edit_in(&dir, dev, entry, Some("a"), |_| {
+            Some(
+                serde_json::json!({ "pick": "c1", "us": 1.0, "driver": "a", "bad": ["c1"] }),
+            )
+        });
+        assert_eq!(disk_bad_in(&dir, dev, entry), vec!["c1".to_string()]);
+        disk_edit_in(&dir, dev, entry, Some("b"), |old| {
+            let mut v = serde_json::json!({ "pick": "c2", "us": 2.0, "driver": "b" });
+            v["bad"] = old.and_then(|o| o.get("bad")).cloned().unwrap();
+            Some(v)
+        });
+        assert_eq!(
+            disk_bad_in(&dir, dev, entry),
+            vec!["c1".to_string()],
+            "the ban stays"
+        );
+        assert_eq!(read_file(&file, Some("b"))[entry].pick, "c2");
+        assert!(
+            !read_file(&file, Some("a")).contains_key(entry),
+            "the old driver's pick is stale"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1005,11 +1364,122 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let p = dir.join("x.json");
         std::fs::write(&p, r#"{"format":2,"entries":{"a":{"pick":"b"}}}"#).unwrap();
-        assert!(read_file(&p).is_empty());
+        assert!(read_file(&p, None).is_empty());
         std::fs::write(&p, r#"{"format":1,"entries":{"a":{"pick":"b","us":1.0}}}"#).unwrap();
-        assert_eq!(read_file(&p)["a"].pick, "b");
+        assert_eq!(read_file(&p, None)["a"].pick, "b");
         std::fs::write(&p, "{ cut off").unwrap();
-        assert!(read_file(&p).is_empty());
+        assert!(read_file(&p, None).is_empty());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// `None`, `""` and `"0"` ask for no folder; any other value is that folder, on both systems.
+    #[test]
+    fn tune_dir_from_a_value() {
+        let none = |_: &str| None;
+        for windows in [false, true] {
+            assert_eq!(dir_from(None, windows, none).unwrap(), None);
+            assert_eq!(dir_from(Some(""), windows, none).unwrap(), None);
+            assert_eq!(dir_from(Some("0"), windows, none).unwrap(), None);
+            let dir = dir_from(Some("konyok-tune"), windows, none).unwrap();
+            assert_eq!(dir, Some(PathBuf::from("konyok-tune")));
+        }
+    }
+
+    /// `"1"` finds the folder: `HOME` off Windows; on Windows `LOCALAPPDATA`, then
+    /// `USERPROFILE`, an empty `LOCALAPPDATA` counting as not set.
+    #[test]
+    fn tune_dir_from_the_home_folder() {
+        let home = |name: &str| {
+            if name == "HOME" {
+                Some("/home/user".to_string())
+            } else {
+                None
+            }
+        };
+        assert_eq!(
+            dir_from(Some("1"), false, home).unwrap(),
+            Some(PathBuf::from("/home/user").join(".cache/konyok/tune"))
+        );
+        let local = |name: &str| {
+            if name == "LOCALAPPDATA" {
+                Some("/appdata/local".to_string())
+            } else if name == "USERPROFILE" {
+                Some("/home/someone".to_string())
+            } else {
+                None
+            }
+        };
+        assert_eq!(
+            dir_from(Some("1"), true, local).unwrap(),
+            Some(PathBuf::from("/appdata/local").join("konyok/tune"))
+        );
+        let profile = |name: &str| {
+            if name == "USERPROFILE" {
+                Some("/home/someone".to_string())
+            } else {
+                None
+            }
+        };
+        assert_eq!(
+            dir_from(Some("1"), true, profile).unwrap(),
+            Some(PathBuf::from("/home/someone").join(".cache/konyok/tune"))
+        );
+        let empty_local = |name: &str| {
+            if name == "LOCALAPPDATA" {
+                Some(String::new())
+            } else if name == "USERPROFILE" {
+                Some("/home/someone".to_string())
+            } else {
+                None
+            }
+        };
+        assert_eq!(
+            dir_from(Some("1"), true, empty_local).unwrap(),
+            Some(PathBuf::from("/home/someone").join(".cache/konyok/tune"))
+        );
+    }
+
+    /// `"1"` with nothing set is an error on both systems; the text names each variable asked
+    /// for and the knob itself.
+    #[test]
+    fn tune_dir_says_what_is_missing() {
+        let none = |_: &str| None;
+        let error = dir_from(Some("1"), false, none).unwrap_err();
+        assert!(error.contains("HOME"));
+        assert!(error.contains("KONYOK_TUNE_CACHE"));
+        let error = dir_from(Some("1"), true, none).unwrap_err();
+        assert!(error.contains("LOCALAPPDATA"));
+        assert!(error.contains("USERPROFILE"));
+        assert!(error.contains("KONYOK_TUNE_CACHE"));
+    }
+
+    /// Every variable `"1"` reads through `konyok_config::foreign` is in `FOREIGN`.
+    #[test]
+    fn tune_dir_names_are_readable() {
+        for windows in [false, true] {
+            let asked = std::cell::RefCell::new(Vec::new());
+            let record = |name: &str| {
+                asked.borrow_mut().push(name.to_string());
+                None
+            };
+            let _ = dir_from(Some("1"), windows, record);
+            for name in asked.borrow().iter() {
+                assert!(konyok_config::FOREIGN.contains(&name.as_str()), "{name}");
+            }
+        }
+    }
+
+    /// The two error texts, exactly.
+    #[test]
+    fn tune_dir_message_is_exact() {
+        let none = |_: &str| None;
+        assert_eq!(
+            dir_from(Some("1"), false, none).unwrap_err(),
+            "KONYOK_TUNE_CACHE=1, but HOME is not set, so tuning results are not kept; KONYOK_TUNE_CACHE can also be a folder"
+        );
+        assert_eq!(
+            dir_from(Some("1"), true, none).unwrap_err(),
+            "KONYOK_TUNE_CACHE=1, but neither LOCALAPPDATA nor USERPROFILE is set, so tuning results are not kept; KONYOK_TUNE_CACHE can also be a folder"
+        );
     }
 }

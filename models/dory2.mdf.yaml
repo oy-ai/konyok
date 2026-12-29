@@ -1,0 +1,107 @@
+mdf: 1
+opset: 1
+id: dory2
+rev: 1
+family: causal_lm
+match: {gguf_architecture: [dory2]}
+hparams: {
+  n_layer: {key: "{a}.block_count", type: uint, min: 1, max: 4096}, n_ctx_train: {key: "{a}.context_length", type: uint},
+  n_embd: {key: "{a}.embedding_length", type: uint, min: 1, max: 65536}, n_ff: {key: "{a}.feed_forward_length", type: uint, min: 1, max: 65536},
+  n_head: {key: "{a}.attention.head_count", type: uint, min: 1, max: 1024}, n_head_kv: {key: "{a}.attention.head_count_kv", type: uint, min: 1, max: 1024},
+  head_dim: {key: "{a}.attention.key_length", type: uint, min: 2, max: 1024}, head_dim_v: {key: "{a}.attention.value_length", type: uint, max: 1024},
+  rms_eps: {key: "{a}.attention.layer_norm_rms_epsilon", type: float, min: 1.0e-12, max: 1},
+  n_input: {key: "{a}.input_layer_count", type: uint}, n_recurrent: {key: "{a}.recurrent_layer_count", type: uint},
+  n_output: {key: "{a}.output_layer_count", type: uint}, n_loops: {key: "{a}.num_loops", type: uint, min: 1, max: 16},
+  kv_mode: {key: "{a}.recurrent_kv_cache_mode", type: str, default: per_loop}, layer_pattern: {key: "{a}.layer_pattern", type: str},
+  cond_dim: {key: "{a}.loop_conditioning.hidden_size", type: uint, min: 2, max: 65536}, max_loops: {key: "{a}.loop_conditioning.max_loops", type: uint, min: 1, max: 64},
+  adapter_rank: {key: "{a}.loop_adapter_rank", type: uint, min: 1, max: 65536}, mix_input: {key: "{a}.loop_input_mixing", type: bool},
+  conv_taps: {key: "{a}.ssm.conv_kernel", type: uint, min: 2, max: 64}, d_inner: {key: "{a}.ssm.inner_size", type: uint},
+  state_dim: {key: "{a}.ssm.state_size", type: uint, max: 1024}, value_heads: {key: "{a}.ssm.time_step_rank", type: uint, max: 1024},
+  key_heads: {key: "{a}.ssm.group_count", type: uint, max: 1024}, steps: {key: "{a}.ssm.householder_count", type: uint, min: 1, max: 16},
+  n_vocab: {shape_of: token_embd.weight, dim: 0}}
+derive: {nq: "n_head*head_dim", nkv: "n_head_kv*head_dim", dv: "d_inner/value_heads",
+  ch: "steps*value_heads*dv + steps*key_heads*state_dim + key_heads*state_dim", grp: "d_inner/key_heads"}
+require:
+  - "n_input >= 1 && n_recurrent >= 1 && n_output >= 1 && n_input + n_recurrent + n_output == n_layer"
+  - "n_loops >= 1 && n_loops <= max_loops"
+  - "kv_mode == 'per_loop'"
+  - "mix_input == true"
+  - "n_head % n_head_kv == 0 && head_dim == head_dim_v"
+  - "d_inner % value_heads == 0 && value_heads % key_heads == 0 && d_inner % key_heads == 0"
+kinds: {count: n_layer, of: {from_chars: {key: "{a}.layer_pattern", map: {M: gdp, "*": attention, "-": mlp}}}}
+blocks:
+  attention: {in: [x], out: [y], state: {kv: {kind: "kv", heads: n_head_kv, dim: head_dim}}, body: [
+    {op: linear, id: wq, in: x, out: q, w: {w: "blk.{i}.attn_q.weight"}, attrs: {out: nq}}, {op: linear, id: wk, in: x, out: k, w: {w: "blk.{i}.attn_k.weight"}, attrs: {out: nkv}},
+    {op: linear, id: wv, in: x, out: v, w: {w: "blk.{i}.attn_v.weight"}, attrs: {out: nkv}},
+    {op: view, in: q, out: q3, attrs: {heads: n_head, width: head_dim}}, {op: view, in: k, out: k3, attrs: {heads: n_head_kv, width: head_dim}},
+    {op: view, in: v, out: v3, attrs: {heads: n_head_kv, width: head_dim}}, {op: kv_append, in: [k3, v3], out: ver, attrs: {ver: true}, state: kv},
+    {op: attend, in: [q3, ver], out: a, attrs: {mask: causal}, state: kv},
+    {op: linear, id: wo, in: a, out: y, w: {w: "blk.{i}.attn_output.weight"}, attrs: {out: n_embd}} ]}
+  mlp: {in: [x], out: [y], body: [
+    {op: linear, id: ffn_up, in: x, out: fu, w: {w: "blk.{i}.ffn_up.weight"}, attrs: {out: n_ff}}, {op: act, id: relu2, in: fu, out: fa, attrs: {fn: relu_squared}},
+    {op: linear, id: ffn_down, in: fa, out: y, w: {w: "blk.{i}.ffn_down.weight"}, attrs: {out: n_embd}} ]}
+  gdp: {in: [x], out: [y], state: {rec: {kind: recurrent, window: "(conv_taps-1)*ch", cells: "value_heads*dv*state_dim"}}, body: [
+    {op: linear, id: wq, in: x, out: q, w: {w: "blk.{i}.attn_q.weight"}, attrs: {out: "key_heads*state_dim"}}, {op: linear, id: wk, in: x, out: k, w: {w: "blk.{i}.attn_k.weight"}, attrs: {out: "steps*key_heads*state_dim"}},
+    {op: linear, id: wv, in: x, out: v, w: {w: "blk.{i}.attn_v.weight"}, attrs: {out: "steps*value_heads*dv"}}, {op: linear, id: wz, in: x, out: z, w: {w: "blk.{i}.attn_gate.weight"}, attrs: {out: d_inner}},
+    {op: linear, id: walpha, in: x, out: al, w: {w: "blk.{i}.ssm_alpha.weight"}, attrs: {out: value_heads}}, {op: linear, id: wbeta, in: x, out: be, w: {w: "blk.{i}.ssm_beta.weight"}, attrs: {out: "steps*value_heads"}},
+    {op: concat, id: ccat, in: [v, k, q], out: cc},
+    {op: short_conv, id: conv1d, in: cc, out: cs, w: {k: "blk.{i}.ssm_conv1d.weight"}, attrs: {taps: conv_taps, act: silu}, state: rec},
+    {op: gdp, id: gdp, in: [cs, al, be], out: o, w: {dt: {name: "blk.{i}.ssm_dt.bias", site: dt_bias}, a: {name: "blk.{i}.ssm_a", site: a}}, attrs: {k_heads: key_heads, v_heads: value_heads, k_dim: state_dim, v_dim: dv, steps: steps, eps: rms_eps}, state: rec},
+    {op: gate, id: zgate, in: [o, z], out: zg, attrs: {fn: silu}}, {op: rms_norm, id: ssgroup, in: zg, out: sg, attrs: {eps: rms_eps, over: grp}},
+    {op: scale, id: ssnorm, in: sg, out: sc, w: {s: "blk.{i}.ssm_norm.weight"}, attrs: {over: d_inner}},
+    {op: linear, id: wo, in: sc, out: y, w: {w: "blk.{i}.ssm_out.weight"}, attrs: {out: n_embd}} ]}
+  layer: {in: [x, c], out: [y], body: [
+    {op: rms_norm, id: attn_norm, in: x, out: n, w: {g: "blk.{i}.attn_norm.weight"}, attrs: {eps: rms_eps}},
+    {op: linear, id: loop_gamma, in: c, out: lg, w: {w: "blk.{i}.loop_gamma.weight", b: "blk.{i}.loop_gamma.bias"}, attrs: {out: n_embd}},
+    {op: gate, id: mix1, in: [n, lg], out: p1, attrs: {fn: id}}, {op: add, id: add1, in: [n, p1], out: p2},
+    {op: linear, id: loop_beta, in: c, out: lb, w: {w: "blk.{i}.loop_beta.weight", b: "blk.{i}.loop_beta.bias"}, attrs: {out: n_embd}}, {op: add, id: add2, in: [p2, lb], out: p},
+    {op: linear, id: adapter_down, in: p, out: pd, w: {w: "blk.{i}.loop_adapter_down"}, attrs: {out: adapter_rank}},
+    {op: linear, id: adapter_gate, in: c, out: ag, w: {w: "blk.{i}.loop_adapter_gate.weight", b: "blk.{i}.loop_adapter_gate.bias"}, attrs: {out: adapter_rank}},
+    {op: gate, id: mix2, in: [ag, pd], out: ad, attrs: {fn: id}}, {op: linear, id: adapter_up, in: ad, out: au, w: {w: "blk.{i}.loop_adapter_up"}, attrs: {out: n_embd}},
+    {op: add, id: add3, in: [p, au], out: u},
+    {switch: {gdp: [{use: gdp, in: [u], out: [f]}], attention: [{use: attention, in: [u], out: [f]}], mlp: [{use: mlp, in: [u], out: [f]}]}},
+    {op: linear, id: loop_gate, in: c, out: lgv, w: {w: "blk.{i}.loop_gate.weight", b: "blk.{i}.loop_gate.bias"}, attrs: {out: n_embd}},
+    {op: gate, id: mix3, in: [f, lgv], out: fr, attrs: {fn: id}},
+    {op: add, id: add4, in: [x, f], out: xr}, {op: add, id: add5, in: [xr, fr], out: y} ]}
+graph:
+  - {op: embed, id: tok_embd, in: tokens, out: x, w: {table: token_embd.weight}, attrs: {vocab: n_vocab, dim: n_embd}}
+  - {layers: [
+      {op: rms_norm, id: attn_norm, in: x, out: n, w: {g: "blk.{i}.attn_norm.weight"}, attrs: {eps: rms_eps}},
+      {switch: {gdp: [{use: gdp, in: [n], out: [f]}], attention: [{use: attention, in: [n], out: [f]}], mlp: [{use: mlp, in: [n], out: [f]}]}},
+      {op: add, id: add_in, in: [x, f], out: x}], range: [0, n_input]}
+  - {op: id, id: h_in_node, in: x, out: h_in}
+  - {op: id, id: s_init, in: h_in, out: s}
+  - repeat: {n: n_loops, as: l, do: [
+      {op: add, id: w_add, in: [s, h_in], out: w},
+      {op: wave_embed, id: wave_progress, in: w, out: wp, attrs: {at: "1.0*(l+1)/n_loops", dim: cond_dim}},
+      {op: wave_embed, id: wave_budget, in: w, out: wb, attrs: {at: "1.0*n_loops/max_loops", dim: cond_dim}},
+      {op: concat, id: cond_cat, in: [wp, wb], out: ce},
+      {op: linear, id: cond_up, in: ce, out: cu, w: {w: loop_cond_up.weight, b: loop_cond_up.bias}, attrs: {out: cond_dim}},
+      {op: act, id: cond_silu, in: cu, out: csilu, attrs: {fn: silu}},
+      {op: linear, id: cond_down, in: csilu, out: c, w: {w: loop_cond_down.weight, b: loop_cond_down.bias}, attrs: {out: cond_dim}},
+      {if: "l == 0",
+       then: [{op: id, id: z_pass, in: w, out: z}],
+       else: [
+         {op: rms_norm, id: loop_entry_norm, in: w, out: en, w: {g: loop_entry_norm.weight}, attrs: {eps: rms_eps}},
+         {op: linear, id: loop_entry_gamma, in: c, out: leg, w: {w: loop_entry_gamma.weight, b: loop_entry_gamma.bias}, attrs: {out: n_embd}},
+         {op: gate, id: emix1, in: [en, leg], out: em1, attrs: {fn: id}}, {op: add, id: emadd1, in: [en, em1], out: em2},
+         {op: linear, id: loop_entry_beta, in: c, out: leb, w: {w: loop_entry_beta.weight, b: loop_entry_beta.bias}, attrs: {out: n_embd}},
+         {op: add, id: emadd2, in: [em2, leb], out: em3},
+         {op: linear, id: loop_input_mix, in: c, out: lim, w: {w: loop_input_mix.weight, b: loop_input_mix.bias}, attrs: {out: n_embd}},
+         {op: gate, id: emix2, in: [lim, h_in], out: em4, attrs: {fn: id}}, {op: add, id: emadd3, in: [em3, em4], out: z}]},
+      {layers: [{use: layer, in: [z, c], out: [z]}], range: [n_input, "n_input + n_recurrent"]},
+      {op: linear, id: state_update, in: w, out: su, w: {w: state_update.weight, b: state_update.bias}, attrs: {out: n_embd}},
+      {op: act, id: state_sigmoid, in: su, out: ss, attrs: {fn: sigmoid}},
+      {op: scale, id: state_beta, in: ss, out: sb, w: {s: state_alpha.weight}, attrs: {fn: softplus}},
+      {op: scale, id: neg_state, in: s, out: ns, attrs: {mul: -1}},
+      {op: add, id: d_add, in: [z, ns], out: dr}, {op: gate, id: d_gate, in: [sb, dr], out: d, attrs: {fn: id}},
+      {op: linear, id: loop_exit_gate, in: c, out: lxg, w: {w: loop_exit_gate.weight, b: loop_exit_gate.bias}, attrs: {out: n_embd}},
+      {op: gate, id: x_gate, in: [d, lxg], out: dg, attrs: {fn: id}},
+      {op: add, id: s_add, in: [s, dg], out: s1},
+      {if: "l == 0",
+       then: [{op: add, id: s_add0, in: [s1, d], out: s}],
+       else: [{op: id, id: s_pass, in: s1, out: s}]} ]}
+  - {layers: [{use: layer, in: [s, c], out: [s]}], range: [n_input + n_recurrent, n_layer]}
+  - {op: select_rows, id: select_last, in: s, out: xs}
+  - {op: rms_norm, id: output_norm, in: xs, out: xn, w: {g: output_norm.weight}, attrs: {eps: rms_eps}}
+  - {op: linear, id: output, in: xn, out: logits, w: {w: output.weight}, attrs: {out: n_vocab}}

@@ -88,8 +88,9 @@ pub fn set_on(v: Option<bool>) {
 /// <= 4.1e-6, qwen35moe <= 9.5e-7 — the last two after FIX-q35moe-q8-swiglu and
 /// FIX-moe-glu-msl-on-cuda; gemma4 replays its Q8_0 experts' steps, while F32 experts run on the
 /// host and keep their steps eager). Every other arch decodes eagerly (one info line per model):
-/// a recording bakes in every launch argument, so an arch joins only with that evidence.
-pub const VERIFIED: &[&str] = &["qwen35", "qwen3", "toyllama", "dory", "qwen35moe", "gemma4"];
+/// a recording bakes in every launch argument, so an arch joins only with that evidence. The list
+/// is the fourth column of `arch/served.list` (`build.rs` reads it into `REPLAY_VERIFIED`).
+pub const VERIFIED: &[&str] = crate::arch_default::REPLAY_VERIFIED;
 
 static ANY_ARCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 

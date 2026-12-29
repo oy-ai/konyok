@@ -47,6 +47,7 @@
 | attn.fa.vec | int 0..=9223372036854775807 | 1 | KONYOK__ATTN__FA__VEC, KONYOK_FA_VEC | Vec flash attention kernel (0 = off). |
 | attn.fa.wide | bool | true | KONYOK__ATTN__FA__WIDE, KONYOK_FA_WIDE | Wide-head MSL prefill attention. |
 | attn.fa.wide_nsg | int 0..=9223372036854775807 |  | KONYOK__ATTN__FA__WIDE_NSG, KONYOK_FA_WIDE_NSG | Simdgroups of the wide-head attention: 4, 8 (unset = 4). |
+| attn.rescale_threshold | float | 0.0 | KONYOK__ATTN__RESCALE_THRESHOLD, KONYOK_ATTN_RESCALE_THRESHOLD | Lazy rescale threshold of the flash kernels, log2 units: 0 (default) = exact softmax. |
 | backend.test_gate | bool |  | KONYOK__BACKEND__TEST_GATE, KONYOK_GPU_TEST_GATE | Gate test threads on one GPU at a time (unset = in test binaries only). |
 | backend.wave | one of auto, 32, 64 |  | KONYOK__BACKEND__WAVE, KONYOK_VK_WAVE | Vulkan compute wave pin: `auto` (the driver\'s own width), `32` or `64`. `32` runs compute at wave32 so the fixed-width kernels are eligible on drivers that report a varying plane range; the exact preset keeps the pin off. |
 | backend.wgpu_debug | bool | false | KONYOK__BACKEND__WGPU_DEBUG, KONYOK_WGPU_DEBUG | Log the wgpu runtime setup. |

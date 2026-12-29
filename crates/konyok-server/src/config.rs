@@ -63,7 +63,7 @@ use konyok_core::{Error, Result};
 use konyok_runtime::RegistryConfig;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// The server's own options (`[server]`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -274,6 +274,29 @@ impl ServerOptions {
         }
         sizes
     }
+
+    /// The warning sentence for model `id` when its `n_slots` setting does not reach the device:
+    /// the number comes from `[server.scheduler_per_model.<id>]` first, else from
+    /// `[server.scheduler]`, and differs from the `device_slots` the model's device runs. Models
+    /// whose device reports its own slot count take the number of requests at once from `slots`
+    /// in `[model.options.extra]` (their `extra` refuses unknown keys), so their `n_slots` has
+    /// no effect and the sentence names both numbers and that key. `None` when neither table
+    /// sets `n_slots` or the number equals `device_slots`.
+    pub fn ignored_slots(&self, id: &str, device_slots: usize) -> Option<String> {
+        let configured = self
+            .scheduler_per_model
+            .get(id)
+            .and_then(|entry| entry.n_slots)
+            .or(self.scheduler.n_slots);
+        let configured = configured?;
+        if configured == device_slots {
+            return None;
+        }
+        Some(format!(
+            "model {id}: n_slots = {configured} has no effect, the device runs \
+             {device_slots} requests at once; set slots in [model.options.extra]"
+        ))
+    }
 }
 
 /// The engine defaults of a server: n-gram drafts are on, and the kernel tuner keeps its results
@@ -401,6 +424,44 @@ fn fold_engine(v: &mut toml::Table) -> Result<toml::Table> {
     Ok(engine)
 }
 
+/// Give every model that is not an `upstream` entry and sets no `[model.options].n_ctx` of its
+/// own the scheduler's context length: the `[server.scheduler_per_model.<id>]` value first, then
+/// `[server.scheduler]`; with neither, nothing is added and the model keeps its load default.
+/// Some model readers take the context length only from the load options and never see the
+/// scheduler section, so the number is copied into `[model.options]` where both readers find it.
+/// A model that sets `n_ctx` itself, 0 included, is left untouched.
+fn give_models_the_scheduler_context_len(v: &mut toml::Table, server: &ServerOptions) {
+    let Some(models) = v.get_mut("model").and_then(toml::Value::as_array_mut) else {
+        return;
+    };
+    for model in models.iter_mut() {
+        let toml::Value::Table(entry) = model else {
+            continue;
+        };
+        if entry.contains_key("upstream") {
+            continue;
+        }
+        let context_len = entry
+            .get("id")
+            .and_then(toml::Value::as_str)
+            .and_then(|id| server.scheduler_per_model.get(id))
+            .and_then(|setting| setting.n_ctx)
+            .or(server.scheduler.n_ctx);
+        let Some(context_len) = context_len else {
+            continue;
+        };
+        let options = entry
+            .entry("options")
+            .or_insert_with(|| toml::Table::new().into());
+        let Some(options) = options.as_table_mut() else {
+            continue;
+        };
+        options
+            .entry("n_ctx")
+            .or_insert(toml::Value::Integer(context_len as i64));
+    }
+}
+
 /// [`spec_config`] of a file's `[engine]` table over [`engine_defaults`].
 fn file_spec(engine: &toml::Table) -> Result<SpecConfig> {
     let layers = [engine_defaults(), engine.clone()];
@@ -412,6 +473,22 @@ fn file_spec(engine: &toml::Table) -> Result<SpecConfig> {
     SpecCfg::from_table(&spec)
         .map(|spec| spec_config(&spec))
         .map_err(|e| Error::InvalidInput(format!("[engine.spec]: {e}")))
+}
+
+/// A path that is `~` alone or starts with `~/` moves under `home`; a `~name/...` prefix and a
+/// `~` anywhere else stay. Without a home folder such a path is an [`Error::InvalidInput`] naming
+/// it.
+fn expand_home(path: &Path, home: Option<&Path>) -> Result<PathBuf> {
+    let Ok(rest) = path.strip_prefix("~") else {
+        return Ok(path.to_path_buf());
+    };
+    let Some(home) = home else {
+        return Err(Error::InvalidInput(format!(
+            "path {:?} starts at ~ but no home folder is set",
+            path.display()
+        )));
+    };
+    Ok(home.join(rest))
 }
 
 /// The whole serve config.
@@ -431,7 +508,10 @@ pub struct ServeConfig {
 
 impl ServeConfig {
     /// Parse the TOML: `[engine]`, `[server]` and `[[listener]]` are the server's, everything else is the
-    /// registry's (validated by it).
+    /// registry's (validated by it). A leading `~/` (or a lone `~`) in a model `path` without
+    /// `upstream`, in a listener's `bearer_file`, `admin_bearer_file`, `tls.cert`, `tls.key` and
+    /// `tls.client_ca` and in a `[server.adapters]` folder moves under the home folder
+    /// (`konyok_config::foreign("HOME")`); without a home folder such a path is an error naming it.
     pub fn from_toml(text: &str) -> Result<ServeConfig> {
         let mut v: toml::Table = text
             .parse()
@@ -457,19 +537,20 @@ impl ServeConfig {
                 .map_err(|e| Error::InvalidInput(format!("serve config [server]: {e}")))?,
             None => ServerOptions::default(),
         };
-        let server = ServerOptions {
+        let mut server = ServerOptions {
             spec,
             capture: capture.clone(),
             ..server
         };
-        let listeners = match v.remove("listener") {
+        let mut listeners = match v.remove("listener") {
             Some(l) => l
                 .try_into::<Vec<ListenerConfig>>()
                 .map_err(|e| Error::InvalidInput(format!("serve config [[listener]]: {e}")))?,
             None => Vec::new(),
         };
+        give_models_the_scheduler_context_len(&mut v, &server);
         let rest = toml::to_string(&v).map_err(|e| Error::Internal(e.to_string()))?;
-        let registry = RegistryConfig::from_toml(&rest)?;
+        let mut registry = RegistryConfig::from_toml(&rest)?;
         for id in server.scheduler_per_model.keys() {
             if !registry.models.iter().any(|m| &m.id == id) {
                 return Err(Error::InvalidInput(format!(
@@ -497,6 +578,31 @@ impl ServeConfig {
                     )));
                 }
             }
+        }
+        let home = konyok_config::foreign("HOME").map(PathBuf::from);
+        let home = home.as_deref();
+        for model in &mut registry.models {
+            if model.upstream.is_none() {
+                model.path = expand_home(&model.path, home)?;
+            }
+        }
+        for listener in &mut listeners {
+            if let Some(file) = &mut listener.bearer_file {
+                *file = expand_home(file, home)?;
+            }
+            if let Some(file) = &mut listener.admin_bearer_file {
+                *file = expand_home(file, home)?;
+            }
+            if let Some(tls) = &mut listener.tls {
+                tls.cert = expand_home(&tls.cert, home)?;
+                tls.key = expand_home(&tls.key, home)?;
+                if let Some(ca) = &mut tls.client_ca {
+                    *ca = expand_home(ca, home)?;
+                }
+            }
+        }
+        for folder in server.adapters.values_mut() {
+            *folder = expand_home(folder, home)?;
         }
         Ok(ServeConfig {
             registry,

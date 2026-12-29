@@ -25,10 +25,19 @@
 //! The tags are those of the prompt ([`GrammarEnv::tag`]): where the tokenizer has a tag as a special
 //! token, a call uses that token and cannot spell the tag out. Names and values are text, so no
 //! special token can come from them or end them early.
+//!
+//! [`json_calls`] writes the JSON form of a call that the Qwen3 / Qwen2.5 / Granite 4 templates use:
+//! [`TOOL_OPEN`], a line `{"name": NAME, "arguments": {...}}` whose arguments are JSON under the
+//! function's `parameters` schema, [`TOOL_CLOSE`]; with `parallel`, several calls, one per line.
 
 use crate::grammar::{GrammarEnv, Markup, json_schema_with_options, lark_text as lit};
 use konyok_core::{Error, Result};
 use serde_json::Value;
+
+/// The opening tag of a JSON tool call, as the chat template writes it.
+pub const TOOL_OPEN: &str = concat!("<", "tool_call", ">");
+/// The closing tag of a JSON tool call, as the chat template writes it.
+pub const TOOL_CLOSE: &str = concat!("<", "/tool_call", ">");
 
 /// One function's name and parameter schemas, from an OpenAI tool definition.
 #[derive(Debug, Clone, PartialEq)]
@@ -410,6 +419,84 @@ pub fn hy4_xml(
     parallel: bool,
 ) -> Result<String> {
     block_grammar(env, fns, only, parallel, &KEY_VALUE_MARKUP)
+}
+
+/// The `arguments` schema of one tool: its `parameters`, or an empty object. `type` is set to
+/// `object` when missing, and `additionalProperties: false` is added unless the schema already
+/// narrows itself with one of the JSON Schema composition keywords, so a function without
+/// parameters can only be called with `{}`.
+fn arguments_schema(tool: &Value) -> Value {
+    let function = tool.get("function").unwrap_or(tool);
+    let mut schema = function
+        .get("parameters")
+        .filter(|parameters| parameters.is_object())
+        .cloned()
+        .unwrap_or_else(|| serde_json::json!({}));
+    if let Some(object) = schema.as_object_mut() {
+        if !object.contains_key("type") {
+            object.insert("type".into(), serde_json::json!("object"));
+        }
+        let narrowed = [
+            "additionalProperties",
+            "patternProperties",
+            "$ref",
+            "allOf",
+            "anyOf",
+            "oneOf",
+        ]
+        .iter()
+        .any(|key| object.contains_key(*key));
+        if !narrowed {
+            object.insert("additionalProperties".into(), serde_json::json!(false));
+        }
+    }
+    schema
+}
+
+/// The Lark grammar for JSON tool calls, as the Qwen3 / Qwen2.5 / Granite 4 templates write them:
+/// [`TOOL_OPEN`], a line `{"name": NAME, "arguments": {...}}` whose arguments are JSON under the
+/// function's `parameters` schema, [`TOOL_CLOSE`]. `only` restricts to one function (`tool_choice`
+/// naming it); `parallel` allows several calls, each on its own line. Rule `start` begins at
+/// [`TOOL_OPEN`].
+pub fn json_calls(
+    env: &GrammarEnv,
+    tools: &Value,
+    only: Option<&str>,
+    parallel: bool,
+) -> Result<String> {
+    let fns = tool_fns(tools)?;
+    let chosen = chosen_tools(&fns, only)?;
+    let mut grammar = String::new();
+    grammar.push_str("start: calls\n");
+    if parallel {
+        grammar.push_str("calls: call (\"\\n\"? call)* \"\\n\"?\n");
+    } else {
+        grammar.push_str("calls: call\n");
+    }
+    let open = env.tag(&format!("{TOOL_OPEN}\n")).lark()?;
+    let close = env.tag(&format!("\n{TOOL_CLOSE}")).lark()?;
+    grammar.push_str(&format!("call: {open} fn {close}\n"));
+    push_function_choice(&mut grammar, "fn", chosen.len());
+    let entries = tools
+        .as_array()
+        .ok_or_else(|| Error::InvalidInput("tools must be an array".into()))?;
+    let mut index = 0usize;
+    for tool in entries {
+        let function = tool.get("function").unwrap_or(tool);
+        let name = function
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if only.is_some_and(|wanted| wanted != name) {
+            continue;
+        }
+        let schema = json_schema_with_options(&arguments_schema(tool))?;
+        let schema = serde_json::to_string(&schema).map_err(|e| Error::Internal(e.to_string()))?;
+        let prefix = lit(&format!("{{\"name\": \"{name}\", \"arguments\": "))?;
+        grammar.push_str(&format!("f{index}: {prefix} %json {schema} \"}}\"\n"));
+        index += 1;
+    }
+    Ok(grammar)
 }
 
 #[cfg(test)]

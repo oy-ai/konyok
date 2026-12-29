@@ -154,18 +154,20 @@ fn prepare_rows(
 /// Attention of one (query head, row) over the keys `first_key..end_key` of the row's sequence:
 /// eight planes, each an online softmax over every eighth key, merged by plane 0. Every unit gets
 /// (peak score, weight); plane 0's units also leave their eight unnormalised output values in
-/// `merged`.
+/// `merged`. `choice` is the mask of the row's pools; when `listed`, it is the row's list
+/// ([`super::attn_lists`]) and the range counts its keys.
 #[cube]
 #[allow(clippy::too_many_arguments)]
-fn attend_keys(
+fn attend_keys<Choice: Numeric>(
     queries: &[Quad],
     keys: &[HalfQuad],
     values: &[HalfQuad],
-    keep: &[u8],
+    choice: &[Choice],
     info: &[u64],
     first_key: usize,
     end_key: usize,
     merged: &mut Array<f32>,
+    #[comptime] listed: bool,
 ) -> (f32, f32) {
     let mut peaks = Shared::<[f32]>::new_slice(PLANES);
     let mut weights = Shared::<[f32]>::new_slice(PLANES);
@@ -192,11 +194,15 @@ fn attend_keys(
     let mut weight = 0.0f32;
     let mut sum_low = Quad::new(0.0f32);
     let mut sum_high = Quad::new(0.0f32);
-    let mut key = first_key + plane;
-    while key < end_key {
+    let mut slot = first_key + plane;
+    while slot < end_key {
+        let mut key = slot;
         let mut used = true;
-        if key < pooled {
-            used = keep[first_pool + key / pool] != 0u8;
+        if comptime![listed] {
+            key = usize::cast_from(choice[first_pool + 1 + slot / pool]) * pool + slot % pool;
+            used = key < known;
+        } else if key < pooled {
+            used = choice[first_pool + key / pool] != Choice::from_int(0);
         }
         if used {
             let place = (key * kv_heads + kv_head) * HEAD_QUADS + quad;
@@ -213,7 +219,7 @@ fn attend_keys(
             weight = weight * decay + part;
             peak = highest;
         }
-        key += PLANES;
+        slot += PLANES;
     }
     if UNIT_POS_PLANE == 0 {
         peaks[plane] = peak;
@@ -273,6 +279,7 @@ fn attend_rows(
             0usize,
             known,
             &mut merged,
+            false,
         );
         if PLANE_POS == 0 {
             let place = row * index_word(info, 0) + CUBE_POS_X as usize;
@@ -289,15 +296,16 @@ fn attend_rows(
 
 /// One split of the keys of every row with several: the unnormalised [`PARTIAL`] of a cube per
 /// (query head, row, split). Words: [`attend_rows`]' and keys per split, splits per row of
-/// `partials`.
+/// `partials`. When `listed`, `choice` holds a list per row, and its words per row are the list's.
 #[cube(launch_unchecked)]
-fn attend_splits(
+fn attend_splits<Choice: Numeric>(
     queries: &[Quad],
     keys: &[HalfQuad],
     values: &[HalfQuad],
     partials: &mut [f32],
-    keep: &[u8],
+    choice: &[Choice],
     info: &[u64],
+    #[comptime] listed: bool,
 ) {
     let row = CUBE_POS_Y as usize;
     let split = CUBE_POS_Z as usize;
@@ -306,17 +314,23 @@ fn attend_splits(
         let known = row_word(info, row, POSITION) + 1;
         let chunk = index_word(info, 7);
         let first_key = split * chunk;
-        let end_key = min(known, first_key + chunk);
+        let mut keys_seen = known;
+        if comptime![listed] {
+            let list = row * index_word(info, 6);
+            keys_seen = usize::cast_from(choice[list]) * index_word(info, 5);
+        }
+        let end_key = min(keys_seen, first_key + chunk);
         let mut merged = Array::<f32>::new(8usize);
         let (peak, weight) = attend_keys(
             queries,
             keys,
             values,
-            keep,
+            choice,
             info,
             first_key,
             end_key,
             &mut merged,
+            listed,
         );
         if PLANE_POS == 0 {
             let place = row * index_word(info, 0) + CUBE_POS_X as usize;
@@ -407,8 +421,10 @@ entries! {
         [buffer, buffer, buffer, buffer, buffer, buffer, buffer, buffer, buffer, buffer];
     AttendRows = "attn_rows", attend_rows::AttendRows,
         [buffer, buffer, buffer, buffer, buffer, buffer, buffer];
-    AttendSplits = "attn_split_rows", attend_splits::AttendSplits,
-        [buffer, buffer, buffer, buffer, buffer, buffer];
+    AttendSplits = "attn_split_rows", attend_splits::AttendSplits<u8>,
+        [buffer, buffer, buffer, buffer, buffer, buffer], (false);
+    AttendListed = "attn_split_lists", attend_splits::AttendSplits<u32>,
+        [buffer, buffer, buffer, buffer, buffer, buffer], (true);
     CombineSplits = "attn_combine_rows", combine_splits::CombineSplits,
         [buffer, buffer, buffer, buffer];
 }

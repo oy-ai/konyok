@@ -1,0 +1,12 @@
+# The models konyok-exec serves, one per line: id, executor (graph | plan), resolve (mdf |
+# toml), replay (replay | eager). build.rs reads this file into the tables (TOML, TOML_RESOLVE,
+# REPLAY_VERIFIED) and the register! lines; a new model is one line here.
+qwen35 graph mdf replay
+qwen3 graph mdf replay
+toyllama graph mdf replay
+dory graph toml replay
+qwen35moe graph mdf replay
+gemma4 graph toml replay
+qwen4exp plan mdf eager
+deepseek41 plan mdf eager
+hy_v4 plan mdf eager

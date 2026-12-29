@@ -3,14 +3,42 @@
 //! Finds the kernel modules (`src/k/*.rs`, `src/f/*.rs`; the plan executor's private `src/mk/*.rs`,
 //! `src/msl/*.rs`; konyok M4's Cube rules `src/c/*.rs`) and writes one `mod` line per file to
 //! `$OUT_DIR/<dir>.rs`: a task adds a kernel by adding a file ( §6.0,
-//! konyok-m3.md §1 rule 6).
+//! konyok-m3.md §1 rule 6). It also reads `arch/served.list` — the models `konyok-exec` serves,
+//! their executor, resolver and replay state — and writes `$OUT_DIR/served.rs` with the tables
+//! (`TOML`, `TOML_RESOLVE`, `REPLAY_VERIFIED`) and the `register!` lines: a model is added by
+//! adding one line to the list.
 
 use std::fmt::Write as _;
+use std::path::Path;
 use std::path::PathBuf;
+
+/// One line of `arch/served.list`: the served id and its three columns.
+struct ServedRow {
+    id: String,
+    executor: String,
+    resolve: String,
+    replay: String,
+}
+
+/// The allowed words of the three columns, in list order.
+const COLUMNS: [(&str, [&str; 2]); 3] = [
+    ("executor", ["graph", "plan"]),
+    ("resolve", ["mdf", "toml"]),
+    ("replay", ["replay", "eager"]),
+];
 
 fn main() {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default());
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap_or_default());
+    let arch = manifest.join("arch");
+    println!("cargo:rerun-if-changed={}", arch.display());
+    let served = match read_served(&arch.join("served.list")) {
+        Ok(rows) => rows,
+        Err(message) => {
+            println!("cargo::error={message}");
+            std::process::exit(1);
+        }
+    };
     for (dir, vis) in [
         ("k", "pub "),
         ("f", "pub "),
@@ -38,4 +66,108 @@ fn main() {
             println!("cargo:warning=konyok-exec: cannot write {dir}.rs: {e}");
         }
     }
+    let text = served_text(&served, &manifest);
+    if let Err(error) = std::fs::write(out.join("served.rs"), text) {
+        println!("cargo:warning=konyok-exec: cannot write served.rs: {error}");
+    }
+}
+
+/// The rows of `arch/served.list`: a line starting with `#` or empty is skipped, every other line
+/// is four words (id, executor, resolve, replay) with an allowed word in columns 2-4. The error
+/// names the line.
+fn read_served(path: &Path) -> Result<Vec<ServedRow>, String> {
+    let text = std::fs::read_to_string(path)
+        .map_err(|error| format!("cannot read {}: {error}", path.display()))?;
+    let mut rows = Vec::new();
+    for (index, line) in text.lines().enumerate() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        let words: Vec<&str> = trimmed.split_whitespace().collect();
+        if words.len() != 4 {
+            return Err(format!(
+                "{}:{}: expected four words (id executor resolve replay), got {}: {trimmed}",
+                path.display(),
+                index + 1,
+                words.len()
+            ));
+        }
+        for (position, (name, allowed)) in COLUMNS.into_iter().enumerate() {
+            let word = words[position + 1];
+            if !allowed.contains(&word) {
+                return Err(format!(
+                    "{}:{}: unknown {name} {word:?} (expected one of {:?})",
+                    path.display(),
+                    index + 1,
+                    allowed
+                ));
+            }
+        }
+        rows.push(ServedRow {
+            id: words[0].to_string(),
+            executor: words[1].to_string(),
+            resolve: words[2].to_string(),
+            replay: words[3].to_string(),
+        });
+    }
+    Ok(rows)
+}
+
+/// The text of `$OUT_DIR/served.rs`, included by `src/arch_default.rs`: `TOML` (one
+/// `(id, include_str!(path))` per id with an `arch/<id>.toml`), `TOML_RESOLVE` (the ids resolved
+/// by their TOML spec), `REPLAY_VERIFIED` (the replay-verified ids, in list order) and one
+/// `register!` line per id.
+fn served_text(rows: &[ServedRow], manifest: &Path) -> String {
+    let tomls: Vec<(&ServedRow, PathBuf)> = rows
+        .iter()
+        .map(|row| (row, manifest.join("arch").join(format!("{}.toml", row.id))))
+        .filter(|(_, toml)| toml.is_file())
+        .collect();
+    let resolve_ids: Vec<&str> = rows
+        .iter()
+        .filter(|row| row.resolve == "toml")
+        .map(|row| row.id.as_str())
+        .collect();
+    let replay_ids: Vec<&str> = rows
+        .iter()
+        .filter(|row| row.replay == "replay")
+        .map(|row| row.id.as_str())
+        .collect();
+    let mut text = String::new();
+    let _ = writeln!(text, "const TOML: &[(&str, &str)] = &[");
+    for (row, toml) in &tomls {
+        let _ = writeln!(
+            text,
+            "    ({:?}, include_str!({:?})),",
+            row.id,
+            toml.to_string_lossy()
+        );
+    }
+    let _ = writeln!(text, "];");
+    write_ids(&mut text, "const TOML_RESOLVE", &resolve_ids);
+    write_ids(&mut text, "pub(crate) const REPLAY_VERIFIED", &replay_ids);
+    for row in rows {
+        if row.executor == "graph" {
+            let _ = writeln!(
+                text,
+                "register!(ArchRegistry, DefaultArch {{ id: {:?} }});",
+                row.id
+            );
+        } else {
+            let _ = writeln!(
+                text,
+                "register!(ArchRegistry, crate::arch_plan::PlanArch {{ inner: DefaultArch \
+                 {{ id: {:?} }} }});",
+                row.id
+            );
+        }
+    }
+    text
+}
+
+/// One `const` line of quoted ids.
+fn write_ids(text: &mut String, declaration: &str, ids: &[&str]) {
+    let quoted: Vec<String> = ids.iter().map(|id| format!("{id:?}")).collect();
+    let _ = writeln!(text, "{declaration}: &[&str] = &[{}];", quoted.join(", "));
 }

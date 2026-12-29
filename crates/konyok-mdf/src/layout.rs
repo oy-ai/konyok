@@ -6,10 +6,11 @@
 //! when it can ([`copies`] is `false`), else it owns its bytes. The opt adapters (`permute`,
 //! `transpose(true)`, `split` axis ≥ 1, `concat`, `scale`) answer `Unsupported` until 5L05–5L07.
 
-use crate::resolved::TensorTy;
+use crate::resolved::{Resolved, TensorTy};
 use crate::schema::{Adapter, DequantTo};
 use konyok_core::{Error, GgmlType, Result, SharedBytes};
 use konyok_loader::WeightSource;
+use std::collections::BTreeSet;
 
 mod dequant;
 mod noop;
@@ -112,6 +113,50 @@ pub(crate) fn step(a: &Adapter, x: Laid, file: &[u8], src: &str, t: &dyn Tensors
             "layout: adapter {other:?} is not implemented (5L05–5L07 not queued)"
         ))),
     }
+}
+
+/// The load option `dense`: appends [`Adapter::Dequant(to)`] at the end of `via` of every weight
+/// that stores a dense matrix (slot `w` or `bank`, file type F32 / F16 / BF16, two or more
+/// dimensions, innermost dimension a multiple of 32), one matrix after the other at load. A tensor
+/// a slot `table` also references is left alone: the same tensor must get the same `via` everywhere
+/// (rule D1), and the token table is read on the host from the mapped file, so it needs no device
+/// memory. Slot `table`, convolution weights (slot `k`), norms and biases stay as they are.
+/// Returns how many weights were adapted.
+pub fn convert_dense(resolved: &mut Resolved, to: DequantTo) -> usize {
+    let table: BTreeSet<(String, String)> = resolved
+        .weights
+        .iter()
+        .filter(|w| w.slot == "table")
+        .filter_map(|w| Some((w.src.clone(), w.file.clone()?)))
+        .collect();
+    let mut count = 0;
+    for w in &mut resolved.weights {
+        if w.slot != "w" && w.slot != "bank" {
+            continue;
+        }
+        let Some(file) = w.file.as_deref() else {
+            continue;
+        };
+        if table.contains(&(w.src.clone(), file.to_string())) {
+            continue;
+        }
+        let dense_float = w.ty.as_ref().is_some_and(|ty| {
+            ty.ggml == GgmlType::F32 || ty.ggml == GgmlType::F16 || ty.ggml == GgmlType::BF16
+        });
+        if !dense_float {
+            continue;
+        }
+        let aligned = w
+            .ty
+            .as_ref()
+            .is_some_and(|ty| ty.shape.len() >= 2 && ty.shape.last().is_some_and(|&d| d % 32 == 0));
+        if !aligned {
+            continue;
+        }
+        w.via.push(Adapter::Dequant(to));
+        count += 1;
+    }
+    count
 }
 
 /// The ggml type `dequant: to` produces.

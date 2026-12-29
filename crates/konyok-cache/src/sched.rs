@@ -95,11 +95,100 @@ pub trait TokenSelector: Send {
         0.5
     }
 
+    /// Whether the next choice is the first maximum of the raw scores and [`accept_chosen`] books
+    /// it. The scheduler may then pick the token of a whole group of decoding rows at once (one
+    /// read of their scores) instead of asking every selector in turn.
+    fn picks_argmax(&self) -> bool {
+        false
+    }
+
     /// Book a token the model chose under [`TokenSelector::device_sampling`].
     fn accept_chosen(&mut self, slot: SlotId, id: TokenId) -> Result<SelectOutcome> {
         let _ = (slot, id);
         Err(Error::Unsupported("this selector needs the logits".into()))
     }
+}
+
+/// What [`Scheduler::after_forward`](Scheduler::after_forward) runs the selection on, instead of
+/// the raw `[1, vocab]` row: the decoding rows of a step may be read back together, so the choice
+/// arrives pre-made.
+enum Choice {
+    /// The row as today; the selector picks from it.
+    Row(Tensor<2>),
+    /// The row and its scores on the host (one read for the whole group): the selector picks from
+    /// the host scores ([`TokenSelector::select_host`]), falling back to the row.
+    Host(Tensor<2>, Vec<f32>),
+    /// The token the group's pick chose for this row; [`TokenSelector::accept_chosen`] books it.
+    Chosen(TokenId),
+}
+
+/// The decoding rows' results as what each row's selection runs on. Rows whose selector picks the
+/// plain maximum ([`TokenSelector::picks_argmax`]) are concatenated and read once
+/// ([`konyok_ops::tensor::argmax_rows`], the first maximum of every row): `Some(id)` becomes
+/// [`Choice::Chosen`], `None` (a row of only NaN scores) stays [`Choice::Row`], so the request
+/// gets today's error. The other rows are concatenated and read back once
+/// ([`konyok_ops::tensor::to_host`]), cut into rows ([`Choice::Host`]). Only `Ok` rows take part,
+/// and only when a group has at least two rows. Each group runs inside [`guard::catch`]: a fault
+/// of the shared read leaves its rows as [`Choice::Row`], so it does not end a request that could
+/// go on alone.
+fn grouped_choices(
+    rows: &[(Planned, Active)],
+    results: Vec<Result<Tensor<2>>>,
+) -> Vec<Result<Choice>> {
+    let mut greedy: Vec<usize> = Vec::new();
+    let mut host: Vec<usize> = Vec::new();
+    for (index, (row, result)) in rows.iter().zip(results.iter()).enumerate() {
+        if result.is_ok() {
+            if row.1.selector.picks_argmax() {
+                greedy.push(index);
+            } else {
+                host.push(index);
+            }
+        }
+    }
+    let mut picked: BTreeMap<usize, Choice> = BTreeMap::new();
+    if greedy.len() >= 2 {
+        let group: Vec<Tensor<2>> = greedy
+            .iter()
+            .filter_map(|&index| results[index].as_ref().ok().cloned())
+            .collect();
+        if let Ok(ids) = guard::catch("grouped greedy pick", || {
+            konyok_ops::tensor::argmax_rows(Tensor::cat(group, 0))
+        }) {
+            for (position, &index) in greedy.iter().enumerate() {
+                if let Some(id) = ids[position] {
+                    picked.insert(index, Choice::Chosen(id));
+                }
+            }
+        }
+    }
+    if host.len() >= 2 {
+        let group: Vec<Tensor<2>> = host
+            .iter()
+            .filter_map(|&index| results[index].as_ref().ok().cloned())
+            .collect();
+        let read = guard::catch("grouped row read", || {
+            let all = Tensor::cat(group, 0);
+            let vocab = all.dims()[1];
+            konyok_ops::tensor::to_host(all).map(|scores| (vocab, scores))
+        });
+        if let Ok((vocab, scores)) = read {
+            for (position, &index) in host.iter().enumerate() {
+                if let Some(row) = results[index].as_ref().ok().cloned() {
+                    let scores = scores[position * vocab..(position + 1) * vocab].to_vec();
+                    picked.insert(index, Choice::Host(row, scores));
+                }
+            }
+        }
+    }
+    results
+        .into_iter()
+        .enumerate()
+        .map(|(index, result)| match picked.remove(&index) {
+            Some(choice) => Ok(choice),
+            None => result.map(Choice::Row),
+        })
+        .collect()
 }
 
 /// One planned piece of work for a step.
@@ -359,6 +448,12 @@ fn keyed(tokens: &[TokenId], media: &[MediaSpan]) -> Vec<TokenId> {
     out
 }
 
+/// Decoding rows one call holds in exact mode. The quantised kernels switch from the per-row GEMV
+/// to the product for many rows at `GEMV_MAX_TOKENS` (`konyok-quant`, 8 rows), which rounds
+/// differently, so an exact request keeps the bits of a run alone only when no call holds more
+/// decoding rows than this.
+const EXACT_ROWS: usize = 8;
+
 struct Active {
     request: u64,
     prompt: Vec<TokenId>,
@@ -367,6 +462,8 @@ struct Active {
     adapter: Option<Arc<dyn AdapterHook>>,
     _lease: Option<LeaseHandle>,
     use_prompt_cache: bool,
+    /// Whether the request takes rounded products ([`SeqRequest::fast`]).
+    fast: bool,
     cache: PagedSequenceCache,
     phase: Phase,
     /// Prompt tokens in the cache.
@@ -1184,6 +1281,7 @@ impl Scheduler {
                 adapter: req.adapter,
                 _lease: req.lease,
                 use_prompt_cache: req.use_prompt_cache,
+                fast: req.fast,
                 cache,
                 phase: Phase::Prefill,
                 prompt_done: done,
@@ -1854,16 +1952,21 @@ impl Scheduler {
         let decoding = work.iter().take_while(|(p, _)| !p.is_prefill).count();
         let (rows, chunks) = work.split_at_mut(decoding);
         let mut results = Vec::with_capacity(plan.len());
-        if !rows.is_empty() {
+        if !rows.is_empty() && rows.iter().all(|(_, a)| a.fast) {
             results = self.forward_all(lm, rows, &mut report.isolated);
+        } else {
+            for chunk in rows.chunks_mut(EXACT_ROWS) {
+                results.extend(self.forward_all(lm, chunk, &mut report.isolated));
+            }
         }
         for chunk in chunks.chunks_mut(1) {
             results.extend(self.forward_all(lm, chunk, &mut report.isolated));
         }
-        for ((p, mut a), res) in work.into_iter().zip(results) {
+        let choices = grouped_choices(rows, results);
+        for ((p, mut a), res) in work.into_iter().zip(choices) {
             a.stats.steps += 1;
             match res {
-                Ok(logits) => self.after_forward(p, a, logits, &mut events),
+                Ok(choice) => self.after_forward(p, a, choice, &mut events),
                 Err(e) if e.kind() == ErrorKind::OutOfMemory => {
                     a.stats.kv_exhausted = true;
                     self.finish(a, p.slot, FinishReason::Length, &mut events);
@@ -2190,7 +2293,7 @@ impl Scheduler {
         &mut self,
         p: Planned,
         mut a: Active,
-        logits: Tensor<2>,
+        choice: Choice,
         events: &mut Vec<Event>,
     ) {
         if p.is_prefill {
@@ -2210,7 +2313,16 @@ impl Scheduler {
         }
         let slot = p.slot;
         let selector = &mut a.selector;
-        let outcome = guard::catch("token selection", || selector.select(slot, logits));
+        let outcome = guard::catch("token selection", || match choice {
+            Choice::Row(logits) => selector.select(slot, logits),
+            Choice::Host(row, scores) => {
+                if let Some(outcome) = selector.select_host(slot, &scores) {
+                    return outcome;
+                }
+                selector.select(slot, row)
+            }
+            Choice::Chosen(id) => selector.accept_chosen(slot, id),
+        });
         let (id, logprob, last) = match outcome {
             Ok(SelectOutcome::Token { id, logprob }) => (id, logprob, false),
             Ok(SelectOutcome::Last { id, logprob }) => (id, logprob, true),

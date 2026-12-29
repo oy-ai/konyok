@@ -19,11 +19,20 @@
 //! device: the kernel splits the walk itself and nothing is read back to size the launch.
 //!
 //! Args `a` (u32 each; `f32` as `f32::to_bits`): `[rows, heads, key_heads, head_dim, first_position,
-//! block, list_width, window, page_tokens, pages, table_len, half, splits, scale, sinks]`:
+//! block, list_width, window, page_tokens, pages, table_len, half, splits, scale, sinks,
+//! block_rows, window_from_block]`:
 //! `list_width` = `1 + K`, `window` 0 = none, `pages` = the pages of a pool, `table_len` = the
 //! entries of the page table, `half` 1 when the pools are f16, `splits` = the parts one row's key
 //! walk is cut into, `sinks` 1 when the per-head sink logits are bound (they join the softmax
-//! denominator), else 0.
+//! denominator), else 0; `block_rows` 0 = no block mask, else the rows of one block, and
+//! `window_from_block` 1 when a block's window counts its own rows.
+//!
+//! With `block_rows > 0` the rows group into blocks of `block_rows` counted from the launch's first
+//! row, and a row sees the keys `low .. first_position + end`: the prefix plus its own block, later
+//! rows included, `start = row / block_rows * block_rows`, `end = min(start + block_rows, rows)`.
+//! `window_from_block` adds `end - start` to `window`; `low = seen - reach` as above, 0 when the
+//! window reaches further back. With `block_rows == 0` nothing changes; the selection stays as
+//! above, so a block form binds zeros (count 0 = no restriction).
 //! Bufs: `[query, key_pool, value_pool, page_table, kept, partials, out]`, with `sink_logits` before
 //! `partials` when `sinks` is 1:
 //! - `query`, `out`: f32 `[rows, heads, head_dim]`;
@@ -63,6 +72,9 @@ mod kernel {
         heads: u32,
         key_heads: u32,
         first_position: u32,
+        rows: u32,
+        block_rows: u32,
+        window_from_block: u32,
         block: u32,
         list_width: u32,
         window: u32,
@@ -81,10 +93,17 @@ mod kernel {
         let head = lane % heads;
         let row = lane / heads;
         let key_head = head / (heads / key_heads);
-        let seen = first_position + row + 1;
+        let group = max(block_rows, 1);
+        let block_start = row / group * group;
+        let last = min(block_start + group, rows);
+        let seen = first_position + last;
+        let mut reach = window;
+        if window_from_block > 0 && block_rows > 0 && window > 0 {
+            reach = reach.saturating_add(last - block_start);
+        }
         let mut low = 0u32;
-        if window > 0 && seen > window {
-            low = seen - window;
+        if reach > 0 && seen > reach {
+            low = seen - reach;
         }
         let complete = seen / block;
         let list = row * list_width;
@@ -167,6 +186,10 @@ struct Shape {
     splits: u32,
     scale: f32,
     sinks: bool,
+    /// Rows of one block mask; 0: no block mask.
+    block_rows: u32,
+    /// A block's window counts its own rows.
+    window_from_block: bool,
     /// `rows * heads * splits`, one unit each.
     cells: u32,
 }
@@ -190,6 +213,8 @@ fn unpack(args: &[u32]) -> Option<Shape> {
         splits,
         scale,
         sinks,
+        block_rows,
+        window_from_block,
     ] = args
     else {
         return None;
@@ -223,6 +248,8 @@ fn unpack(args: &[u32]) -> Option<Shape> {
         splits,
         scale: f32::from_bits(scale),
         sinks: sinks != 0,
+        block_rows,
+        window_from_block: window_from_block != 0,
         cells,
     })
 }
@@ -330,6 +357,9 @@ impl Launcher for AttendIdx {
                     shape.heads,
                     shape.key_heads,
                     shape.first_position,
+                    shape.rows,
+                    shape.block_rows,
+                    u32::from(shape.window_from_block),
                     shape.block,
                     shape.list_width,
                     shape.window,

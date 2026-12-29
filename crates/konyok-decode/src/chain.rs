@@ -281,6 +281,10 @@ impl TokenSelector for SamplerChain {
         self.sampler.uniform()
     }
 
+    fn picks_argmax(&self) -> bool {
+        self.sampler.is_plain_greedy() && !self.constraint.as_ref().is_some_and(|c| c.is_active())
+    }
+
     fn accept_chosen(&mut self, _slot: SlotId, id: TokenId) -> Result<SelectOutcome> {
         let (s, last) = SamplerChain::accept_chosen(self, id)?;
         Ok(if last {
@@ -418,5 +422,37 @@ mod tests {
         let mut c = SamplerChain::greedy(vec![], 100).with_observer(Box::new(StopAt(0, vec![])));
         assert!(!c.step(&[0.0, 1.0]).unwrap().1);
         assert!(c.step(&[1.0, 0.0]).unwrap().1);
+    }
+
+    #[test]
+    fn picks_argmax_only_when_plain_greedy() {
+        assert!(SamplerChain::greedy(vec![], 4).picks_argmax());
+        let chain =
+            |params: SamplingParams| SamplerChain::new(Sampler::new(params, &[]).unwrap(), vec![]);
+        let with_logprobs = chain(SamplingParams {
+            logprobs: true,
+            ..SamplingParams::greedy()
+        });
+        assert!(!with_logprobs.picks_argmax());
+        let warm = chain(SamplingParams {
+            temperature: 0.7,
+            ..SamplingParams::greedy()
+        });
+        assert!(!warm.picks_argmax());
+        struct ActiveConstraint;
+        impl ConstraintState for ActiveConstraint {
+            fn mask(&mut self) -> Result<Option<crate::constraint::TokenMask>> {
+                Ok(None)
+            }
+            fn advance(&mut self, _id: TokenId) -> Result<()> {
+                Ok(())
+            }
+            fn is_done(&self) -> bool {
+                false
+            }
+        }
+        let constrained =
+            SamplerChain::greedy(vec![], 4).with_constraint(Box::new(ActiveConstraint));
+        assert!(!constrained.picks_argmax());
     }
 }

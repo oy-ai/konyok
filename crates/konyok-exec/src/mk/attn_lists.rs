@@ -8,9 +8,10 @@
 //! them for a few tokens instead of one head for many, which keeps the union short.
 //! [`attend_lists`] multiplies on the matrix units or on `simdgroup_matrix`, by its [`Tile`].
 
-use super::attn_rows::{HEAD_DIM, entries, float_word, index_word, sigmoid};
+use super::attn_rows::{self, HEAD_DIM, entries, float_word, index_word, sigmoid};
 use super::q::{Cx, Hp, QEnc};
 use super::q_attn::AttnK;
+use super::q_attn_run::SPLIT_KEYS;
 use crate::metal::cube::{CubeEntry, CubeEntryRegistry, Target, buffer};
 use crate::plan::cx::PlanLoad;
 use half::f16;
@@ -74,6 +75,8 @@ const UNITS: Tile = Tile {
 /// most 1.3 % slower in the first call and faster in the others.
 const UNITS_PAST: usize = 24_576;
 const LIST_ENTRY: &str = "attn_list_pools";
+/// The attention of one decode row to its own list, launched by [`emit_split`].
+const SPLIT_ENTRY: &str = "attn_split_lists";
 
 impl Tile {
     /// The tile for a GPU with matrix units (`tops`) or without.
@@ -629,6 +632,7 @@ pub(crate) fn preload(load: &mut PlanLoad, hp: &Hp) {
     if let Some((tile, _)) = tile_of(hp, load.tops()) {
         load.kernel(LIST_ENTRY);
         load.kernel(tile.entry);
+        load.kernel(SPLIT_ENTRY);
     }
 }
 
@@ -636,6 +640,30 @@ pub(crate) fn preload(load: &mut PlanLoad, hp: &Hp) {
 /// matrix units (`tops`) or without ([`UNITS_PAST`]).
 const fn pays(tops: bool, known: usize) -> bool {
     !tops || known > UNITS_PAST
+}
+
+/// Lists the pools that `keep` selects for each group of `tokens` rows; the words per list.
+fn list(c: &Cx<AttnK>, e: &mut QEnc<'_>, tokens: usize) -> Result<usize> {
+    let (hp, rows) = (&c.hp, c.st.nt);
+    let pool = hp.kpool.max(1);
+    let words = list_words(tokens, hp.idx_topk / pool, pool);
+    let pipeline = e.pso(LIST_ENTRY)?;
+    e.dispatch(
+        "list_pools",
+        &pipeline,
+        &[&c.a.keep, &c.a.lists],
+        &[
+            rows as u64,
+            tokens as u64,
+            c.st.pos0 as u64,
+            pool as u64,
+            (c.k.max_ctx / pool + 1) as u64,
+            words as u64,
+        ],
+        (rows.div_ceil(tokens), 1, 1),
+        LIST_THREADS as usize,
+    );
+    Ok(words)
 }
 
 /// The attention of the call's rows to the pools `keep` selects. `false`: the heads do not fill a
@@ -649,26 +677,7 @@ pub(crate) fn emit(c: &Cx<AttnK>, e: &mut QEnc<'_>) -> Result<bool> {
         return Ok(false);
     }
     let pool = hp.kpool.max(1);
-    let pools = c.k.max_ctx / pool + 1;
-    let words = list_words(tokens, hp.idx_topk / pool, pool);
-    let groups = rows.div_ceil(tokens);
-    let position = c.st.pos0 as u64;
-    let pipeline = e.pso(LIST_ENTRY)?;
-    e.dispatch(
-        "list_pools",
-        &pipeline,
-        &[&a.keep, &a.lists],
-        &[
-            rows as u64,
-            tokens as u64,
-            position,
-            pool as u64,
-            pools as u64,
-            words as u64,
-        ],
-        (groups, 1, 1),
-        LIST_THREADS as usize,
-    );
+    let words = list(c, e, tokens)?;
     let pipeline = e.pso(tile.entry)?;
     e.dispatch(
         "list_attn",
@@ -678,14 +687,75 @@ pub(crate) fn emit(c: &Cx<AttnK>, e: &mut QEnc<'_>) -> Result<bool> {
             rows as u64,
             hp.n_head as u64,
             hp.n_head_kv as u64,
-            position,
-            super::q::fb(1.0f32 / (hp.head_dim as f32).sqrt()),
+            c.st.pos0 as u64,
+            scale_of(hp),
             pool as u64,
-            pools as u64,
+            (c.k.max_ctx / pool + 1) as u64,
             words as u64,
         ],
-        (groups, hp.n_head_kv, 1),
+        (rows.div_ceil(tokens), hp.n_head_kv, 1),
         tile.threads(),
+    );
+    Ok(true)
+}
+
+fn scale_of(hp: &Hp) -> u64 {
+    super::q::fb(1.0f32 / (hp.head_dim as f32).sqrt())
+}
+
+/// The attention of a few decode rows, each to its own list in splits of [`SPLIT_KEYS`] keys.
+/// `false`: the scratch does not hold the lists or the splits, nothing launched.
+pub(crate) fn emit_split(c: &Cx<AttnK>, e: &mut QEnc<'_>) -> Result<bool> {
+    let (hp, a, rows) = (&c.hp, &c.a, c.st.nt);
+    let pool = hp.kpool.max(1);
+    let words = list_words(1, hp.idx_topk / pool, pool);
+    let splits = ((words - 1) * pool).div_ceil(SPLIT_KEYS);
+    let partials = hp.n_head * rows * splits * attn_rows::PARTIAL * 4;
+    if hp.head_dim != HEAD_DIM
+        || rows * words * 4 > a.lists.len()
+        || partials > a.apart.len()
+        || std::env::var("KONYOK_Q4X_NO_ASPLIT").is_ok_and(|v| v != "0")
+    {
+        return Ok(false);
+    }
+    list(c, e, 1)?;
+    let constants = [
+        hp.n_head as u64,
+        hp.n_head_kv as u64,
+        0,
+        scale_of(hp),
+        1,
+        pool as u64,
+        words as u64,
+        SPLIT_KEYS as u64,
+        splits as u64,
+    ];
+    let rows_of = |constants: &[u64]| {
+        let mut info = constants.to_vec();
+        info.resize(attn_rows::TABLE, 0);
+        for position in c.st.pos0..c.st.pos0 + rows {
+            info.extend([position as u64, 0, splits as u64, 0]);
+        }
+        info
+    };
+    let threads = attn_rows::THREADS as usize;
+    let pipeline = e.pso(SPLIT_ENTRY)?;
+    e.dispatch(
+        "list_split",
+        &pipeline,
+        &[&a.q, &c.s.kc, &c.s.vc, &a.apart, &a.lists],
+        &rows_of(&constants),
+        (hp.n_head, rows, splits),
+        threads,
+    );
+    let pipeline = e.pso("attn_combine_rows")?;
+    e.dispatch(
+        "list_combine",
+        &pipeline,
+        &[&a.apart, &a.qf, &a.ao],
+        &rows_of(&[hp.n_head as u64, splits as u64]),
+        (hp.n_head, rows, 1),
+        threads,
     );
     Ok(true)
 }

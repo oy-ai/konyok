@@ -4,6 +4,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Added
+
+- `konyok serve` serves the Qwen3 models whose chat template writes tool calls as `tool_call` tags with a JSON line (`{"name": ..., "arguments": {...}}`): the `json_calls` parser is picked from the template, so `tools` and `tool_choice` work for them.
+
 ## [0.1.0] - 2026-12-27
 
 This is the first public release. It is for Macs with Apple silicon and macOS 15 or newer. You can install a ready-made build or build it yourself. Vulkan, CUDA and Windows are still work in progress.

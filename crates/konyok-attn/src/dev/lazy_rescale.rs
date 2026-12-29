@@ -9,15 +9,15 @@
 //! exact up to f32 headroom. A threshold of 0 rescales on every block and reproduces the classic
 //! online softmax bit for bit.
 
-use konyok_backend::cubecl;
-use cubecl::prelude::*;
-
 /// Whether the running max grew past the lazy rescale threshold: rescale when `new_max - kept_max`
 /// exceeds `threshold_log_units`; a threshold of 0 or less always rescales, the exact mode that
-/// reproduces the classic online softmax bit for bit.
+/// reproduces the classic online softmax bit for bit. The decision is the shared rule
+/// `lazy_rescale_step` (`crate::cube`), called through its host body so the rule is written once.
 #[cfg(test)]
 pub(crate) fn needs_rescale(kept_max: f32, new_max: f32, threshold_log_units: f32) -> bool {
-    threshold_log_units <= 0.0 || new_max - kept_max > threshold_log_units
+    let (_, _, _, rescaled) =
+        crate::cube::lazy_rescale_step(kept_max, 0.0, new_max, threshold_log_units);
+    rescaled
 }
 
 /// Running softmax state of one row over score blocks (log2 units): the kept max, the row sum of
@@ -67,32 +67,6 @@ pub(crate) fn lazy_row_totals(score_blocks: &[&[f32]], threshold_log_units: f32)
         max: kept_max,
         sum: row_sum,
         skips,
-    }
-}
-
-/// Per-row lazy rescale step for one score (log2 units), the CubeCL twin of the host reference's
-/// inner loop: folds `score` into the running state, rescaling only when the running max grew past
-/// `threshold_log_units` (the same condition as `needs_rescale`, inlined because `#[cube]` code
-/// cannot call host functions), and returns the updated state plus whether this score rescaled —
-/// a kernel applies the same decision to the attention output accumulator. The base-2 exponentials
-/// are written as `exp(x * ln 2)`: the CubeCL frontend expands `exp` but has no `exp2` expansion.
-#[cube]
-#[allow(dead_code)]
-pub(crate) fn lazy_rescale_step(
-    kept_max: f32,
-    row_sum: f32,
-    score: f32,
-    threshold_log_units: f32,
-) -> (f32, f32, bool) {
-    let natural_log_two = f32::new(std::f32::consts::LN_2);
-    let new_max = if score > kept_max { score } else { kept_max };
-    if threshold_log_units <= 0.0 || new_max - kept_max > threshold_log_units {
-        let correction = ((kept_max - new_max) * natural_log_two).exp();
-        let weight = ((score - new_max) * natural_log_two).exp();
-        (new_max, row_sum * correction + weight, true)
-    } else {
-        let weight = ((score - kept_max) * natural_log_two).exp();
-        (kept_max, row_sum + weight, false)
     }
 }
 

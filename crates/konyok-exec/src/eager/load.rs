@@ -81,6 +81,22 @@ fn dims(w: &BoundWeight) -> Result<Vec<usize>> {
     Ok(ty.shape.iter().map(|&d| d as usize).collect())
 }
 
+/// Whether the `via` chain of `w` copies bytes: any step for which
+/// [`konyok_mdf::layout::copies`] is true. Such a weight is an owned conversion made while loading
+/// (not a view of the file), so after its device upload its host bytes can be freed.
+fn converted(w: &BoundWeight) -> Result<bool> {
+    let mut ty =
+        w.ty.clone()
+            .ok_or_else(|| Error::Internal(format!("{}: no file type", w.site)))?;
+    let env = HParams::default();
+    let mut copied = false;
+    for a in &w.via {
+        copied |= konyok_mdf::layout::copies(a, &ty);
+        ty = konyok_mdf::adapter::ty_after(&ty, a, &env)?;
+    }
+    Ok(copied)
+}
+
 /// The dtype of a tensor of ggml type `g` (`old` when no plugin names one).
 fn dtype_of(g: GgmlType, old: DType) -> DType {
     match g {
@@ -189,7 +205,8 @@ impl Loader {
         Ok(first.map_or(wi, |j| j as u32))
     }
 
-    /// Records a linear of weight `wi` (bytes counted, memoised in `linears`).
+    /// Records a linear of weight `wi` (bytes counted, memoised in `linears`). A weight converted
+    /// while loading (`converted`) gives up its host bytes once built on the device.
     fn put_linear(
         &mut self,
         wi: u32,
@@ -199,12 +216,16 @@ impl Loader {
         bias: Option<Tensor<1>>,
     ) -> Result<Arc<Linear>> {
         self.bytes += weight.host.len() as u64;
-        let l = Arc::new(self.factory.build(LinearParts {
+        let mut l = self.factory.build(LinearParts {
             site,
             weight,
             bias,
             input_transform,
-        })?);
+        })?;
+        if converted(self.bound(wi)?)? {
+            l.drop_host_bytes();
+        }
+        let l = Arc::new(l);
         self.linears.insert(wi, l.clone());
         Ok(l)
     }

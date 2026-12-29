@@ -1,6 +1,12 @@
 # Contributing to konyok
 
-Thanks for helping. A few rules keep the engine correct and the history useful.
+**We don't take code from outside for now, and pull requests are closed.** We would have to check every change before it runs
+on our machines, and there is nobody to do that yet. You are free to fork: the license is Apache 2.0.
+
+What helps us most is an [issue](https://github.com/oy-ai/konyok/issues): a bug with the exact command, speed numbers from your
+machine, good or bad, or an idea. If you already found the fix, describe it there in words.
+
+The rest of this page is how we work ourselves. It is here for forks, and for the day when we open pull requests.
 
 ## Before you open a pull request
 

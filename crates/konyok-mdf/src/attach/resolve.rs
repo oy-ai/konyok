@@ -2,7 +2,7 @@
 
 //! 5A03 (S). Resolve every attachment of a host (C6, D9).
 
-use crate::attach::{AttachPlan, opts, src_id, taps};
+use crate::attach::{AttachPlan, opts, ports, src_id, taps};
 use crate::compose::Lookup;
 use crate::limits::Limits;
 use crate::resolved::{Resolved, Sources};
@@ -12,7 +12,7 @@ use konyok_core::{Error, Result};
 /// 5A03. One plan per `m.attach` entry in order: a `sibling` source missing from `srcs` is
 /// skipped; the part is resolved on its own header (family per D9; a drafter / mtp part also
 /// sees the host's `main` as source `host`); then
-/// [`crate::attach::taps`], [`crate::attach::opts`].
+/// [`crate::attach::taps`], [`crate::attach::ports`], [`crate::attach::opts`].
 pub fn resolve(
     host: &Resolved,
     m: &Mdf,
@@ -57,6 +57,7 @@ pub fn resolve(
             kind: a.kind,
             src,
             taps: taps(a, host, lim)?,
+            ports: ports(id, a, part.as_ref(), host)?,
             opts: opts(a.kind, &a.opts, part.as_ref(), lim)?,
             part,
         });

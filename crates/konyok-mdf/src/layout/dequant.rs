@@ -62,34 +62,47 @@ pub(crate) fn apply(
     let fmt = konyok_quant::format_for_ggml(x.ty.ggml)?;
     let k = x.ty.shape.last().map_or(1, |&d| d as usize);
     let rb = konyok_quant::row_bytes(fmt, k)?;
-    let mut vals: Vec<f32> = Vec::new();
-    for row in src.chunks_exact(rb.max(1)) {
-        vals.extend(konyok_quant::decode_row(fmt, row, k)?);
-    }
-    let out: Vec<u8> = match to {
-        DequantTo::F32 => vals.iter().flat_map(|v| v.to_le_bytes()).collect(),
-        DequantTo::F16 => vals
-            .iter()
-            .flat_map(|v| half::f16::from_f32(*v).to_le_bytes())
-            .collect(),
+    let unit = rb.max(1);
+    let rows = src.len() / unit;
+    let mut out: Vec<u8> = match to {
+        DequantTo::F32 => vec![0u8; rows * k * std::mem::size_of::<f32>()],
+        DequantTo::F16 => vec![0u8; rows * k * std::mem::size_of::<half::f16>()],
         DequantTo::Q8_0 => {
             if !k.is_multiple_of(32) {
                 return Err(Error::Format(format!(
                     "q8_0: width {k} is not a block of 32"
                 )));
             }
-            let mut out = vec![0u8; vals.len() / 32 * 34];
-            for (v, o) in vals
-                .as_chunks::<32>()
-                .0
-                .iter()
-                .zip(out.as_chunks_mut::<34>().0)
-            {
-                Q8_0.encode_block(v, o)?;
-            }
-            out
+            vec![0u8; rows * (k / 32) * 34]
         }
     };
+    let mut vals: Vec<f32> = Vec::new();
+    let mut pos = 0;
+    for row in src.chunks_exact(unit) {
+        vals.clear();
+        vals.extend(konyok_quant::decode_row(fmt, row, k)?);
+        match to {
+            DequantTo::F32 => {
+                for v in &vals {
+                    out[pos..pos + 4].copy_from_slice(&v.to_le_bytes());
+                    pos += 4;
+                }
+            }
+            DequantTo::F16 => {
+                for v in &vals {
+                    out[pos..pos + 2].copy_from_slice(&half::f16::from_f32(*v).to_le_bytes());
+                    pos += 2;
+                }
+            }
+            DequantTo::Q8_0 => {
+                for (block, chunk) in vals.as_chunks::<32>().0.iter().enumerate() {
+                    let at = pos + block * 34;
+                    Q8_0.encode_block(chunk, &mut out[at..at + 34])?;
+                }
+                pos += vals.len() / 32 * 34;
+            }
+        }
+    }
     Ok(Laid {
         ty: TensorTy {
             shape: x.ty.shape,

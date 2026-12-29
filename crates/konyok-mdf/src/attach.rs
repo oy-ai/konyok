@@ -10,10 +10,12 @@ use crate::schema::{Attach, AttachKind, ScalarTy};
 use std::collections::BTreeMap;
 
 mod opts;
+mod ports;
 mod resolve;
 mod taps;
 
 pub use opts::opts;
+pub use ports::ports;
 pub use resolve::resolve;
 pub use taps::taps;
 
@@ -31,8 +33,17 @@ pub struct AttachPlan {
     pub part: Option<Resolved>,
     /// Host layers tapped (`drafter` only), strictly rising.
     pub taps: Vec<u32>,
+    /// The host values the attachment's `port` nodes read (`drafter`, `mtp`), in document order.
+    pub ports: Vec<HostPort>,
     /// Typed opts ([`decls`]), defaults filled.
     pub opts: BTreeMap<String, Val>,
+}
+
+/// One linked port: a `port` node of the attached graph and the name of the host value it reads.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HostPort {
+    pub port: String,
+    pub value: String,
 }
 
 /// One typed opt: `words` (non-empty) restricts a `str`; `[min, max]` bounds a number.

@@ -393,7 +393,13 @@ impl Engine {
             eos_text: text_of(special.eos),
             adds_bos,
             n_ctx: match model.as_causal_lm().and_then(|lm| lm.device()) {
-                Some(d) => lock(d, "device sequence")?.n_ctx(),
+                Some(d) => {
+                    let device = lock(d, "device sequence")?;
+                    if let Some(hint) = self.options.ignored_slots(&id, device.slots()) {
+                        tracing::warn!(model = id.as_str(), "{hint}");
+                    }
+                    device.n_ctx()
+                }
                 None => self.options.scheduler_for(&id, entry.options.n_ctx).n_ctx,
             },
             grammar: Mutex::new(None),

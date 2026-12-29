@@ -22,6 +22,7 @@ pub struct Trials {
 #[derive(Debug, Default)]
 struct State {
     running: usize,
+    stopping: bool,
     closed: bool,
 }
 
@@ -35,6 +36,7 @@ impl Trials {
         Trials {
             state: Mutex::new(State {
                 running: 0,
+                stopping: false,
                 closed: false,
             }),
             ended: Condvar::new(),
@@ -53,6 +55,18 @@ impl Trials {
         }
         state.running += 1;
         Some(Trial(self))
+    }
+
+    /// Lets tuning end as soon as it can: the running candidates finish, and none that measures
+    /// starts after this.
+    pub fn stop(&self) {
+        self.state().stopping = true;
+    }
+
+    /// Whether tuning is ending: [`Trials::stop`] was called, or [`Trials::close`] closed it.
+    pub fn stopping(&self) -> bool {
+        let state = self.state();
+        state.stopping || state.closed
     }
 
     /// Whether [`Trials::close`] was called.

@@ -270,7 +270,10 @@ fn weight_shapes(r: &Resolved, vocab: u64, e: u64) -> Result<BTreeMap<(usize, St
                     return Err(bad("groups do not divide the input"));
                 }
                 (
-                    vec![("w", vec![attr("out")?, cols / g])],
+                    vec![
+                        ("w", vec![attr("out")?, cols / g]),
+                        ("b", vec![attr("out")?]),
+                    ],
                     vec![attr("out")?],
                 )
             }
@@ -494,7 +497,7 @@ fn gguf_value(v: &MetaValue) -> Result<GgufValue> {
 /// The tiny dims kept as data (`models/tiny/<id>.dims.yaml`, W6-06): a flat YAML map of GGUF
 /// metadata keys, `general.architecture` first; whole numbers are unsigned (negative ones signed),
 /// decimals floats, lists arrays of scalars.
-const DATA: [(&str, &str); 3] = [
+const DATA: [(&str, &str); 4] = [
     (
         "deepseek41",
         include_str!("../../../models/tiny/deepseek41.dims.yaml"),
@@ -506,6 +509,10 @@ const DATA: [(&str, &str); 3] = [
     (
         "hy_v4",
         include_str!("../../../models/tiny/hy_v4.dims.yaml"),
+    ),
+    (
+        "dory2",
+        include_str!("../../../models/tiny/dory2.dims.yaml"),
     ),
 ];
 

@@ -7,6 +7,7 @@ use crate::BrickRegistry;
 use crate::print::show_ty;
 use crate::ty::{Attrs, Graph, VTy};
 use konyok_core::{Error, Result};
+use konyok_mdf::attach::AttachPlan;
 use konyok_mdf::compose::{Composed, PartRef};
 use konyok_mdf::resolved::{Resolved, Segment};
 use std::collections::BTreeMap;
@@ -62,6 +63,89 @@ pub fn check(c: &Composed, graphs: &BTreeMap<String, Graph>) -> Result<Vec<SeamT
             Ok(SeamTy { have, want })
         })
         .collect()
+}
+
+/// The stream types on both sides of every linked port of an attachment: one [`SeamTy`] per
+/// entry of `plan.ports`, in order. `have` = the type of the host value `p.value` as the last
+/// node of `host` that writes it leaves it, read through `host_graph`; `want` = the type of the
+/// output of the `port` node `p.port` of `plan.part`, read through `part_graph`. Unequal types
+/// are `Error::Format` naming the attachment, the port and both types
+/// ([`crate::print::show_ty`]).
+pub fn ports(
+    host: &Resolved,
+    host_graph: &Graph,
+    plan: &AttachPlan,
+    part_graph: &Graph,
+) -> Result<Vec<SeamTy>> {
+    let mut types = Vec::with_capacity(plan.ports.len());
+    for entry in &plan.ports {
+        let have = written(host, host_graph, &entry.value)?;
+        let want = read(part_graph, plan.part.as_ref(), &entry.port)?;
+        if have != want {
+            return Err(Error::Format(format!(
+                "attach {:?}: port {:?}: the host's {:?} is {} but the port reads {}",
+                plan.id,
+                entry.port,
+                entry.value,
+                show_ty(&have),
+                show_ty(&want)
+            )));
+        }
+        types.push(SeamTy { have, want });
+    }
+    Ok(types)
+}
+
+/// The type of `value` in `host_graph`, as the last node of `host` that writes it leaves it:
+/// node `k` of `host` is node `k` of `host_graph`, so the written value is
+/// `host_graph.nodes[k].outs[slot]` of that node.
+fn written(host: &Resolved, host_graph: &Graph, value: &str) -> Result<VTy> {
+    let missing = || Error::Format(format!("host value {value:?}: no node writes it"));
+    let Some((k, node)) = host
+        .nodes
+        .iter()
+        .enumerate()
+        .rfind(|(_, node)| node.outs.iter().any(|written| written == value))
+    else {
+        return Err(missing());
+    };
+    let Some(slot) = node.outs.iter().position(|written| written == value) else {
+        return Err(missing());
+    };
+    let Some(id) = host_graph
+        .nodes
+        .get(k)
+        .and_then(|graph_node| graph_node.outs.get(slot))
+    else {
+        return Err(missing());
+    };
+    host_graph
+        .vals
+        .get(*id as usize)
+        .map(|value| value.ty.clone())
+        .ok_or_else(missing)
+}
+
+/// The type of the only output of the `port` node named `port` in `part`, read through
+/// `part_graph`: node `k` of `part` is node `k` of `part_graph`.
+fn read(part_graph: &Graph, part: Option<&Resolved>, port: &str) -> Result<VTy> {
+    let missing = || Error::Format(format!("port {port:?}: no port node of the part"));
+    let Some(k) = part
+        .iter()
+        .flat_map(|part| part.nodes.iter().enumerate())
+        .find(|(_, node)| node.op == "port" && node.id == port)
+        .map(|(k, _)| k)
+    else {
+        return Err(missing());
+    };
+    let Some(id) = part_graph.nodes.get(k).and_then(|node| node.outs.first()) else {
+        return Err(missing());
+    };
+    part_graph
+        .vals
+        .get(*id as usize)
+        .map(|value| value.ty.clone())
+        .ok_or_else(|| Error::Format(format!("port {port:?}: no output")))
 }
 
 /// `a.pre`, `a.layers [lo, hi)`, `a.post`.

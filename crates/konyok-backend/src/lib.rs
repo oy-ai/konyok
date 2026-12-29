@@ -248,6 +248,9 @@ pub use kernel_out::{
 pub mod cpu_pool;
 /// Device facts for launch decisions (konyok M4-C1).
 pub mod devcaps;
+/// The GPU driver a tuning result was measured under, so a result of another driver is measured
+/// again.
+pub mod driver;
 /// Tensors whose device memory is committed and returned by range.
 pub mod elastic;
 /// Per-kernel device time (a measurement aid for `konyok dump --profile kernels`).
@@ -784,7 +787,10 @@ fn configure_wgpu(device: &Device) {
             crate::ltrace::wgpu_dispatch(name, grid, sizes, info);
         }
     });
-    let DispatchDevice::Cube(cubecl::Device::Wgpu(wgpu_device)) = device.as_dispatch() else {
+    let DispatchDevice::Cube(outer) = device.as_dispatch() else {
+        return;
+    };
+    let cubecl::Device::Wgpu(wgpu_device) = outer else {
         return;
     };
     let memory_config = match crate::knobs::backend::get().wgpu_memory.as_deref() {
@@ -804,7 +810,9 @@ fn configure_wgpu(device: &Device) {
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         try_init_setup::<AutoGraphicsApi>(wgpu_device, options)
     })) {
-        Ok(Ok(_)) => {
+        Ok(Ok(setup)) => {
+            let info = setup.adapter.get_info();
+            driver::record(outer, &info.driver, &info.driver_info);
             if crate::knobs::backend::get().wgpu_debug {
                 eprintln!(
                     "konyok-backend: wgpu {wgpu_device:?} up: tasks_max {tasks_max}, {mem_name}"

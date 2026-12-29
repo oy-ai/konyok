@@ -4,13 +4,15 @@
 set -euo pipefail
 big=konyok-exec
 groups=(exec-a-l exec-m-z rest)
-usage="usage: test-group.sh ${groups[*]}   runs the tests of one group, all of them even after a failure
+usage="usage: test-group.sh exec-a-l exec-m-z rest   runs the tests of one group, all of them even after a failure
        test-group.sh --check             fails unless every crate and every test file is in exactly one group"
 
 calls() {
     case "$1" in
-        exec-a-l) printf '%s\n' "-p $big --lib --examples --test [a-l]*" "-p $big --doc" ;;
-        exec-m-z) echo "-p $big --test [m-z]*" ;;
+        exec-a-l) if [ -d "crates/$big/tests/it" ]; then echo "-p $big --lib --examples --test it"
+                  else printf '%s\n' "-p $big --lib --examples --test [a-l]*"; fi ;;
+        exec-m-z) if [ -d "crates/$big/tests/it" ]; then echo "-p $big --doc"
+                  else echo "-p $big --test [m-z]*"; fi ;;
         rest) echo "--workspace --exclude $big" ;;
         *) echo "$usage" >&2; return 2 ;;
     esac
@@ -24,7 +26,7 @@ if [ "${1:-}" = --check ]; then
            | select((.kind | IN("lib", "example", "custom-build", "bench") | not)
                     and ((.kind == "test" and (.name | test("^[a-z]"))) | not))] as $left
         | if $left != [] then "in no group: \($left | map("\(.kind) \(.name)") | join(", "))\n" | halt_error(1) else . end
-        | "test groups: \(.packages | length) crates; \([$found[0].targets[] | select(.kind[0] == "test")] | length) test files of \($big) in two groups, the other crates in one"'
+        | "test groups: \(.packages | length) crates; \([$found[0].targets[] | select(.kind[0] == "test")] | length) test targets of \($big), the other crates in one group"'
     exit
 fi
 list="$(calls "${1:-}")"

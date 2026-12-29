@@ -1224,6 +1224,14 @@
           },
           "default": []
         },
+        "ports": {
+          "description": "The host value each `port` node of the attached graph reads: the `port` node's id to the\nvalue's name; a name written several times means its last write. Only `drafter` and `mtp`.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
+        },
         "opts": {
           "description": "Options of the attachment's protocol (checked by the attach plugin, not the schema).",
           "type": "object",

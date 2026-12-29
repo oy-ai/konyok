@@ -12,10 +12,12 @@ use std::sync::Arc;
 /// Weight files are untrusted *content* (`docs/security.md`) but are assumed not to change while the
 /// engine runs: model directories are read-only and `konyok-pull` replaces blobs only by rename, which
 /// leaves an existing mapping intact. The map is private (`MAP_PRIVATE`), so nothing this process
-/// does can write through it. What a mapping cannot defend against is the file being truncated or
-/// rewritten in place by someone with write access, or a network filesystem dropping out: touching
-/// a page that is gone raises SIGBUS and kills the process. Files on a non-local filesystem are
-/// therefore flagged with a warning on stderr; copy models to local disk before serving them.
+/// does can write through it. On Windows it is a read-only view, because a copy-on-write view is
+/// charged in full although nobody ever writes to it. What a mapping cannot defend against is the
+/// file being truncated or rewritten in place by someone with write access, or a network filesystem
+/// dropping out: touching a page that is gone raises SIGBUS and kills the process. Files on a
+/// non-local filesystem are therefore flagged with a warning on stderr; copy models to local disk
+/// before serving them.
 ///
 /// That external modification is why the map is an `unsafe` call: it would change the byte slice
 /// underneath safe code, or fault. This process never writes the file.
@@ -28,29 +30,49 @@ pub fn map_file(path: &Path) -> Result<SharedBytes> {
             path.display()
         );
     }
-    // SAFETY: the map is private and read-only and nothing here writes the file; see the fn's doc.
-    let map = unsafe { memmap2::MmapOptions::new().map_copy_read_only(&file) }
-        .map_err(|e| Error::io(format!("mmap {}", path.display()), e))?;
-    Ok(SharedBytes::new(Arc::new(map)))
+    let mapped = map(&file).map_err(|e| Error::io(format!("mmap {}", path.display()), e))?;
+    Ok(SharedBytes::new(Arc::new(mapped)))
+}
+
+/// Map `file` read-only. On Windows this is a plain read-only view: a copy-on-write view is
+/// charged in full against the process although nobody ever writes to it.
+#[cfg(windows)]
+fn map(file: &File) -> std::io::Result<memmap2::Mmap> {
+    // SAFETY: the map is private and read-only and nothing here writes the file; see `map_file`.
+    unsafe { memmap2::MmapOptions::new().map(file) }
+}
+
+/// Map `file` read-only through a private copy-on-write view.
+#[cfg(not(windows))]
+fn map(file: &File) -> std::io::Result<memmap2::Mmap> {
+    // SAFETY: the map is private and read-only and nothing here writes the file; see `map_file`.
+    unsafe { memmap2::MmapOptions::new().map_copy_read_only(file) }
 }
 
 /// Whether `file` lives on a non-local (network) filesystem.
 #[cfg(any(target_os = "macos", target_os = "ios", target_os = "freebsd"))]
+#[allow(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "the fstatfs call and the read-back form one unit; the SAFETY note covers both"
+)]
 fn is_remote(file: &File) -> bool {
     use std::os::fd::AsRawFd;
-    let mut st = std::mem::MaybeUninit::<libc::statfs>::zeroed();
-    // SAFETY: fstatfs writes a `struct statfs` into the buffer we own; the fd is valid for the call.
-    let rc = unsafe { libc::fstatfs(file.as_raw_fd(), st.as_mut_ptr()) };
-    if rc != 0 {
-        return false;
+    // SAFETY: fstatfs fills the owned buffer and initialises it on success; the fd is valid.
+    unsafe {
+        let mut st = std::mem::MaybeUninit::<libc::statfs>::zeroed();
+        if libc::fstatfs(file.as_raw_fd(), st.as_mut_ptr()) != 0 {
+            return false;
+        }
+        (st.assume_init().f_flags & libc::MNT_LOCAL as u32) == 0
     }
-    // SAFETY: fstatfs succeeded, so the struct is initialised.
-    let st = unsafe { st.assume_init() };
-    (st.f_flags & libc::MNT_LOCAL as u32) == 0
 }
 
 /// Whether `file` lives on a non-local (network) filesystem.
 #[cfg(target_os = "linux")]
+#[allow(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "the fstatfs call and the read-back form one unit; the SAFETY note covers both"
+)]
 fn is_remote(file: &File) -> bool {
     use std::os::fd::AsRawFd;
     const NFS: i64 = 0x6969;
@@ -58,19 +80,19 @@ fn is_remote(file: &File) -> bool {
     const CIFS: i64 = 0xff53_4d42;
     const SMB2: i64 = 0xfe53_4d42;
     const FUSE: i64 = 0x6573_5546;
-    let mut st = std::mem::MaybeUninit::<libc::statfs>::zeroed();
-    // SAFETY: fstatfs writes a `struct statfs` into the buffer we own; the fd is valid for the call.
-    let rc = unsafe { libc::fstatfs(file.as_raw_fd(), st.as_mut_ptr()) };
-    if rc != 0 {
-        return false;
+    // SAFETY: fstatfs fills the owned buffer and initialises it on success; the fd is valid.
+    unsafe {
+        let mut st = std::mem::MaybeUninit::<libc::statfs>::zeroed();
+        if libc::fstatfs(file.as_raw_fd(), st.as_mut_ptr()) != 0 {
+            return false;
+        }
+        #[allow(
+            clippy::unnecessary_cast,
+            reason = "f_type's type differs per target (glibc __fsword_t: i64 or i32; musl c_ulong; s390x u32)"
+        )]
+        let t = st.assume_init().f_type as i64;
+        matches!(t, NFS | SMB | CIFS | SMB2 | FUSE)
     }
-    #[allow(
-        clippy::unnecessary_cast,
-        reason = "f_type's type differs per target (glibc __fsword_t: i64 or i32; musl c_ulong; s390x u32)"
-    )]
-    // SAFETY: fstatfs succeeded, so the struct is initialised.
-    let t = unsafe { st.assume_init() }.f_type as i64;
-    matches!(t, NFS | SMB | CIFS | SMB2 | FUSE)
 }
 
 #[cfg(not(any(

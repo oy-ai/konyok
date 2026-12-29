@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Andrei Iashchak and oy-ai contributors
 
-//! `k_attend_idx`: `attend` with a selection (q `a[T, H, D]`, idx `[T, K]`, optional weight
-//! `sinks[H]`) through the portable launcher `attn.attend_idx`, whose module doc says what a
-//! selection means. The keys and values are read in place from the pages of each sequence's cache,
-//! one launch per sequence. Masks: causal, with or without a window. The form with compressed rows
-//! and the one with a version input are refused, and so is a device without CubeCL.
+//! `k_attend_idx` and `k_attend_block`: `attend` through the portable launcher `attn.attend_idx`,
+//! whose module doc says what a selection and a block mask mean. The keys and values are read in
+//! place from the pages of each sequence's cache, one launch per sequence. `k_attend_idx` takes a
+//! selection (q `a[T, H, D]`, idx `[T, K]`, optional weight `sinks[H]`), mask causal with or
+//! without a window. `k_attend_block` takes one input and `mask: block:N` (N >= 1) with the
+//! optional attrs `window`, `window_from_block` and `scale`; its selection is zeros (count 0 = no
+//! restriction). The forms with compressed rows and with a version input are refused, and so is a
+//! device without CubeCL.
 //!
 
 use crate::eager::cx::cache_slot;
@@ -27,6 +30,16 @@ const MAX_SPLITS: usize = 256;
 
 eager_kernels! {
     ATTEND_IDX = "k_attend_idx", single("attend", 2), 0, false, None;
+    ATTEND_BLOCK = "k_attend_block", single("attend", 1), 0, false, None;
+}
+
+/// The `block:N` of the `mask` attr: `Some(N)`, any other mask or a missing one: `None`.
+fn block_rows(attrs: &Attrs) -> Option<usize> {
+    text(attrs, "mask")
+        .ok()?
+        .strip_prefix("block:")?
+        .parse::<usize>()
+        .ok()
 }
 
 /// What the node fixes.
@@ -39,6 +52,10 @@ struct Form {
     block: usize,
     /// 0: none.
     window: usize,
+    /// Rows of one block mask; 0: no block mask.
+    block_rows: usize,
+    /// A block's window counts its own rows.
+    window_from_block: bool,
     scale: f32,
     sinks: bool,
 }
@@ -62,7 +79,7 @@ impl Form {
             .clamp(1, MAX_SPLITS)
     }
 
-    fn args(&self, call: &Call) -> Result<[u32; 15]> {
+    fn args(&self, call: &Call) -> Result<[u32; 17]> {
         launch::words([
             call.rows,
             self.heads,
@@ -79,37 +96,54 @@ impl Form {
             self.splits(call.rows, call.first_position + call.rows),
             self.scale.to_bits() as usize,
             usize::from(self.sinks),
+            self.block_rows,
+            usize::from(self.window_from_block),
         ])
     }
 }
 
-fn guard(_kernel: &K, found: &Match, select: &SelectCx<'_>) -> bool {
+fn guard(kernel: &K, found: &Match, select: &SelectCx<'_>) -> bool {
     node(select.g, found.root).is_ok_and(|root| {
-        let known = ["mask", "window", "scale", "block"];
-        let selection = root
-            .ins
-            .get(1)
-            .and_then(|&id| select.g.vals.get(id as usize));
-        root.attrs
-            .0
-            .iter()
-            .all(|(name, _)| known.contains(&name.as_str()))
-            && selection.is_some_and(|value| value.ty.kind == VKind::Idx)
-            && mask_of(&root.attrs).is_ok_and(|mask| mask.causal)
+        if kernel.id == ATTEND_BLOCK.id {
+            let known = ["mask", "window", "window_from_block", "scale"];
+            root.ins.len() == 1
+                && root
+                    .attrs
+                    .0
+                    .iter()
+                    .all(|(name, _)| known.contains(&name.as_str()))
+                && block_rows(&root.attrs).is_some_and(|rows| rows >= 1)
+        } else {
+            let known = ["mask", "window", "scale", "block"];
+            let selection = root
+                .ins
+                .get(1)
+                .and_then(|&id| select.g.vals.get(id as usize));
+            root.attrs
+                .0
+                .iter()
+                .all(|(name, _)| known.contains(&name.as_str()))
+                && selection.is_some_and(|value| value.ty.kind == VKind::Idx)
+                && mask_of(&root.attrs).is_ok_and(|mask| mask.causal)
+        }
     })
 }
 
-fn prepare(_kernel: &K, found: &Match, load: &mut LoadCx<'_>) -> Result<Prep> {
+fn prepare(kernel: &K, found: &Match, load: &mut LoadCx<'_>) -> Result<Prep> {
     let root = node(load.g, found.root)?;
     let eager = loader(load)?;
     if Site::open(&eager.device, &eager.kctx.caps).is_none() {
+        let mask = if kernel.id == ATTEND_BLOCK.id {
+            "a block mask"
+        } else {
+            "a selection"
+        };
         return Err(Error::Unsupported(format!(
-            "{}: a selection needs a CubeCL device",
+            "{}: {mask} needs a CubeCL device",
             root.name
         )));
     }
     let [heads, head_dim] = launch::row_dims(load.g, root, 0)?;
-    let [ids] = launch::row_dims(load.g, root, 1)?;
     let state = root.state.and_then(|id| load.g.states.get(id as usize));
     let Some(StateTy::Kv {
         heads: key_heads, ..
@@ -118,21 +152,48 @@ fn prepare(_kernel: &K, found: &Match, load: &mut LoadCx<'_>) -> Result<Prep> {
         return Err(Error::Internal(format!("{}: no Kv state", root.name)));
     };
     let attrs = &root.attrs;
-    let form = Form {
+    let base = Form {
         heads,
         key_heads: *key_heads as usize,
         head_dim,
-        list_width: 1 + ids,
-        block: match attrs.get("block") {
-            Some(_) => int(attrs, "block")? as usize,
-            None => 1,
-        },
-        window: mask_of(attrs)?.sliding_window.unwrap_or(0),
+        list_width: 1,
+        block: 1,
+        window: 0,
+        block_rows: 0,
+        window_from_block: false,
         scale: match attrs.get("scale") {
             Some(_) => float(attrs, "scale")? as f32,
             None => 1.0 / (head_dim as f32).sqrt(),
         },
         sinks: weight(root, "sinks")?.is_some(),
+    };
+    let form = if kernel.id == ATTEND_BLOCK.id {
+        let Some(rows) = block_rows(attrs).filter(|&rows| rows >= 1) else {
+            return Err(Error::Internal(format!("{}: no block mask", root.name)));
+        };
+        Form {
+            block_rows: rows,
+            window: match attrs.get("window") {
+                Some(_) => int(attrs, "window")? as usize,
+                None => 0,
+            },
+            window_from_block: matches!(
+                attrs.get("window_from_block"),
+                Some(AttrVal::Val(Val::Bool(true)))
+            ),
+            ..base
+        }
+    } else {
+        let [ids] = launch::row_dims(load.g, root, 1)?;
+        Form {
+            list_width: 1 + ids,
+            block: match attrs.get("block") {
+                Some(_) => int(attrs, "block")? as usize,
+                None => 1,
+            },
+            window: mask_of(attrs)?.sliding_window.unwrap_or(0),
+            ..base
+        }
     };
     let sample = form.args(&Call {
         rows: 1,
@@ -150,16 +211,20 @@ fn prepare(_kernel: &K, found: &Match, load: &mut LoadCx<'_>) -> Result<Prep> {
     })
 }
 
-fn run(_kernel: &K, found: &Match, prep: &Prep, context: &mut RunCx<'_, '_>) -> Result<Ran> {
+fn run(kernel: &K, found: &Match, prep: &Prep, context: &mut RunCx<'_, '_>) -> Result<Ran> {
     let slot = cache_slot(context.g, node(context.g, found.root)?)?;
     launch::run::<(Form, Option<Tensor<1>>)>(found, prep, context, |site, data, parts, root| {
         let (form, sinks) = data;
         let query = parts.input(root, 0)?.a3(form.heads)?;
-        let kept = parts.input(root, 1)?.idx()?.clone();
         let [rows, _, head_dim] = query.dims();
+        let kept = if kernel.id == ATTEND_BLOCK.id {
+            Dyn::idx_from_host(&vec![0; rows], 1, &query.device())?.idx()?.clone()
+        } else {
+            parts.input(root, 1)?.idx()?.clone()
+        };
         if head_dim != form.head_dim || kept.dims() != [rows, form.list_width] {
             return Err(Error::InvalidInput(format!(
-                "{}: q {:?} and idx {:?}, want [T, {}, {}] and [T, {}]",
+                "{}: q {:?} and selection {:?}, want [T, {}, {}] and [T, {}]",
                 root.name,
                 query.dims(),
                 kept.dims(),
@@ -199,7 +264,7 @@ fn bind(
     seq: &SeqRows,
     view: PagedView,
     inputs: &mut Vec<DevBuf>,
-) -> Result<[u32; 15]> {
+) -> Result<[u32; 17]> {
     view.validate(form.key_heads, form.head_dim)?;
     let rows = seq.rows.len();
     if view.len < seq.pos0 + rows {
@@ -236,7 +301,7 @@ fn bind(
 }
 
 /// One launch: the `[rows, heads, head_dim]` output.
-fn attend(site: &Site, form: &Form, args: &[u32; 15], inputs: Vec<DevBuf>) -> Result<Tensor<3>> {
+fn attend(site: &Site, form: &Form, args: &[u32; 17], inputs: Vec<DevBuf>) -> Result<Tensor<3>> {
     let (rows, splits) = (args[0] as usize, args[12] as usize);
     let partials = site.empty([rows, form.heads, splits, form.head_dim + 2], DType::F32);
     let out = site.empty([rows, form.heads, form.head_dim], DType::F32);

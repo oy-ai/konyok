@@ -9,6 +9,12 @@
 //! [`crate::GraphModel`] (attachments, `extra["mdf"]` patches, vision included).
 //!
 //! Ids switched so far: `qwen35`, `qwen3`, `toyllama`, `dory`, `qwen35moe`, `gemma4`.
+//!
+//! The served models are data: `arch/served.list` (one line per model: id, executor, resolve,
+//! replay), read by `build.rs` into `$OUT_DIR/served.rs` — `TOML` (the TOML specs the old
+//! interfaces still resolve through until `arch/*.toml` is deleted), `TOML_RESOLVE` (the ids
+//! resolved by their TOML spec), `REPLAY_VERIFIED` (the replay-verified ids) and the
+//! `register!` lines — included below.
 
 use crate::arch::GraphArch;
 use konyok_core::{Bytes, Error, Plugin, Result, register};
@@ -48,19 +54,7 @@ impl Plugin for DefaultArch {
     }
 }
 
-/// The TOML specs of the switched ids, kept until X02 deletes `arch/*.toml` (the old interfaces —
-/// inspect, the conformance spec checks — still resolve through them).
-const TOML: &[(&str, &str)] = &[
-    ("qwen35", include_str!("../arch/qwen35.toml")),
-    ("qwen3", include_str!("../arch/qwen3.toml")),
-    ("toyllama", include_str!("../arch/toyllama.toml")),
-    ("dory", include_str!("../arch/dory.toml")),
-    ("qwen35moe", include_str!("../arch/qwen35moe.toml")),
-    ("gemma4", include_str!("../arch/gemma4.toml")),
-];
-
-/// The ids whose plugin resolved by its TOML spec (`ModelArch::resolve`'s default), not the MDF.
-const TOML_RESOLVE: &[&str] = &["dory", "gemma4"];
+include!(concat!(env!("OUT_DIR"), "/served.rs"));
 
 /// The detection spec of `id`: its TOML spec while one exists, else the skeleton with the MDF's
 /// `match`.
@@ -117,9 +111,19 @@ impl ModelArch for DefaultArch {
     }
 }
 
-register!(ArchRegistry, DefaultArch { id: "qwen35" });
-register!(ArchRegistry, DefaultArch { id: "qwen3" });
-register!(ArchRegistry, DefaultArch { id: "toyllama" });
-register!(ArchRegistry, DefaultArch { id: "dory" });
-register!(ArchRegistry, DefaultArch { id: "qwen35moe" });
-register!(ArchRegistry, DefaultArch { id: "gemma4" });
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn served_toml_resolve_is_two_ids() {
+        assert_eq!(TOML.len(), 6);
+        assert_eq!(TOML_RESOLVE.len(), 2);
+        for id in TOML_RESOLVE {
+            assert!(
+                TOML.iter().any(|(key, _)| key == id),
+                "{id} has no TOML spec"
+            );
+        }
+    }
+}

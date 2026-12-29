@@ -137,6 +137,7 @@ fn attach_one(
     let mut g = konyok_ir::build::types(&r)?;
     konyok_ir::build::weights(&mut g, &r)?;
     konyok_ir::build::states(&mut g)?;
+    konyok_ir::seam::ports(&m.r, &m.g, &plan, &g)?;
     let (r, g) = (Arc::new(r), Arc::new(g));
     let mut ld = PlanLoad::header(r, g.clone(), src, m.ld.max_t(), m.ld.max_ctx())?;
     ld.set_target(m.ld.target());

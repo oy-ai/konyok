@@ -91,7 +91,13 @@ pub(crate) fn emit(c: &mut Cx<AttnK>, e: &mut QEnc<'_>) -> Result<()> {
     let many = c.st.pick(nt) > q::GEMV_T
         && hd == 256
         && std::env::var("KONYOK_Q4X_NO_FA").map_or(true, |v| v == "0");
-    if many && selected && attn_lists::emit(c, e)? {
+    let listed = selected
+        && if many {
+            attn_lists::emit(c, e)?
+        } else {
+            attn_lists::emit_split(c, e)?
+        };
+    if listed {
     } else if many {
         let info = [
             nt as u64,

@@ -25,7 +25,7 @@ use super::kq_cube;
 use super::kq_gemv_cube;
 use super::plain::CubePlainQMatmul;
 use super::tensor_ops::{self, MslKernel, PreparedX, TopsMode, TopsTile};
-use super::{to_cube, to_cube_f, u32_of, upload_weight_words, upload_words};
+use super::{device_words, to_cube, to_cube_f, u32_of, upload_weight_words};
 use crate::{
     BlockCodec, KQuantKind, QMatmulKernel, QMatmulRegistry, QWeight, QuantFormat, knobs, row_bytes,
 };
@@ -573,17 +573,7 @@ pub fn run(ws: &[&QWeight], x: Tensor<2>, ctx: &KernelCtx) -> Result<Vec<Tensor<
         let need = rb
             .checked_mul(w.rows)
             .ok_or_else(|| Error::Format(format!("{}: size overflows", w.name)))?;
-        if w.host.len() < need {
-            return Err(Error::Format(format!(
-                "{}: weight needs {need} bytes, have {}",
-                w.name,
-                w.host.len()
-            )));
-        }
-        let words = match &w.device {
-            Some(t) if t.device() == device => t.clone(),
-            _ => upload_words(&w.host.as_slice()[..need], &device),
-        };
+        let words = device_words(w, need, &device)?;
         wt.push(Wt {
             words: into_contiguous(to_cube(words, &w.name)?),
             fmt,

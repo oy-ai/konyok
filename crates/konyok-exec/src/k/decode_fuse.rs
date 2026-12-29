@@ -158,6 +158,19 @@ fn one_launch_rope_allowed(rope_attrs: &Attrs) -> bool {
     !crate::k::rope::freqs_on(rope_attrs)
 }
 
+konyok_backend::with_cube! {
+    /// Whether the products must be bit-identical to the per-link path.
+    fn exact_numerics() -> bool {
+        konyok_kernel::tune::exact()
+    }
+}
+konyok_backend::without_cube! {
+    /// Without a CubeCL runtime there is no fused kernel, so the chain keeps its per-link path.
+    const fn exact_numerics() -> bool {
+        true
+    }
+}
+
 /// The one-launch state of the chain, `None` where the fused kernel does not cover it: a chain that
 /// is not `rms_norm → rope` (the `kv_append` link keeps the per-link path, the pair kernel fusing a
 /// KV append reads two projection outputs while this chain has one), a rope kind other than `neox`
@@ -165,7 +178,7 @@ fn one_launch_rope_allowed(rope_attrs: &Attrs) -> bool {
 /// out), a projection width that is not a whole number of heads, or exact numerics (the fused
 /// kernel is not bit-identical to the per-link path).
 fn fused_state(matched: &Match, load: &mut LoadCx<'_>) -> Result<Option<Fused>> {
-    if !one_launch_allowed(konyok_kernel::tune::exact()) {
+    if !one_launch_allowed(exact_numerics()) {
         return Ok(None);
     }
     let links = chain(matched, load.g)?;

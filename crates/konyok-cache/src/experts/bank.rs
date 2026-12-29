@@ -253,6 +253,13 @@ impl<Backend: BankBackend> ExpertBank<Backend> {
             .filter(|slot| *slot != ABSENT)
     }
 
+    /// The number of slots of one layer.
+    pub fn slot_count(&self, layer: usize) -> Result<usize> {
+        let mut inner = self.lock_inner()?;
+        let state = layer_of(&mut inner, layer)?;
+        Ok(state.slot_expert.len())
+    }
+
     /// The dense remap table of one layer (`expert_count` entries, [`ABSENT`] when not resident)
     /// that the executor uploads to the kernels.
     pub fn remap(&self, layer: usize) -> Result<Vec<u32>> {

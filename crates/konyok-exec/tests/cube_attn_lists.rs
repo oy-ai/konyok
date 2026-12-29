@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
-//! The attention to listed key pools (`attn_list_pools`, `attn_lists_plain`, `attn_lists_units`)
+//! The attention to listed key pools (`attn_list_pools`, `attn_lists_plain`, `attn_lists_units`,
+//! `attn_split_lists`)
 //! against a reference in `f64`, on both kinds of matrix product whatever the GPU. Every key that no
 //! row of a tile may read is NaN: one read of it spoils the output.
 
@@ -40,6 +41,22 @@ fn bytes_of<Value: bytemuck::Pod>(ctx: &Ctx, data: &[Value]) -> Buf {
 fn halves(data: &[f32]) -> Vec<u16> {
     data.iter().map(|&at| f16::from_f32(at).to_bits()).collect()
 }
+
+/// Values of a split's partial result.
+const PARTIAL: usize = HEAD_DIM + 2;
+
+/// How the listed keys are attended to: a prompt's tiles (entry, rows of a tile) or the key splits
+/// of a few decode rows, each with its own list.
+#[derive(Clone, Copy, Debug)]
+enum Way {
+    Tiles(&'static str, usize),
+    Splits,
+}
+
+const TILES: [Way; 2] = [
+    Way::Tiles("attn_lists_plain", 32),
+    Way::Tiles("attn_lists_units", 64),
+];
 
 /// Which complete pools a row selects.
 #[derive(Clone, Copy, Debug)]
@@ -117,10 +134,13 @@ impl Call {
 }
 
 /// The highest error of a launch against the reference, over the largest reference value.
-fn error(ctx: &mut Ctx, call: Call, entry: &str, tile_rows: usize) -> f64 {
+fn error(ctx: &mut Ctx, call: Call, way: Way) -> f64 {
     let (rows, heads, kv_heads) = (call.rows, call.heads, call.kv_heads);
     let sharing = heads / kv_heads;
-    let tokens = tile_rows / sharing;
+    let tokens = match way {
+        Way::Tiles(_, tile_rows) => tile_rows / sharing,
+        Way::Splits => 1,
+    };
     let (pools, words) = (call.pools(), 1 + tokens * SELECTED + tokens / POOL + 2);
     let groups = rows.div_ceil(tokens);
     let context = call.position + rows + 64;
@@ -157,7 +177,7 @@ fn error(ctx: &mut Ctx, call: Call, entry: &str, tile_rows: usize) -> f64 {
         bytes_of(ctx, &values),
         bytes_of(ctx, &gates),
     ];
-    let (list, attend) = (ctx.pso("attn_list_pools").unwrap(), ctx.pso(entry).unwrap());
+    let list = ctx.pso("attn_list_pools").unwrap();
     let mut enc = Enc::new(ctx, 0);
     let place = [call.position, POOL, pools, words].map(|word| word as u64);
     enc.dispatch(
@@ -168,25 +188,63 @@ fn error(ctx: &mut Ctx, call: Call, entry: &str, tile_rows: usize) -> f64 {
         (groups, 1, 1),
         256,
     );
-    enc.dispatch(
-        "list_attn",
-        &attend,
-        &[
-            &bound[0], &bound[1], &bound[2], &bound[3], &out, &keep_buf, &table,
-        ],
-        &[
-            rows as u64,
-            heads as u64,
-            kv_heads as u64,
-            place[0],
-            u64::from(scale.to_bits()),
-            place[1],
-            place[2],
-            place[3],
-        ],
-        (groups, kv_heads, 1),
-        if tile_rows == 32 { 256 } else { 128 },
-    );
+    let scale_word = u64::from(scale.to_bits());
+    match way {
+        Way::Tiles(entry, tile_rows) => enc.dispatch(
+            "list_attn",
+            &ctx.pso(entry).unwrap(),
+            &[
+                &bound[0], &bound[1], &bound[2], &bound[3], &out, &keep_buf, &table,
+            ],
+            &[
+                rows as u64,
+                heads as u64,
+                kv_heads as u64,
+                place[0],
+                scale_word,
+                place[1],
+                place[2],
+                place[3],
+            ],
+            (groups, kv_heads, 1),
+            if tile_rows == 32 { 256 } else { 128 },
+        ),
+        Way::Splits => {
+            let splits = ((words - 1) * POOL).div_ceil(256);
+            let partials = bytes_of(ctx, &vec![f32::NAN; rows * heads * splits * PARTIAL]);
+            let wide: Vec<f32> = queries
+                .iter()
+                .map(|&at| f16::from_bits(at).to_f32())
+                .collect();
+            let wide = bytes_of(ctx, &wide);
+            let info = |constants: &[usize]| {
+                let mut info: Vec<u64> = constants.iter().map(|&word| word as u64).collect();
+                info.resize(16, 0);
+                for row in 0..rows {
+                    info.extend([(call.position + row) as u64, 0, splits as u64, 0]);
+                }
+                info
+            };
+            let mut words = info(&[heads, kv_heads, 0, 0, 1, POOL, words, 256, splits]);
+            words[3] = scale_word;
+            enc.dispatch(
+                "list_split",
+                &ctx.pso("attn_split_lists").unwrap(),
+                &[&wide, &bound[1], &bound[2], &partials, &table],
+                &words,
+                (heads, rows, splits),
+                256,
+            );
+            enc.dispatch(
+                "list_combine",
+                &ctx.pso("attn_combine_rows").unwrap(),
+                &[&partials, &bound[3], &out],
+                &info(&[heads, splits]),
+                (heads, rows, 1),
+                256,
+            );
+        }
+    }
     enc.finish().unwrap();
     let table = table.read_i32(groups * words);
     for (group, list) in lists.iter().enumerate() {
@@ -233,7 +291,7 @@ fn error(ctx: &mut Ctx, call: Call, entry: &str, tile_rows: usize) -> f64 {
                 let gate = f64::from(gates[2 * query + HEAD_DIM + at]);
                 let want = sum / total / (1.0 + (-gate).exp());
                 let got = f64::from(out[query + at]);
-                assert!(got.is_finite(), "{call:?} {entry}: row {row} head {head}");
+                assert!(got.is_finite(), "{call:?} {way:?}: row {row} head {head}");
                 worst = worst.max((got - want).abs());
                 highest = highest.max(want.abs());
             }
@@ -242,15 +300,13 @@ fn error(ctx: &mut Ctx, call: Call, entry: &str, tile_rows: usize) -> f64 {
     worst / highest
 }
 
-const TILES: [(&str, usize); 2] = [("attn_lists_plain", 32), ("attn_lists_units", 64)];
-
-fn check(calls: &[Call]) {
+fn check(calls: &[Call], ways: &[Way]) {
     m3::link();
     let mut ctx = Ctx::new().unwrap();
     for &call in calls {
-        for (entry, tile_rows) in TILES {
-            let error = error(&mut ctx, call, entry, tile_rows);
-            assert!(error < 1e-3, "{entry} {call:?}: {error:.2e}");
+        for &way in ways {
+            let error = error(&mut ctx, call, way);
+            assert!(error < 1e-3, "{way:?} {call:?}: {error:.2e}");
         }
     }
 }
@@ -270,7 +326,11 @@ fn call(position: usize, rows: usize, (heads, kv_heads): (usize, usize), spread:
 #[test]
 fn every_spread_of_the_selection() {
     let spreads = [Spread::Recent, Spread::Even, Spread::Random, Spread::Ends];
-    check(&spreads.map(|spread| call(9001, 40, HEADS, spread)));
+    check(&spreads.map(|spread| call(9001, 40, HEADS, spread)), &TILES);
+    check(
+        &spreads.map(|spread| call(9002, 5, HEADS, spread)),
+        &[Way::Splits],
+    );
 }
 
 /// The first complete pool over the selection's size falls in the middle of the rows, on the first
@@ -278,26 +338,44 @@ fn every_spread_of_the_selection() {
 #[test]
 fn the_selection_starts_inside_the_call() {
     let limit = (SELECTED + 1) * POOL;
-    check(&[
-        call(limit - 30, 70, HEADS, Spread::Random),
-        call(limit - 1, 33, HEADS, Spread::Even),
-        call(limit - 33, 33, HEADS, Spread::Ends),
-        call(0, limit + 9, HEADS, Spread::Random),
-    ]);
+    check(
+        &[
+            call(limit - 30, 70, HEADS, Spread::Random),
+            call(limit - 1, 33, HEADS, Spread::Even),
+            call(limit - 33, 33, HEADS, Spread::Ends),
+            call(0, limit + 9, HEADS, Spread::Random),
+        ],
+        &TILES,
+    );
+    check(
+        &[
+            call(limit - 1, 1, HEADS, Spread::Even),
+            call(limit - 4, 8, HEADS, Spread::Random),
+            call(limit + 2, 1, HEADS, Spread::Ends),
+        ],
+        &[Way::Splits],
+    );
 }
 
 /// Calls that end just before, on and just after the depth from which the matrix units list.
 #[test]
 fn around_the_depth_where_the_lists_begin() {
     let ends = [24_575, 24_576, 24_577];
-    check(&ends.map(|end| call(end - 9, 9, HEADS, Spread::Random)));
+    check(
+        &ends.map(|end| call(end - 9, 9, HEADS, Spread::Random)),
+        &TILES,
+    );
 }
 
 #[test]
 fn part_filled_tiles_and_other_head_counts() {
-    check(&[
-        call(5002, 9, HEADS, Spread::Random),
-        call(5003, 17, (2, 1), Spread::Even),
-        call(5001, 31, (8, 8), Spread::Random),
-    ]);
+    check(
+        &[
+            call(5002, 9, HEADS, Spread::Random),
+            call(5003, 17, (2, 1), Spread::Even),
+            call(5001, 31, (8, 8), Spread::Random),
+        ],
+        &TILES,
+    );
+    check(&[call(5003, 3, (2, 1), Spread::Even)], &[Way::Splits]);
 }

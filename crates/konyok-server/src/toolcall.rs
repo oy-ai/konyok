@@ -32,6 +32,9 @@ use konyok_decode::tools::{
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+mod json;
+pub use json::JsonCalls;
+
 /// A parsed call.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ToolCall {
@@ -190,6 +193,23 @@ struct Block<'a> {
     rest: std::result::Result<&'a str, &'a str>,
 }
 
+/// One call's block: the call and the text after it, or the block as text that does not parse.
+fn one_call_block<'a>(
+    block: &'a str,
+    parse_one: impl Fn(&'a str) -> Option<(ToolCall, &'a str)>,
+) -> Block<'a> {
+    match parse_one(block) {
+        Some((call, after)) => Block {
+            calls: vec![call],
+            rest: Ok(after),
+        },
+        None => Block {
+            calls: Vec::new(),
+            rest: Err(block),
+        },
+    }
+}
+
 /// Parse calls with `parse_one` up to the `close` tag of their block, which an answer that ended after
 /// a finished call does not have.
 fn parse_calls<'a>(
@@ -216,13 +236,33 @@ fn parse_calls<'a>(
     }
 }
 
-/// Split `text` into content and the calls of its blocks. `parse_block` gets the text after an
-/// `open` tag. A call that does not parse was cut (by the model or by `max_tokens`): when `cut_name`
-/// finds one of `fns` in it, it is a call with [`CUT_ARGUMENTS`], else its block is content. Nothing
-/// after it is parsed.
+/// The text before the first `open` tag that a call follows, and the text after that tag.
+fn split_at_call<'a>(
+    text: &'a str,
+    open: &str,
+    begins: impl Fn(&'a str) -> bool,
+) -> Option<(&'a str, &'a str)> {
+    let mut from = 0;
+    while let Some(at) = text[from..].find(open) {
+        let at = from + at;
+        let block = &text[at + open.len()..];
+        if begins(block) {
+            return Some((&text[..at], block));
+        }
+        from = at + open.len();
+    }
+    None
+}
+
+/// Split `text` into content and the calls of its blocks. An `open` tag counts as the start of a
+/// call only when `begins` holds for the text after it; every other `open` is content and the
+/// search goes on after it. `parse_block` gets the text after a call's `open` tag. A call that does
+/// not parse was cut (by the model or by `max_tokens`): when `cut_name` finds one of `fns` in it, it
+/// is a call with [`CUT_ARGUMENTS`], else its block is content. Nothing after it is parsed.
 fn parse_blocks<'a>(
     text: &'a str,
     open: &str,
+    begins: impl Fn(&'a str) -> bool,
     fns: &[ToolFn],
     parse_block: impl Fn(&'a str) -> Block<'a>,
     cut_name: impl Fn(&'a str) -> Option<&'a str>,
@@ -230,7 +270,7 @@ fn parse_blocks<'a>(
     let mut tool_calls = Vec::new();
     let mut content = String::new();
     let mut rest = text;
-    while let Some((before, block)) = rest.split_once(open) {
+    while let Some((before, block)) = split_at_call(rest, open, &begins) {
         push_text(&mut content, before);
         let Block {
             mut calls,
@@ -260,6 +300,25 @@ fn parse_blocks<'a>(
         content: (!content.is_empty()).then_some(content),
         tool_calls,
     }
+}
+
+/// Parse the tool calls of a tag format out of `text`. A block after `open` starts a call when the
+/// text after it begins with `tag`; `parse_one` parses one call of a block, up to `close`;
+/// `split_name` finds the name in a block that is cut before it parses. A cut call whose name is
+/// one of `fns` becomes a call with [`CUT_ARGUMENTS`]; the rest is content.
+fn parse_tag_format<'a>(
+    text: &'a str,
+    open: &str,
+    tag: &str,
+    close: &str,
+    fns: &[ToolFn],
+    parse_one: impl Fn(&'a str) -> Option<(ToolCall, &'a str)>,
+    split_name: impl Fn(&str) -> Option<(&str, &str)>,
+) -> ParsedOutput {
+    let parse_block = |block| parse_calls(block, close, &parse_one);
+    let cut_name = |call| Some(split_name(call)?.0);
+    let begins = |block| after_tag(block, tag).is_some();
+    parse_blocks(text, open, begins, fns, parse_block, cut_name)
 }
 
 /// Parse one call after its `<tool_call>` (sequentially: a value may contain any markup the
@@ -315,18 +374,17 @@ impl ToolCallParser for Qwen3CoderXml {
 
     fn parse(&self, text: &str, tools: &Value) -> Result<ParsedOutput> {
         let fns = tool_fns(tools).unwrap_or_default();
-        let parse_block = |block| match parse_qwen_call(block, &fns) {
-            Some((call, after)) => Block {
-                calls: vec![call],
-                rest: Ok(after),
-            },
-            None => Block {
-                calls: Vec::new(),
-                rest: Err(block),
-            },
-        };
+        let parse_block = |block| one_call_block(block, |text| parse_qwen_call(text, &fns));
         let cut_name = |call| Some(split_qwen_name(call)?.0);
-        Ok(parse_blocks(text, OPEN, &fns, parse_block, cut_name))
+        let begins = |block| after_tag(block, "<function=").is_some();
+        Ok(parse_blocks(
+            text,
+            OPEN,
+            begins,
+            &fns,
+            parse_block,
+            cut_name,
+        ))
     }
 }
 
@@ -415,9 +473,15 @@ impl ToolCallParser for DeepseekDsml {
 
     fn parse(&self, text: &str, tools: &Value) -> Result<ParsedOutput> {
         let fns = tool_fns(tools).unwrap_or_default();
-        let parse_block = |block| parse_calls(block, dsml::CALLS_END, parse_invoke);
-        let cut_name = |call| Some(split_invoke_name(call)?.0);
-        Ok(parse_blocks(text, dsml::CALLS, &fns, parse_block, cut_name))
+        Ok(parse_tag_format(
+            text,
+            dsml::CALLS,
+            dsml::INVOKE,
+            dsml::CALLS_END,
+            &fns,
+            parse_invoke,
+            split_invoke_name,
+        ))
     }
 
     fn call_tags(&self) -> (&'static str, &'static str) {
@@ -492,10 +556,15 @@ impl ToolCallParser for Hy4Xml {
 
     fn parse(&self, text: &str, tools: &Value) -> Result<ParsedOutput> {
         let fns = tool_fns(tools).unwrap_or_default();
-        let parse_one = |call| parse_tagged_call(call, &fns);
-        let parse_block = |block| parse_calls(block, hy4::CALLS_END, parse_one);
-        let cut_name = |call| Some(split_tagged_name(call)?.0);
-        Ok(parse_blocks(text, hy4::CALLS, &fns, parse_block, cut_name))
+        Ok(parse_tag_format(
+            text,
+            hy4::CALLS,
+            hy4::CALL,
+            hy4::CALLS_END,
+            &fns,
+            |call| parse_tagged_call(call, &fns),
+            split_tagged_name,
+        ))
     }
 
     fn call_tags(&self) -> (&'static str, &'static str) {

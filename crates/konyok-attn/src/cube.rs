@@ -41,12 +41,100 @@ use konyok_core::{Error, Plugin, Result};
 use konyok_ops::kernel::{KernelCtx, KernelPlugin, PRIORITY_CUBE};
 use konyok_ops::numerics::NumericsProfile;
 
+/// The shared lazy rescale rule, re-exported for the host reference of `dev/lazy_rescale.rs`,
+/// which calls its host body so the decision is written once.
+#[cfg(test)]
+pub(crate) use kernel::lazy_rescale_step;
+
 #[allow(clippy::manual_is_multiple_of)]
 mod kernel {
     use super::cubecl;
     use cubecl::prelude::cmma::MatrixIdent;
     use cubecl::prelude::*;
     use half::f16;
+
+    /// The one lazy rescale rule of the attention kernels: folds `score` into the running state
+    /// and returns the updated max and row sum, the weight `exp(score - kept_max)` of the score,
+    /// and whether the running max grew past `threshold` and this step rescaled. Scores and
+    /// threshold are in the score's log units (the flash kernels score in natural log, passing the
+    /// log2-unit knob converted by ln 2). Both flash kernels share it through [`flash_row_step`];
+    /// the host reference `lazy_row_totals` (`dev/lazy_rescale.rs`, log2 units) shares the
+    /// decision through this function's host body.
+    #[cube]
+    pub(crate) fn lazy_rescale_step(
+        kept_max: f32,
+        row_sum: f32,
+        score: f32,
+        threshold: f32,
+    ) -> (f32, f32, f32, bool) {
+        let new_max = if score > kept_max { score } else { kept_max };
+        if threshold <= 0.0 || new_max - kept_max > threshold {
+            let correction = (kept_max - new_max).exp();
+            let weight = (score - new_max).exp();
+            (new_max, row_sum * correction + weight, weight, true)
+        } else {
+            let weight = (score - kept_max).exp();
+            (kept_max, row_sum + weight, weight, false)
+        }
+    }
+
+    /// One key's step of a row's online softmax: folds `score` into the running max `m` and row
+    /// sum `l`, adds `weight` times `value_row[value_base ..]` to
+    /// `accumulator[accumulator_base ..]`, returns the updated `(m, l)`. The rescale decision
+    /// comes from [`lazy_rescale_step`]: with `lazy_rescale` on a kept max computes no correction
+    /// factor, a jumped max the full step; off (exact mode, threshold 0) the classic online
+    /// softmax runs bit for bit. `threshold` is the log2-unit knob, converted by ln 2 inside the
+    /// lazy branch.
+    #[cube]
+    fn flash_row_step(
+        m: f32,
+        l: f32,
+        score: f32,
+        accumulator: &mut Array<f32>,
+        accumulator_base: usize,
+        value_row: &Array<f32>,
+        value_base: usize,
+        threshold: f32,
+        #[comptime] count: usize,
+        #[comptime] lazy_rescale: bool,
+    ) -> (f32, f32) {
+        if lazy_rescale {
+            let natural_log_two = f32::new(std::f32::consts::LN_2);
+            let (new_max, new_sum, weight, rescaled) =
+                lazy_rescale_step(m, l, score, threshold * natural_log_two);
+            if rescaled {
+                let corr = (m - new_max).exp();
+                #[unroll]
+                for element in 0..count {
+                    accumulator[accumulator_base + element] = accumulator[accumulator_base + element]
+                        * corr
+                        + weight * value_row[value_base + element];
+                }
+            } else {
+                #[unroll]
+                for element in 0..count {
+                    accumulator[accumulator_base + element] +=
+                        weight * value_row[value_base + element];
+                }
+            }
+            (new_max, new_sum)
+        } else {
+            let mut kept = m;
+            if score > kept {
+                kept = score;
+            }
+            let corr = (m - kept).exp();
+            let weight = (score - kept).exp();
+            let row_sum = l * corr + weight;
+            #[unroll]
+            for element in 0..count {
+                accumulator[accumulator_base + element] =
+                    accumulator[accumulator_base + element] * corr
+                        + weight * value_row[value_base + element];
+            }
+            (kept, row_sum)
+        }
+    }
 
     #[cube(launch)]
     #[allow(clippy::too_many_arguments)]
@@ -58,6 +146,7 @@ mod kernel {
         ranges: &Tensor<i32>,
         out: &mut Tensor<f32>,
         scale: f32,
+        rescale_threshold: f32,
         n_head: u32,
         group: u32,
         seq_q: u32,
@@ -67,6 +156,7 @@ mod kernel {
         splits: u32,
         split_len: u32,
         #[comptime] head_dim: usize,
+        #[comptime] lazy_rescale: bool,
     ) {
         let unit = ABSOLUTE_POS;
         let n_units = out.len() / (head_dim + 2);
@@ -98,6 +188,7 @@ mod kernel {
         for dd in 0..head_dim {
             acc[dd] = 0.0;
         }
+        let mut value_row = Array::<f32>::new(head_dim);
         let mut m = f32::new(-3.0e38_f32);
         let mut l = f32::new(0.0_f32);
 
@@ -109,19 +200,23 @@ mod kernel {
             let mut dot = f32::new(0.0_f32);
             for dd in 0..head_dim {
                 dot += q[q_base + dd] * k_pool[kv_row + dd];
+                value_row[dd] = v_pool[kv_row + dd];
             }
             let s = dot * scale;
-            let mut m_new = m;
-            if s > m_new {
-                m_new = s;
-            }
-            let corr = (m - m_new).exp();
-            let p = (s - m_new).exp();
-            l = l * corr + p;
-            for dd in 0..head_dim {
-                acc[dd] = acc[dd] * corr + p * v_pool[kv_row + dd];
-            }
-            m = m_new;
+            let (kept_max, new_sum) = flash_row_step(
+                m,
+                l,
+                s,
+                &mut acc,
+                0,
+                &value_row,
+                0,
+                rescale_threshold,
+                head_dim,
+                lazy_rescale,
+            );
+            m = kept_max;
+            l = new_sum;
             j += 1;
         }
 
@@ -151,6 +246,7 @@ mod kernel {
         ranges: &Tensor<i32>,
         out: &mut Tensor<f32>,
         scale: f32,
+        rescale_threshold: f32,
         n_head: u32,
         group: u32,
         seq_q: u32,
@@ -169,6 +265,7 @@ mod kernel {
         #[comptime] kdepth: usize,
         #[comptime] seg32: bool,
         #[comptime] dev: bool,
+        #[comptime] lazy_rescale: bool,
     ) {
         let mut splits = splits;
         let mut split_len = split_len;
@@ -307,20 +404,20 @@ mod kernel {
                             dsum = plane_sum(part);
                         }
                         let s = dsum * scale;
-                        let mo = m[qq];
-                        let mut m_new = mo;
-                        if s > m_new {
-                            m_new = s;
-                        }
-                        let corr = (mo - m_new).exp();
-                        let p = (s - m_new).exp();
-                        l[qq] = l[qq] * corr + p;
-                        #[unroll]
-                        for c in 0..chunks {
-                            acc[qq * chunks + c] =
-                                acc[qq * chunks + c] * corr + p * vv[d * chunks + c];
-                        }
-                        m[qq] = m_new;
+                        let (kept_max, new_sum) = flash_row_step(
+                            m[qq],
+                            l[qq],
+                            s,
+                            &mut acc,
+                            qq * chunks,
+                            &vv,
+                            d * chunks,
+                            rescale_threshold,
+                            chunks,
+                            lazy_rescale,
+                        );
+                        m[qq] = kept_max;
+                        l[qq] = new_sum;
                     }
                 }
             }
@@ -2030,6 +2127,16 @@ pub trait FlashCubeOps: Backend {
     ) -> FloatTensor<Self>;
 }
 
+/// The lazy rescale threshold the flash kernels run with: 0 under exact numerics
+/// (`numerics = "exact"`), the `attn` knob otherwise.
+fn rescale_threshold() -> f32 {
+    if konyok_kernel::tune::exact() {
+        0.0
+    } else {
+        crate::knobs::attn::get().rescale_threshold as f32
+    }
+}
+
 impl FlashCubeOps for CubeBackend {
     fn flash_partials(
         q: CubeTensor,
@@ -2202,6 +2309,7 @@ impl FlashCubeOps for CubeBackend {
             burn::tensor::Shape::new([rows, splits as usize, head_dim as usize + 2]),
             q.dtype,
         );
+        let threshold = rescale_threshold();
         let cube_dim = cubecl::CubeDim::new(&client, units);
         let cube_count = cubecl::calculate_cube_count_elemwise(&client, units, cube_dim);
         kernel::flash_partials_kernel::launch(
@@ -2215,6 +2323,7 @@ impl FlashCubeOps for CubeBackend {
             ranges.into_tensor_arg(),
             out.clone().into_tensor_arg(),
             scale,
+            threshold,
             n_head,
             group,
             seq_q,
@@ -2224,6 +2333,7 @@ impl FlashCubeOps for CubeBackend {
             splits,
             split_len,
             head_dim as usize,
+            threshold > 0.0,
         );
         out
     }
@@ -3075,6 +3185,7 @@ pub(crate) fn flash_vec_into(
 ) {
     let [q, k_pool, v_pool, table, ranges] = ins;
     let kv_half = k_pool.dtype == burn::tensor::DType::F16;
+    let threshold = rescale_threshold();
     let mut a = dims.to_vec();
     a.extend([
         batch as u32,
@@ -3114,6 +3225,7 @@ pub(crate) fn flash_vec_into(
                 ranges.clone().into_tensor_arg(),
                 out.clone().into_tensor_arg(),
                 scale,
+                threshold,
                 n_head,
                 group,
                 seq_q,
@@ -3136,6 +3248,7 @@ pub(crate) fn flash_vec_into(
                 g.kdepth,
                 seg32,
                 dev,
+                threshold > 0.0,
             );
         };
     }
@@ -4146,7 +4259,7 @@ impl AttentionKernel for FlashCubeAttention {
 #[cfg(test)]
 mod tests {
     use crate::rope::{self, FreqConvention, HeadLayout, RopeKind, RopeParams};
-    use burn::tensor::{Tensor, TensorData};
+    use burn::tensor::{Int, Tensor, TensorData};
 
     /// The device of a kernel test: `KONYOK_ATTN_PAIR_DEVICE`, else the first CubeCL device this
     /// build can open (cube-cpu, else the GPU), so a Metal build checks the kernels on Metal.
@@ -4164,6 +4277,220 @@ mod tests {
         (0..n)
             .map(|i| (((i + seed) * 7919 % 1013) as f32) / 300.0 - 1.7)
             .collect()
+    }
+
+    /// The lazy rescale tests' shape: batch 1, GQA 2:1, 8 queries, 256 keys on one page, dim 64.
+    const RESCALE_SHAPE: (usize, usize, usize, usize, usize, usize) = (1, 2, 1, 8, 256, 64);
+
+    /// A flat `[count]` i32 tensor on `dev` (the block table / key ranges of a launch).
+    fn ints(values: Vec<i32>, dev: &burn::tensor::Device) -> super::CubeTensor {
+        let count = values.len();
+        Tensor::<1, Int>::from_data(TensorData::new(values, [count]), dev)
+            .try_into_primitive::<super::CubeBackend>()
+            .unwrap()
+    }
+
+    /// One `flash_partials_kernel` launch on `dev` at [`RESCALE_SHAPE`]: the partials it writes
+    /// and their host values.
+    #[allow(clippy::too_many_arguments)]
+    fn flash_partials_launch(
+        dev: &burn::tensor::Device,
+        queries: &super::CubeTensor,
+        keys: &super::CubeTensor,
+        values: &super::CubeTensor,
+        table: &super::CubeTensor,
+        ranges: &super::CubeTensor,
+        scale: f32,
+        splits: u32,
+        split_len: u32,
+        threshold: f32,
+        lazy: bool,
+    ) -> (super::CubeTensor, Vec<f32>) {
+        let (batch, heads, heads_kv, seq_queries, seq_keys, head_dim) = RESCALE_SHAPE;
+        let rows = batch * heads * seq_queries;
+        let client = queries.client.clone();
+        let units = rows * splits as usize;
+        let cols = splits as usize * (head_dim + 2);
+        let out = konyok_kernel::upload_f32(dev, vec![0.0; rows * cols], rows, cols).unwrap();
+        let cube_dim = super::cubecl::CubeDim::new(&client, units);
+        let cube_count = super::cubecl::calculate_cube_count_elemwise(&client, units, cube_dim);
+        super::kernel::flash_partials_kernel::launch(
+            &client,
+            cube_count,
+            cube_dim,
+            queries.clone().into_tensor_arg(),
+            keys.clone().into_tensor_arg(),
+            values.clone().into_tensor_arg(),
+            table.clone().into_tensor_arg(),
+            ranges.clone().into_tensor_arg(),
+            out.clone().into_tensor_arg(),
+            scale,
+            threshold,
+            heads as u32,
+            (heads / heads_kv) as u32,
+            seq_queries as u32,
+            heads_kv as u32,
+            seq_keys as u32,
+            1,
+            splits,
+            split_len,
+            head_dim,
+            lazy,
+        );
+        let partials = konyok_kernel::read_f32(out.clone()).unwrap();
+        (out, partials)
+    }
+
+    /// The uploaded inputs on `dev` at [`RESCALE_SHAPE`]: queries / keys / values as given, the
+    /// table dense on page 0, every query's key range `[0, 256)`.
+    fn rescale_inputs(
+        dev: &burn::tensor::Device,
+        query_data: Vec<f32>,
+        key_data: Vec<f32>,
+        value_data: Vec<f32>,
+    ) -> (
+        super::CubeTensor,
+        super::CubeTensor,
+        super::CubeTensor,
+        super::CubeTensor,
+        super::CubeTensor,
+    ) {
+        let (batch, heads, heads_kv, seq_queries, seq_keys, head_dim) = RESCALE_SHAPE;
+        let rows = batch * heads * seq_queries;
+        let kv_rows = batch * heads_kv * seq_keys;
+        let queries = konyok_kernel::upload_f32(dev, query_data, rows, head_dim).unwrap();
+        let keys = konyok_kernel::upload_f32(dev, key_data, kv_rows, head_dim).unwrap();
+        let values = konyok_kernel::upload_f32(dev, value_data, kv_rows, head_dim).unwrap();
+        let table = ints(vec![0; batch], dev);
+        let range_pair = [0, seq_keys as i32];
+        let ranges = ints(range_pair.repeat(batch * seq_queries), dev);
+        (queries, keys, values, table, ranges)
+    }
+
+    /// Threshold 0 with the lazy branch compiled in is the classic online softmax bit for bit:
+    /// the same launch with `lazy_rescale` off and on at threshold 0 agree element for element.
+    #[test]
+    fn lazy_rescale_kernel_exact_bitwise() {
+        let (dev, _) = pair_device();
+        let (batch, heads, heads_kv, seq_queries, seq_keys, head_dim) = RESCALE_SHAPE;
+        let (queries, keys, values, table, ranges) = rescale_inputs(
+            &dev,
+            data(batch * heads * seq_queries * head_dim, 1),
+            data(batch * heads_kv * seq_keys * head_dim, 2),
+            data(batch * heads_kv * seq_keys * head_dim, 3),
+        );
+        let scale = 1.0 / (head_dim as f32).sqrt();
+        for (splits, split_len) in [(1usize, 256usize), (4, 64)] {
+            let (_, exact) = flash_partials_launch(
+                &dev,
+                &queries,
+                &keys,
+                &values,
+                &table,
+                &ranges,
+                scale,
+                splits as u32,
+                split_len as u32,
+                0.0,
+                false,
+            );
+            let (_, lazy) = flash_partials_launch(
+                &dev,
+                &queries,
+                &keys,
+                &values,
+                &table,
+                &ranges,
+                scale,
+                splits as u32,
+                split_len as u32,
+                0.0,
+                true,
+            );
+            assert_eq!(exact.len(), lazy.len());
+            for (index, (exact_bits, lazy_bits)) in exact.iter().zip(&lazy).enumerate() {
+                assert_eq!(
+                    exact_bits.to_bits(),
+                    lazy_bits.to_bits(),
+                    "element {index} at splits {splits} differs"
+                );
+            }
+        }
+    }
+
+    /// Threshold 8 on a 16-nat score ramp: every split keeps its first score (growth within a
+    /// 64-key split stays under 8·ln 2 nats), and the merged fast and exact outputs agree.
+    #[test]
+    fn lazy_rescale_kernel_fast_close() {
+        let (dev, _) = pair_device();
+        let (batch, heads, heads_kv, seq_queries, seq_keys, head_dim) = RESCALE_SHAPE;
+        let rows = batch * heads * seq_queries;
+        let (splits, split_len) = (4usize, 64usize);
+        let mut query_data = vec![0.0f32; rows * head_dim];
+        for row in 0..rows {
+            query_data[row * head_dim] = 8.0;
+        }
+        let mut key_data = vec![0.0f32; batch * heads_kv * seq_keys * head_dim];
+        for key in 0..seq_keys {
+            key_data[key * head_dim] = -1.0 + 2.0 * (key as f32) / (seq_keys as f32 - 1.0);
+        }
+        let value_data = data(batch * heads_kv * seq_keys * head_dim, 3);
+        let (queries, keys, values, table, ranges) =
+            rescale_inputs(&dev, query_data, key_data, value_data);
+        let (exact_part, exact) = flash_partials_launch(
+            &dev,
+            &queries,
+            &keys,
+            &values,
+            &table,
+            &ranges,
+            1.0,
+            splits as u32,
+            split_len as u32,
+            0.0,
+            false,
+        );
+        let (fast_part, fast) = flash_partials_launch(
+            &dev,
+            &queries,
+            &keys,
+            &values,
+            &table,
+            &ranges,
+            1.0,
+            splits as u32,
+            split_len as u32,
+            8.0,
+            true,
+        );
+        let stride = head_dim + 2;
+        for row in 0..rows {
+            for split in 0..splits {
+                let at = (row * splits + split) * stride + head_dim;
+                assert!(
+                    fast[at] < exact[at],
+                    "row {row} split {split}: fast kept max {} not below exact {}",
+                    fast[at],
+                    exact[at]
+                );
+            }
+        }
+        let shape = [batch, heads, seq_queries, splits, head_dim];
+        let exact_out =
+            konyok_kernel::upload_f32(&dev, vec![0.0; rows * head_dim], rows, head_dim).unwrap();
+        let fast_out =
+            konyok_kernel::upload_f32(&dev, vec![0.0; rows * head_dim], rows, head_dim).unwrap();
+        super::flash_combine_into(&exact_part, &ranges, &exact_out, 0, shape);
+        super::flash_combine_into(&fast_part, &ranges, &fast_out, 0, shape);
+        let merged_exact = konyok_kernel::read_f32(exact_out).unwrap();
+        let merged_fast = konyok_kernel::read_f32(fast_out).unwrap();
+        assert_eq!(merged_exact.len(), merged_fast.len());
+        let worst = merged_exact
+            .iter()
+            .zip(&merged_fast)
+            .map(|(exact_value, fast_value)| (exact_value - fast_value).abs())
+            .fold(0.0f32, f32::max);
+        assert!(worst <= 1e-3, "max |fast − exact| {worst} above 1e-3");
     }
 
     /// Prefill attention on `KONYOK_ATTN_PAIR_DEVICE` against the f64 reference: GQA
