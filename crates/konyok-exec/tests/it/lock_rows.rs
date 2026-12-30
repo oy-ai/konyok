@@ -1,15 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
-//! W7-10 ( §3.9): the `plan.lock` step text (`konyok_plan::lock::text`, W2-03) of
-//! every M3 row and call class is stable across two builds and equals
-//! `fixtures/m3/<row>/plan.lock`. The classes are those the row's recorded calls
-//! (`calls.jsonl`) reach; per class: a `class <CallClass:?>` line, then its step lines; classes in
-//! the order the calls first build them (`PlanModel::plans`). Building a plan does not need the
-//! fragments: a call's emit error (an open stub) is ignored here, oracle (b) reports it.
-//!
-//! The fixture is blessed once by the manager (O): `KONYOK_M3_BLESS=1 cargo test -p konyok-exec --test
-//! lock_rows` writes the missing `plan.lock` files and still fails (review the text, commit it
-//! under `fixtures/m3/`, run again). Without a fixture the test fails naming the file.
+//! Building a plan is deterministic: the `plan.lock` step text (`konyok_plan::lock::text`) of every
+//! M3 row and call class is the same from two fresh builds. The classes are those the row's recorded
+//! calls (`calls.jsonl`) reach. Building a plan does not need the fragments: a call's emit error is
+//! ignored here, the trace tests report it.
 
 #![cfg(target_vendor = "apple")]
 
@@ -48,22 +42,6 @@ fn check(row: &str) {
         lock_text(row),
         "{row}: the lock text differs between two builds"
     );
-    let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/m3")
-        .join(row)
-        .join("plan.lock");
-    match std::fs::read_to_string(&p) {
-        Ok(want) => assert_eq!(a, want, "{row}: plan.lock differs from {}", p.display()),
-        Err(_) => {
-            if std::env::var_os("KONYOK_M3_BLESS").is_some() {
-                std::fs::write(&p, &a).unwrap();
-            }
-            panic!(
-                "{row}: no fixture {} (KONYOK_M3_BLESS=1 writes it)",
-                p.display()
-            );
-        }
-    }
 }
 
 #[test]

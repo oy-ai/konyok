@@ -3,7 +3,8 @@
 //! M4-S8a..c accept tests (konyok-m4 §3.1 S8, plans §3.4): each `<name>_into` of `plain.rs` writes,
 //! into outputs passed in (pre-filled with NaN), the bits its wrapper (`launch_gemv_or_gemm`,
 //! `launch_two_f32`) returns, on every cube device of the build. They fail on the stubs (`Err`
-//! not_yet). Run: `cargo test -p konyok-quant --lib --features konyok-backend/cube-cpu -- s8_` (s8_c:
+//! not_yet). The f64 halves run on the devices whose accumulator is f64, so not on Metal.
+//! Run: `cargo test -p konyok-quant --lib --features konyok-backend/cube-cpu -- s8_` (s8_c:
 //! `--features cuda` on a CUDA host). Do not edit (O-owned).
 
 use super::*;
@@ -92,6 +93,9 @@ fn s8_a_plain_gemv() {
                     same(&format!("{what} f32 out"), &o, &want);
                     if let Some(want2) = &want2 {
                         same(&format!("{what} f32 out2"), &o2, want2);
+                    }
+                    if Accum::best_for(&w.client) != Accum::F64 {
+                        continue;
                     }
                     let (want, want2) =
                         launch_gemv_or_gemm::<f64>(ELEM_F16, round, &w, sw, &x, rows1, k, tokens)

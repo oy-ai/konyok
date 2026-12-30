@@ -16,18 +16,8 @@ it::trace_ds_t4_dsp::verify
 it::trace_q38_t8::draft
 it::trace_q4_t8::draft
 
-# The recorded plan (plan.lock) of these models is missing.
-it::lock_rows::ds_t4
-it::lock_rows::ds_t4_dsp
-it::lock_rows::ds_t4_v
-it::lock_rows::hy_t4
-it::lock_rows::q38_t8
-it::lock_rows::q4_t8
-
-# Planned clean-ups that are not finished: model names in the source, the old image fallback of the
+# Planned clean-ups that are not finished: the old image fallback of the
 # server, and the dump command of three rows in tools/gates/models.toml.
-it::arch_literals::konyok_exec
-it::arch_literals::konyok_tokenizer
 it::m3_exit::x3_4_models_toml_drivers
 it::xv_gone::xv_1_openai_no_fallback
 it::xv_gone::xv_2_upstream_no_fallback

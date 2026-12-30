@@ -100,15 +100,14 @@ need a real Metal device as `NOT RUN, no usable Metal device`. We run the GPU te
 
 The tests that compare every GPU launch with a recording are not in this repository, because the recordings are too large.
 
-In the CPU build 23 tests are known to fail on macOS. The CI prints them and turns red only for a failure that is not on
+In the CPU build 15 tests are known to fail on macOS. The CI prints them and turns red only for a failure that is not on
 [the list](../tools/ci/known-failures.txt).
 
 | tests | why they fail |
 |---|---|
 | `cli_device` (1), `tiny_golden` (2) | several tokens checked in one call give slightly different last bits than one call per token |
 | `trace_*` (6), `attach` (1) | the planned GPU steps no longer match the recorded ones; macOS only |
-| `lock_rows` (6) | the recorded plans are missing; macOS only |
-| `arch_literals` (2), `xv_gone` (4), `m3_exit` (1) | they check clean-ups that we have not finished |
+| `xv_gone` (4), `m3_exit` (1) | they check clean-ups that we have not finished |
 
 With Metal features about 130 tests failed on our development tree in December 2026. About 50 belong to a kernel planner that
 we are going to remove. About 50 compare descriptions of GPU launches with recordings that are old or missing, and compute
