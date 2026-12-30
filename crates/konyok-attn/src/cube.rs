@@ -4887,7 +4887,7 @@ mod tests {
                 super::MMA_FORCE.store(0, Ordering::Relaxed);
                 konyok_ops::tensor::to_host(o).unwrap()
             };
-            let (a, b) = (run(true), run(false));
+            let (a, b) = crate::msl_fa_dec::with_dec(false, || (run(true), run(false)));
             let diff = a
                 .iter()
                 .zip(&b)

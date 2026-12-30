@@ -820,6 +820,24 @@ mod tests {
             }
         }
     }
+    /// The query heads per key head of real models: each shape has a split, so none falls back to the
+    /// kernel that reads the keys once per query head.
+    #[test]
+    fn decode_kernel_takes_the_heads_of_real_models() {
+        for (heads, kv_heads, head_dim, want) in [
+            (16usize, 2usize, 256usize, 2usize),
+            (24, 4, 256, 1),
+            (32, 8, 128, 1),
+            (16, 4, 256, 1),
+        ] {
+            let got = crate::msl_fa_dec::parts(heads / kv_heads, 1, head_dim);
+            assert_eq!(
+                got,
+                Some(want),
+                "{heads} heads on {kv_heads}, {head_dim} values"
+            );
+        }
+    }
     /// Causal prefill attention timing, tile kernel vs the previous path (`with_tile(false)`: the vec
     /// kernel): qwen3-8b's shape (32 / 8 heads, d 128) at 4k / 16k, Dory's (16 / 4, d 256) at 512 /
     /// 4k; dense KV, f16-valued. `cargo test -p konyok-attn --release --lib fa_tile_bench -- --ignored`
@@ -837,6 +855,7 @@ mod tests {
         };
         for (nh, nkv, d, pt) in [
             (16usize, 4usize, 256usize, 16usize),
+            (16, 2, 256, 256),
             (32, 8, 128, 256),
             (24, 4, 256, 32),
             (32, 2, 256, 256),
@@ -935,7 +954,7 @@ mod tests {
             ("qwen3-8b", 32usize, 8usize, 128usize),
             ("16 heads of 256", 16, 4, 256),
             ("qwen3.6-27b", 24, 4, 256),
-            ("qwen3.6-35b-a3b", 32, 2, 256),
+            ("qwen3.6-35b-a3b", 16, 2, 256),
         ] {
             let params = AttnParams {
                 n_head: nh,

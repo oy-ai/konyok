@@ -115,14 +115,12 @@ fn enabled(half: bool) -> bool {
     DEC.with(std::cell::Cell::get).or(env).unwrap_or(half)
 }
 
-/// Threadgroups that share the query heads of one KV head. One takes up to [`MOST_ROWS`] query rows; for
-/// more it is 2 or 4, the fewest whose rows fit, and each reads the K / V rows once. 16 heads of 256
-/// values on one KV head (Qwen3.6-35B-A3B) take 4. `None`: they do not fit.
+/// Threadgroups that share the query heads of one KV head: the fewest whose rows fit, so that each reads
+/// the K / V rows once for up to [`MOST_ROWS`] query rows. 8 heads of 256 values on one KV head
+/// (Qwen3.6-35B-A3B) take 2, since one would need more threadgroup memory than there is. `None`: no split fits.
 pub(crate) fn parts(group: usize, queries: usize, head_dim: usize) -> Option<usize> {
-    let all = group * queries;
-    let ways: &[usize] = if all <= MOST_ROWS { &[1] } else { &[2, 4] };
-    ways.iter().copied().find(|parts| {
-        let rows = all / parts;
+    [1, 2, 4].into_iter().find(|parts| {
+        let rows = group * queries / parts;
         group.is_multiple_of(*parts)
             && (1..=MOST_ROWS).contains(&rows)
             && 4 * rows * (head_dim + nsg() * (head_dim + 2)) <= MOST_SHARED_BYTES
