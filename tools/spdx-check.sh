@@ -44,10 +44,17 @@ while IFS= read -r f; do
     esac
     [ -f "$f" ] || continue
     [[ "$f" =~ $SKIP ]] && continue
-    if head -n 5 "$f" | grep -qE '@generated|GENERATED'; then continue; fi
+    row=0
+    generated=0
+    header=0
+    while [ "$row" -lt 6 ] && { IFS= read -r line || [ -n "$line" ]; }; do
+        row=$((row + 1))
+        if [ "$row" -le 5 ] && [[ "$line" == *@generated* || "$line" == *GENERATED* ]]; then generated=1; fi
+        if [[ "$line" == *"$c $SPDX"* ]]; then header=1; fi
+    done <"$f"
+    if [ "$generated" = 1 ]; then continue; fi
     checked=$((checked + 1))
-    top="$(head -n 6 "$f")"
-    if grep -qF "$c $SPDX" <<<"$top"; then continue; fi
+    if [ "$header" = 1 ]; then continue; fi
     if [ "$fix" = 1 ]; then
         SPDX_C="$c" SPDX_S="$SPDX" perl -0pi -e '
             my ($c, $s) = @ENV{qw(SPDX_C SPDX_S)};
