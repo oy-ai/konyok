@@ -9,10 +9,13 @@
 //! the engine (per-model schedulers + sampler chains), the router (OpenAI routes, `/health`,
 //! `/status`, admin, API plugins) and the listeners (plain / TLS / mTLS, bearer). SIGINT / SIGTERM
 //! shut down gracefully: listeners stop accepting, running requests get
-//! `[server] shutdown_grace_s`, then the workers stop. A shutdown never hangs on a device that
-//! stopped completing work: a watchdog ([`shutdown_watchdog`]) ends the process once a device
-//! reading has waited [`STALL_EXIT`] (a GPU stall: the workers' syncs never return), or at
-//! `grace` + [`SHUTDOWN_EXTRA`] in any case; a second SIGINT / SIGTERM ends it at once.
+//! `[server] shutdown_grace_s`, then the workers stop. The first signal also ends tuning
+//! ([`konyok_backend::trials::Trials::stop`]) and each forced exit waits briefly for the running
+//! kernel candidate ([`leave`]), so an ordinary stop does not ban a sound kernel. A shutdown never
+//! hangs on a device that stopped completing work: a watchdog ([`shutdown_watchdog`]) ends the
+//! process once a device reading has waited [`STALL_EXIT`] (a GPU stall: the workers' syncs never
+//! return), or at `grace` + [`SHUTDOWN_EXTRA`] in any case; a second SIGINT / SIGTERM ends it at
+//! once.
 //!
 //! A listener that is not on a loopback address needs client authentication or an explicit
 //! `insecure_open`, or the server refuses to start ([`guarded_listeners`]).
@@ -66,8 +69,10 @@ const STALL_EXIT: Duration = Duration::from_secs(5);
 /// anyway.
 const SHUTDOWN_EXTRA: Duration = Duration::from_secs(10);
 
-/// Waits at most `limit` for the kernel candidate that a tuner runs, so that an ordinary exit does
-/// not ban it (`konyok_backend::trials`); whether it ended.
+/// Waits at most `limit` for the kernel candidates a tuner runs, so an ordinary exit does not ban
+/// a sound kernel: new candidates are refused and the running ones get the time to finish
+/// (`konyok_backend::trials`). Returns whether all of them ended within `limit`; when one did not,
+/// one line on stderr says it will not be run again.
 pub(crate) fn leave(trials: &konyok_backend::trials::Trials, limit: Duration) -> bool {
     let ended = trials.close(limit);
     if !ended {
@@ -561,7 +566,7 @@ pub async fn serve(source: Source, bind: String, device: Option<String>) -> Resu
             tracing::error!(?r, "a listener stopped");
         }
     }
-    konyok_backend::trials::TRIALS.close(Duration::ZERO);
+    konyok_backend::trials::TRIALS.stop();
     shutdown_watchdog(grace, registry.clone());
     tokio::spawn(async {
         shutdown_signal().await;
@@ -605,12 +610,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn leaving_waits_for_a_kernel_under_test_but_not_for_ever() {
+    fn leave_waits_for_a_candidate() {
         let trials = konyok_backend::trials::Trials::new();
-        let hangs = trials.begin().unwrap();
-        assert!(!leave(&trials, Duration::from_millis(20)));
-        drop(hangs);
-        assert!(leave(&trials, Duration::from_millis(20)));
+        let trial = trials.begin().unwrap();
+        std::thread::scope(|scope| {
+            scope.spawn(move || {
+                std::thread::sleep(Duration::from_millis(50));
+                drop(trial);
+            });
+            assert!(leave(&trials, Duration::from_secs(5)));
+        });
+        assert!(trials.begin().is_none());
+    }
+
+    #[test]
+    fn leave_gives_up_on_a_hanging_candidate() {
+        let trials = konyok_backend::trials::Trials::new();
+        let _hangs = trials.begin().unwrap();
+        let started = std::time::Instant::now();
+        assert!(!leave(&trials, Duration::from_millis(50)));
+        assert!(started.elapsed() < Duration::from_secs(5));
     }
 
     #[test]
