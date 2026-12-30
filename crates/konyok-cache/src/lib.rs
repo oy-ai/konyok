@@ -42,6 +42,7 @@ pub mod draft_share;
 pub mod dstep;
 pub mod embed;
 pub mod experts;
+pub mod fair_reading;
 pub mod keys;
 pub mod kvpool;
 pub mod memory;

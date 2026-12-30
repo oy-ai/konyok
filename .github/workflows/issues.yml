@@ -6,10 +6,40 @@ on:
   workflow_dispatch:
   issue_comment:
     types: [created]
+  issues:
+    types: [opened]
 
 permissions: {}
 
 jobs:
+  offers:
+    if: >-
+      github.event_name == 'issues'
+      && !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Decline business offers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          TITLE: ${{ github.event.issue.title }}
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          has() { printf '%s\n%s\n' "$TITLE" "$BODY" | tr '\n' ' ' | grep -qiE "$1"; }
+          signs=0
+          has 'partnership|partner with|partner (manager|program)|strategic (partner|alliance)|sponsorship|affiliate (program|link)|guest post|paid (post|review|promotion)|co-?marketing|cross-promotion' && signs=$((signs + 2))
+          has '(partnerships?|marketing|growth|sales|business development|outreach|devrel|developer relations|community) (manager|lead|director|team|specialist)|head of (growth|partnerships|marketing)' && signs=$((signs + 1))
+          has 'cal\.com/|calendly\.com/|(quick|short|brief) (chat|call|intro)|(book|schedule|hop on) a (call|meeting)|15.min' && signs=$((signs + 1))
+          has 'our ([0-9.,]+[km+]* )?(users|developers|customers|audience|readers|platform|community of)|[0-9]+[km]\+? (users|developers|customers)|would love to (collaborate|partner|contribute a|feature)' && signs=$((signs + 1))
+          echo "signs of a business offer: $signs"
+          [ "$signs" -ge 3 ] || exit 0
+          gh issue close "$NUMBER" -R "$REPO" --reason "not planned" --comment "Thanks for writing. konyok is a non-profit side project, and we don't take partnership, promotion or integration offers, so this closes automatically.
+
+          If this is about a bug or an idea for konyok itself, just comment and we'll read it."
   answered:
     if: >-
       github.event_name == 'issue_comment'
@@ -28,7 +58,7 @@ jobs:
           NUMBER: ${{ github.event.issue.number }}
 
   quiet:
-    if: github.event_name != 'issue_comment'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

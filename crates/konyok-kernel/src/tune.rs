@@ -1391,20 +1391,20 @@ mod tests {
     fn tune_dir_from_the_home_folder() {
         let home = |name: &str| {
             if name == "HOME" {
-                Some("/home/user".to_string())
+                Some("/data/someone".to_string())
             } else {
                 None
             }
         };
         assert_eq!(
             dir_from(Some("1"), false, home).unwrap(),
-            Some(PathBuf::from("/home/user").join(".cache/konyok/tune"))
+            Some(PathBuf::from("/data/someone").join(".cache/konyok/tune"))
         );
         let local = |name: &str| {
             if name == "LOCALAPPDATA" {
                 Some("/appdata/local".to_string())
             } else if name == "USERPROFILE" {
-                Some("/home/someone".to_string())
+                Some("/data/someone".to_string())
             } else {
                 None
             }
@@ -1415,27 +1415,27 @@ mod tests {
         );
         let profile = |name: &str| {
             if name == "USERPROFILE" {
-                Some("/home/someone".to_string())
+                Some("/data/someone".to_string())
             } else {
                 None
             }
         };
         assert_eq!(
             dir_from(Some("1"), true, profile).unwrap(),
-            Some(PathBuf::from("/home/someone").join(".cache/konyok/tune"))
+            Some(PathBuf::from("/data/someone").join(".cache/konyok/tune"))
         );
         let empty_local = |name: &str| {
             if name == "LOCALAPPDATA" {
                 Some(String::new())
             } else if name == "USERPROFILE" {
-                Some("/home/someone".to_string())
+                Some("/data/someone".to_string())
             } else {
                 None
             }
         };
         assert_eq!(
             dir_from(Some("1"), true, empty_local).unwrap(),
-            Some(PathBuf::from("/home/someone").join(".cache/konyok/tune"))
+            Some(PathBuf::from("/data/someone").join(".cache/konyok/tune"))
         );
     }
 

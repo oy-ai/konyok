@@ -30,6 +30,7 @@
 use crate::device::{Hooks, Job, Live, RowStep, Run};
 use crate::draft_share::{Ask, DraftShare, DraftShares, Sureness};
 use crate::dstep::{self, SlotView};
+use crate::fair_reading::FairReading;
 use crate::keys::Key;
 use crate::memory::MemoryReservation;
 use crate::paged::{PagedConfig, PagedKvStore, StoreUsage};
@@ -56,6 +57,7 @@ use std::any::Any;
 use std::collections::{BTreeMap, VecDeque};
 use std::fmt;
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 mod pause;
 use pause::{Place, catch_up};
@@ -861,6 +863,8 @@ pub struct Scheduler {
     freed: bool,
     /// The device slot whose prefill chunk ran last ([`dstep::plan`]'s turns).
     last_prefill: Option<usize>,
+    /// What running answers are owed for the prompt chunks between their steps.
+    fair: FairReading,
     /// The device's prefill chunk.
     dchunk: usize,
     /// Rows of one device decode call at most ([`DeviceDecode::call_rows`]).
@@ -1029,6 +1033,7 @@ impl Scheduler {
             turns: 0,
             freed: false,
             last_prefill: None,
+            fair: FairReading::default(),
             dchunk: 1,
             call_rows: 1,
             draft_shares: DraftShares::default(),
@@ -1506,6 +1511,7 @@ impl Scheduler {
             .collect();
         let plan = dstep::plan(&views, self.call_rows, self.last_prefill).unwrap_or_default();
         let mut order: Vec<usize> = Vec::new();
+        let writing = Instant::now();
         for call in &plan.calls {
             let slots: Vec<usize> = call.iter().map(|&(s, _)| s).collect();
             if self.dslots.len() > 1 {
@@ -1514,7 +1520,10 @@ impl Scheduler {
                 order.extend(slots);
             }
         }
-        if let Some(p) = plan.prefill {
+        let wrote = (!plan.calls.is_empty()).then(|| writing.elapsed());
+        if let Some(p) = plan.prefill
+            && self.fair.may_read(wrote)
+        {
             order.push(p);
             self.last_prefill = Some(p);
         }
@@ -1524,6 +1533,7 @@ impl Scheduler {
             };
             let slot = SlotId(i as u32);
             d.steps += 1;
+            let reading = matches!(d.phase(), dstep::Phase::Prefill { .. }).then(Instant::now);
             planned.push(match d.phase() {
                 dstep::Phase::Prefill { left } => Planned {
                     slot,
@@ -1543,6 +1553,9 @@ impl Scheduler {
             } else {
                 dev_round(dev, i, &mut d, live, &mut events, false)
             };
+            if let Some(start) = reading {
+                self.fair.read(start.elapsed());
+            }
             let end = match r {
                 Ok(None) => {
                     self.dslots[i] = Some(d);
