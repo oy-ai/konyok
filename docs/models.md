@@ -12,6 +12,7 @@
 | `deepseek41` | DeepSeek-V4.1 Flash (hyper-connections, compressed/sparse attention, Engram n-grams, 384-expert MoE) | Metal only |
 | `hy_v4` | Tencent Hy4 (770B MoE, latent attention) | Metal only |
 | `dory` | NVIDIA Nemotron-Labs Dory1.0-4B (looped / latent-recurrent) | Metal, CUDA, CPU |
+| `dory2` | NVIDIA Dory 2.0 (4B), new in 0.1.1 | Metal, CPU; checked with NVIDIA's file on short prompts only |
 
 "Runs on" means that the model has run there at some point during development. It does not mean that we test it all the time.
 

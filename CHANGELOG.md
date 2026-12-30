@@ -4,14 +4,59 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-30
+
+This release is about long chats and about Macs with 64 GB or less.
+
+- On an M5 Ultra, in a chat of 131,072 tokens, Qwen4-35B-A3B now writes 218 tokens per second. With 0.1.0 it was 126, with llama.cpp 1.2.0 it is 154. Qwen3.6-35B-A3B writes 85 instead of 60, llama.cpp 80. The time for reading the prompt is not included.
+- konyok no longer refuses a model because macOS keeps files in memory.
+- On Macs with M1 to M4 we have not tested the speed. We could only switch off the matrix units of our M5 Ultra. There Qwen3.6-35B-A3B still reads the first 4,096 tokens 25 % slower than llama.cpp. All numbers are in `docs/benchmarks.md`.
+
+Thanks to lobziik on GitHub, who measured 0.1.0 on an M4 Pro and reported both problems.
+
+### Faster
+
+- Qwen4 no longer writes slower and slower in long chats. One token now reads only the part of the context that the model picks.
+- Drafts cost less for one chat with Qwen4. konyok read the large output table once for every draft, now it reads it once for all of them. It should help most on Macs with M1 to M4.
+- A chat that runs alone with Qwen4 now drafts up to two tokens per step instead of one. On an M5 Ultra with short prompts this made code 16 % and edits 19 % faster, text stayed about the same. It takes 64 MB more per slot. `draft_max` in `[model.options.extra]` sets another number.
+- Qwen3.6-35B-A3B also writes faster in long chats. Our fast attention now takes its 8 query heads of 256 values per key head.
+- Qwen3.6-35B-A3B and Gemma 4 26B-A4B read prompts faster, because they read 2,048 tokens per step instead of 512. This takes up to 2 GB more memory. `step_tokens` and `prefill_chunk` in `[server.scheduler]` set another size.
+- A long prompt no longer stops the other answers. They now get about half of the time, and the prompt takes longer when others are writing.
+- A second request no longer waits until an answer that drafts alone has ended.
+- Finding special tokens and merging text in the tokenizer is faster.
+
+### Memory on a Mac
+
+- konyok no longer refuses a model because macOS holds a lot of file cache, for example right after a big build. All file cache now counts as available.
+- With a fixed number of `slots` on Metal the size estimate now knows `n_ctx`. A context that cannot fit is refused before the load, and `mem_estimate_mib` is no longer needed for it. With automatic slots nothing changes.
+- A model that turns out larger than the estimate is no longer counted twice after the load.
+
 ### Added
 
-- `konyok serve` serves the Qwen3 models whose chat template writes tool calls as `tool_call` tags with a JSON line (`{"name": ..., "arguments": {...}}`): the `json_calls` parser is picked from the template, so `tools` and `tool_choice` work for them.
+- Long chats can go on after a restart. With `prompt_cache_disk = true` and a `prompt_cache_dir` in `[model.options.extra]`, models with their own Metal kernels such as Qwen4 keep the read chats on disk. It is off by default. The recipe is in `docs/cookbook.md`.
+- Dory 2.0 (4B): NVIDIA's file loads and answers.
+- Tool calls for the Qwen3 models whose chat template writes them as JSON in `tool_call` tags. konyok picks the parser from the template.
+- The API key also works in the `x-api-key` header.
+- `~` works in the paths of the server config.
+- At the start konyok says which GPU kernel it does not use after a crash, why, and how to try it again.
 
 ### Changed
 
-- Metal: models with routed experts on the general executor, such as Qwen3.6-35B-A3B and Gemma 4 26B-A4B, read a prompt in steps of 2,048 tokens instead of 512, which is faster. While a step runs, other requests wait for it. `step_tokens` and `prefill_chunk` in `[server.scheduler]` set another size; it needs up to 2 GB more memory than before.
-- A request that runs alone drafts up to two tokens a step from the model's MTP head (before: one), as far as they pay for their time. Qwen4-35B-A3B on an M5 Ultra writes code 16 % and edits 19 % faster; prose is about level. Requests that run together still get one draft each. Every slot holds 64 MB more for it; where that is more than an eighth of the memory left, it stays at one draft. `draft_max` in `[model.options.extra]` sets another number.
+- Unknown keys in `[model.options]` stop the start. Before, a typo was ignored.
+- `n_ctx` in `[server.scheduler]` now also counts for Qwen4, Qwen3.8-Flash-Next, DeepSeek-V4.1 and Hy4. Before, they stayed at 4,096 tokens.
+- `n_slots` without an effect on a model gives a warning.
+- `--bind` together with a `[[listener]]` in the config stops the start. Before, `--bind` was ignored.
+- `/v1/embeddings` refuses token numbers the model does not know.
+- The header for the priority of a request is now `x-konyok-priority`. The old name still works.
+
+### Fixed
+
+- Prompts on Macs with matrix units (M5) no longer turn into nonsense with 2-bit files that are not purely ternary, or with the setting `half`.
+- Tool calls were lost when the answer mentioned the opening tag in its text.
+- In exact mode the answers have the same bits above 8 requests too, on the general executor.
+- Stopping konyok while it tests its kernels no longer marks a good kernel as broken.
+- Windows: the model file no longer counts as used memory.
+- CUDA and Vulkan: a converted weight no longer stays in system memory after it is on the card.
 
 ## [0.1.0] - 2026-12-27
 

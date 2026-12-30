@@ -1,4 +1,4 @@
-konyok 0.1.0
+konyok 0.1.1
 commit: <commit>
 license: Apache-2.0
 https://github.com/oy-ai/konyok

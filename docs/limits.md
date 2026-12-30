@@ -15,7 +15,7 @@ MiniJinja in `vendor/` and such patches do not reach crates.io users. Install th
 | CPU `flex` (default) | any | pure-Rust reference kernels, the correctness baseline; slow |
 | CPU `cube-cpu` | any (needs LLVM) | the same CubeCL kernels as the GPUs, compiled for the host; used to test GPU kernels without a GPU |
 
-The builds for Windows and Linux are newer than the tag v0.1.0 and experimental. They need only the graphics driver, for CUDA
+The builds for Windows and Linux are experimental. They need only the graphics driver, for CUDA
 version 580 or newer, and on Linux glibc 2.35 or newer. We have not tested them with an AMD or Intel card.
 
 In the config these devices are called `metal:0`, `vulkan:0`, `cuda:0`, `flex` and `cube-cpu`.
@@ -23,9 +23,19 @@ In the config these devices are called `metal:0`, `vulkan:0`, `cuda:0`, `flex` a
 konyok is meant for macOS 15 or newer, but we have tested the GPU only on macOS 27.2, on an M5 Ultra. On macOS 15 our CI
 builds it and runs the tests that need no GPU. We know of nobody who has run a model on macOS 15 or 26.
 
-Our figures come from an M5 Ultra, and we have run Qwen4 only there. On Macs with M1 to M4 llama.cpp can currently be faster,
-above all with long contexts. One user saw this with Qwen4 on an M4 Pro. The [36 GB file](models.md#what-runs) needs a Mac with
-at least 64 GB of memory.
+Our figures come from an M5 Ultra, and we have run Qwen4 only there. On Macs with M1 to M4 llama.cpp can currently be faster. One user
+compared 0.1.0 with llama.cpp on an M4 Pro:
+
+- Qwen4 wrote about 26 % slower at 4,096 tokens and fell further behind in longer chats.
+- Qwen3.6 read prompts at about 60 % of llama.cpp's speed.
+
+We have no such Mac. We can only switch off the matrix units of our M5 Ultra, which then takes the same path. The loss in long chats and
+the slow reading show there too, and we worked on both for 0.1.1. [On that path](benchmarks.md#long-prompts) Qwen4 now writes faster than
+llama.cpp at every length up to 131,072 tokens. Qwen3.6 still reads the first 4,096 tokens 25 % slower, longer prompts at about the
+same speed. The gap at 4,096 tokens does not show there, so we do not know
+whether it is any smaller now. If you have an M1 to M4, please measure and tell us.
+
+The [36 GB file](models.md#what-runs) needs a Mac with at least 64 GB of memory.
 
 There is one older outside run on an M4 Pro, with an earlier build, Qwen3.6-27B (Q4_K_M) and llama.cpp b12774. We do not know its
 macOS version. It says nothing about today's build or about longer contexts. In tokens per second:
@@ -39,8 +49,8 @@ macOS version. It says nothing about today's build or about longer contexts. In 
 ## Models
 
 - Qwen4, DeepSeek-V4.1 and Hy4 run on Metal only.
-- Tool calls need a chat template in the format of Qwen3-Coder, DeepSeek-V4.1 or Hy4. With any other model a request with
-  `tools` gets HTTP 501. That includes the small Qwen3 from the README.
+- Tool calls need a chat template in the format of Qwen3-Coder, Qwen3 (JSON in `tool_call` tags), DeepSeek-V4.1 or Hy4. With any
+  other model, Gemma 4 for example, a request with `tools` gets HTTP 501.
 - Pictures are [experimental](models.md#pictures).
 - Not every GGUF of a listed model loads. [Which files work](models.md#which-files-work)
 
@@ -56,14 +66,18 @@ macOS version. It says nothing about today's build or about longer contexts. In 
 - If another program held up a test, konyok tests those kernels once more at the next start. So that start can be slower too.
 - The results of these tests are in `~/.cache/konyok/tune`. `KONYOK_TUNE_CACHE=0` turns that off, and then every start is slow.
 - We use [more memory](benchmarks.md#memory) than llama.cpp with the same slots and context.
-- A model with a large `n_ctx` can still be refused after it was loaded, because our memory estimate does not count the context.
-  Set the estimate yourself with `mem_estimate_mib` in its `[[model]]`.
+- konyok reserves the memory for the whole context when it loads a model, for up to 8 requests at once. With Qwen4-35B-A3B that is
+  about 31 KB per token of context and request. On our M5 Ultra it used 32 GB of GPU memory with a context of 8,192 tokens and 51 GB
+  with 81,920. If that is too much, set `slots = 1` in `[model.options.extra]` for one request at a time, or a smaller `n_ctx` in
+  `[model.options]`.
+- Our memory estimate counts the context only with a fixed number of `slots` on Metal. With automatic slots konyok takes as many
+  as fit. Everywhere else a model with a large `n_ctx` can still be refused after it was loaded. Then set the estimate yourself
+  with `mem_estimate_mib` in its `[[model]]`.
 - While a new prompt is read, other requests slow down [more than with llama.cpp](benchmarks.md#a-new-prompt-while-others-wait).
-- Writing gets slower the longer the context is. We want to improve that after 0.1.0.
+- With Qwen3.6-35B-A3B writing gets slower the longer the context is, on an M5 Ultra from 187 tokens per second at 4,096 tokens to 85 at
+  131,072. With Qwen4 it [stays fast](benchmarks.md#long-prompts).
 - With Qwen4, each turn of a chat reads up to 4,095 old tokens again. [What you can do](cookbook.md#long-chats-with-qwen4)
 - With 20 or more requests at once we miss [our own accuracy target](benchmarks.md#accuracy).
-- Qwen4, Qwen3.8-Flash-Next, DeepSeek-V4.1 and Hy4 ignore `n_ctx` in `[server.scheduler]` without a warning and stay at 4096
-  tokens. Set `n_ctx` in `[model.options]`.
 - On the CPU, and for models on the general executor, a request that runs alone also drafts from
   repeated text, even in exact mode. That can change the last bits of the logits, and at a near tie the next token.
   `mode = "off"` in `[engine.spec]` turns all drafts off.

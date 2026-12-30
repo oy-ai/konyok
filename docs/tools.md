@@ -11,8 +11,8 @@ Nearly every tool asks for the same three things:
 | API key | anything, for example `none`, unless you [set a password](cookbook.md#set-a-password) |
 
 **Coding tools need a model that can make tool calls.** That works with Qwen3.5, Qwen3.6, Qwen3.8, Qwen4 and Bonsai, because they
-write tool calls the way Qwen3-Coder does. It does not work with the small Qwen3 from the README or with Gemma 4. Those answer
-with HTTP 501.
+write tool calls the way Qwen3-Coder does. The small Qwen3 from the README can do it too, but it is too small for real work. It does
+not work with Gemma 4, which answers with HTTP 501.
 
 Qwen3.5-4B is a 2.7 GB download and good for finding out whether everything is connected. Do not expect much of its code.
 For real work take Qwen3.6-35B-A3B (21 GB).

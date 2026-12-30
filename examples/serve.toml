@@ -10,8 +10,7 @@ device = "metal:0"               # vulkan:0, cuda:0, flex (CPU)
 ttl_s = 600                      # unload after 10 idle minutes
 preload = true
 [model.options]
-n_ctx = 32768                    # context of one request, prompt and answer together (default 4096). Set it here: Qwen4,
-                                 # Qwen3.8-Flash-Next, DeepSeek-V4.1 and Hy4 ignore n_ctx in [server.scheduler]
+n_ctx = 32768                    # context of one request, prompt and answer together (default 4096)
 
 [pull]
 auto_download = false            # true: download missing refs before the listeners open

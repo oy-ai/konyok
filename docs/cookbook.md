@@ -168,8 +168,7 @@ slots = 4
 
 A prompt that is longer than the context gets HTTP 400 with both numbers in the message.
 
-Set the context with `n_ctx` in `[model.options]`, as above. There is also an `n_ctx` in `[server.scheduler]`, but the models in
-the last row of the table ignore it.
+Set the context with `n_ctx` in `[model.options]`, as above. `n_ctx` in `[server.scheduler]` sets it for every model that has none of its own.
 
 ### Long chats with Qwen4
 
@@ -183,6 +182,22 @@ prompt_cache_exact = false
 ```
 
 `cached_tokens` in the answer shows whether it works. Answers can then differ slightly from those without the cache.
+
+### Keep long chats after a restart
+
+New in 0.1.1 and off by default. It works with Qwen4, Qwen3.8-Flash-Next, DeepSeek-V4.1 and Hy4 on a Mac. konyok writes a long
+chat to disk before it leaves the memory, for example when the server stops. After a restart the next turn goes on from there instead
+of reading the whole chat again:
+
+```toml
+[model.options.extra]
+prompt_cache_disk = true
+prompt_cache_dir = "/full/path/to/a/folder"  # ~ does not work here
+prompt_cache_disk_min_tokens = 32768         # default 131072, shorter chats are not kept
+```
+
+The files hold your chats in a form that can be read back, so treat the folder like the chats themselves. It takes at most half of the
+free disk space beyond 20 GB; `prompt_cache_disk_mib` sets a lower limit. With Qwen4 a chat takes about 31 kB per token and 69 MB more.
 
 ### Answers and the queue
 

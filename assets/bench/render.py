@@ -19,7 +19,6 @@ PENDING = "PENDING"
 MARKED = 20
 HEADLINE = 64
 PARTS = ("many_requests", "first_after_start", "long_prompts", "memory")
-NO_LONG = "We are measuring long prompts with Qwen4 again. Until then we give no figures for them."
 NO_CACHE = "`--cache-ram 0`"
 WHY = "[Why, and how to avoid it](docs/benchmarks.md#accuracy)"
 ACCURACY = "[Accuracy](#accuracy)"
@@ -307,9 +306,23 @@ def many_table(metrics, digits=0, pick=max):
     return "\n".join(out + ["</table>"])
 
 
+def growing_tables():
+    growing = data["growing_chat"]
+    head = [f"{what}, {name}" for what in ("reading", "writing") for name in growing["programs"]]
+    out, last = [], None
+    for row in growing["rows"]:
+        name = f"{row['model']}, matrix units{'' if row['matrix_units'] else ' off'}"
+        if name != last:
+            out += [*([""] if out else []), f"**{name}**", "", "| tokens in the chat | " + " | ".join(head) + " |", "|---:|" + "---:|" * len(head)]
+            last = name
+        cells = [f"**{n:,}**" if n == max(speeds) else f"{n:,}" for speeds in (row["read"], row["write"]) for n in speeds]
+        out.append(f"| {row['tokens']:,} | " + " | ".join(cells) + " |")
+    return "\n".join(out)
+
+
 def long_table():
     if not lengths:
-        return NO_LONG
+        return growing_tables()
     wide = THEIRS_WIDE["tokens_per_step"]
     names = (NAME, f"{RIVAL} {version(THEIRS)}, default", f"{RIVAL} {version(THEIRS)}, {wide:,} per step")
     out = ["| one long prompt | " + " | ".join(f"{name}, {unit}" for unit in ("prompt tokens/s", "first token") for name in names)

@@ -5,6 +5,10 @@ has repeated these runs yet. If you do, please send us your numbers and the exac
 
 ## Many requests at once
 
+This section was measured with 0.1.0. We repeated three rows with 0.1.1 on 30 December 2026, two server starts each, total with prompt
+time included: one request alone gets 192 tokens per second instead of 172, 8 requests get 420 (0.1.0: 422) and 64 requests 1,033
+(0.1.0: 1,036).
+
 <!-- bench:settings -->
 The model is Qwen4-35B-A3B in UD-Q4_K_XL. We compared konyok 0.1.0 with llama.cpp 1.2.0 (commit 7b923e60a) on 2026-12-27. The measured program prints commit 14ff085e46c7 with `--version`. Our runs without MTP are from build 2312480e06a9, earlier the same day and before our last change to attention. Such a commit is from our internal repository, and you will not find it in the public one. The program in the release differs from build 14ff085e46c7 in how it reads long prompts, and Qwen4 takes about 1.6 seconds longer to load. The prompts here are too short for the first change. We ran the release twice as a check. It reached 1,050 tokens per second in total and 1,566 for decode only with 64 requests, and 170 and 177 with one.
 
@@ -28,6 +32,9 @@ Where there is more than one start, the number is the median. For llama.cpp with
 | first, 4 December 2026 | `c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8` |
 | second, both versions | `419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4` |
 <!-- /bench:settings -->
+
+On 28 December 2026 the publisher replaced the file again, this time with newly made weights. If you download the model today, you get
+that one. All our figures are from the older files. The one of 7 December is `UD-Q4_K_XL` at revision `3260a77d6f04`.
 
 The requests go over HTTP, all at the same moment, with short chat prompts of about 70 tokens. MTP means drafts from the
 model's own MTP head. konyok has them on by default, llama.cpp has them off.
@@ -132,16 +139,83 @@ default. We need about 20 % more with 8 slots and about 16 % more with 32. Both 
 
 ## Long prompts
 
+This is one chat that grows from 4,096 to 131,072 tokens on konyok 0.1.1, konyok 0.1.0 and llama.cpp 1.2.0. Each time we add new
+text and let the model write 128 tokens. "Reading" is the speed for the new text. "Writing" is the speed after that, prompt time not
+included. All figures are tokens per second from 30 December 2026, measured before the release at commit dc58e0ca9 of our development
+tree. They are medians of 1 to 3 server starts, and the model file was already in memory.
+
+With "matrix units off" we switch off the matrix units of the M5 Ultra in both engines. Our kernels then take the same path as on M1
+to M4. It is still a much faster Mac, so only the comparison between the columns can carry over, not the numbers.
+
 <!-- bench:long -->
-We are measuring long prompts with Qwen4 again. Until then we give no figures for them.
+**Qwen4-35B-A3B, matrix units**
+
+| tokens in the chat | reading, 0.1.0 | reading, 0.1.1 | reading, llama.cpp | writing, 0.1.0 | writing, 0.1.1 | writing, llama.cpp |
+|---:|---:|---:|---:|---:|---:|---:|
+| 4,096 | **4,755** | 4,722 | 3,623 | 191 | **205** | 156 |
+| 16,384 | **6,111** | 6,013 | 3,655 | 224 | **255** | 188 |
+| 32,768 | **4,758** | 4,743 | 3,531 | 192 | **239** | 183 |
+| 65,536 | 4,549 | **4,573** | 3,514 | 147 | **204** | 159 |
+| 131,072 | **3,662** | 3,654 | 3,192 | 126 | **218** | 154 |
+
+**Qwen4-35B-A3B, matrix units off**
+
+| tokens in the chat | reading, 0.1.0 | reading, 0.1.1 | reading, llama.cpp | writing, 0.1.0 | writing, 0.1.1 | writing, llama.cpp |
+|---:|---:|---:|---:|---:|---:|---:|
+| 4,096 | **2,676** | 2,570 | 2,577 | 177 | **193** | 157 |
+| 16,384 | **3,026** | **3,026** | 2,513 | 223 | **254** | 191 |
+| 32,768 | **2,848** | 2,845 | 2,471 | 195 | **240** | 196 |
+| 65,536 | **2,780** | 2,768 | 2,463 | 142 | **210** | 162 |
+| 131,072 | **2,501** | **2,501** | 2,299 | 129 | **222** | 153 |
+
+**Qwen3.6-35B-A3B, matrix units**
+
+| tokens in the chat | reading, 0.1.0 | reading, 0.1.1 | reading, llama.cpp | writing, 0.1.0 | writing, 0.1.1 | writing, llama.cpp |
+|---:|---:|---:|---:|---:|---:|---:|
+| 4,096 | 5,420 | **8,354** | 5,659 | 147 | **187** | 132 |
+| 16,384 | 4,748 | **6,954** | 5,189 | 134 | **152** | 129 |
+| 32,768 | 3,741 | **5,036** | 4,092 | 113 | **136** | 119 |
+| 65,536 | 3,304 | **4,045** | 3,645 | 85 | **110** | 98 |
+| 131,072 | 1,674 | 1,765 | **1,845** | 60 | **85** | 80 |
+
+**Qwen3.6-35B-A3B, matrix units off**
+
+| tokens in the chat | reading, 0.1.0 | reading, 0.1.1 | reading, llama.cpp | writing, 0.1.0 | writing, 0.1.1 | writing, llama.cpp |
+|---:|---:|---:|---:|---:|---:|---:|
+| 4,096 | 2,028 | 2,692 | **3,594** | 145 | **187** | 135 |
+| 16,384 | 1,973 | **3,006** | 2,981 | 131 | **147** | 129 |
+| 32,768 | 1,589 | 2,234 | **2,264** | 111 | **134** | 118 |
+| 65,536 | 1,413 | 1,917 | **1,940** | 85 | **104** | 100 |
+| 131,072 | 766 | **938** | 899 | 60 | **81** | 79 |
 <!-- /bench:long -->
+
+- **Drafts:** with Qwen4 both engines drafted up to 3 tokens per step from the MTP head and had one slot. By default konyok now drafts up to
+  2. With Qwen3.6 konyok drafts from repeated text, as it does by default, and llama.cpp does not draft.
+- **llama.cpp settings:** `-np 1 -fa on -b 4096 -ub 4096`, for Qwen4 also `--spec-type draft-mtp --spec-draft-n-max 3`.
+- **Qwen4 file:** the first part is the one of 7 December 2026.
+
+Without drafts in either engine, matrix units on, one server start each, writing in tokens per second:
+
+| tokens in the chat | Qwen4-35B-A3B, 0.1.1 | Qwen4-35B-A3B, llama.cpp |
+|---:|---:|---:|
+| 4,096 | **134** | 95 |
+| 16,384 | **134** | 93 |
+| 32,768 | **132** | 90 |
+| 65,536 | **123** | 84 |
+| 131,072 | **117** | 74 |
+
+llama.cpp reads the longest prompt slightly faster in this run, 3,577 against 3,476.
+
+We left out some starts. When the model file is not in memory yet, Qwen4 reads about a third slower ([limits](limits.md#speed-memory-and-accuracy)).
+And in the first two starts of the new build Qwen3.6 read the first 4,096 tokens at less than half of the speed in the table. Later
+starts did not show that. We think macOS builds our GPU programs at that point, but we have not proven it.
 
 ## A new prompt while others wait
 
 While we read a new prompt, everyone else slows down, and with us more than with llama.cpp. We sent a prompt of 1,200 tokens
 while 24 other requests were being answered. The others kept 26 % of their speed, with llama.cpp 47 %. The new request got
 its first token after 0.25 s, with llama.cpp after 0.77 s. That was one server start on 27 December 2026, konyok
-3897b7c71, without MTP.
+3897b7c71, without MTP. Since 0.1.1 a long prompt leaves the others about half of the time. We have not repeated this test yet.
 
 ## Other models
 

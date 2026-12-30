@@ -4029,7 +4029,7 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 
 [[package]]
 name = "konyok"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "burn",
  "clap",
@@ -4071,7 +4071,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-attn"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "burn",
  "half",
@@ -4091,7 +4091,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-backend"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "burn",
  "burn-cubecl",
@@ -4112,7 +4112,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-backend-cuda"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "burn",
  "cudarc",
@@ -4123,7 +4123,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-bench"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "burn",
  "criterion",
@@ -4139,7 +4139,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-bricks"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "half",
  "konyok-attn",
@@ -4156,7 +4156,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-cache"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "burn",
  "crc32fast",
@@ -4180,7 +4180,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-config"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "konyok-core",
  "konyok-kernel-macros",
@@ -4191,7 +4191,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "inventory",
  "serde",
@@ -4202,7 +4202,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-decode"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "burn",
  "jsonschema",
@@ -4224,7 +4224,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-exec"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "burn",
  "bytemuck",
@@ -4270,7 +4270,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-format-kquant"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "burn",
  "half",
@@ -4285,7 +4285,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-format-prism"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "half",
  "konyok-core",
@@ -4296,7 +4296,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-gdn"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "burn",
  "konyok-backend",
@@ -4314,7 +4314,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-graph"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "burn",
  "half",
@@ -4337,7 +4337,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-ir"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "konyok-backend",
  "konyok-bricks",
@@ -4352,7 +4352,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-kernel"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "burn",
  "inventory",
@@ -4367,7 +4367,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-kernel-macros"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4377,7 +4377,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-laya-golden"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "konyok-core",
  "serde",
@@ -4386,7 +4386,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-loader"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "konyok-config",
  "konyok-core",
@@ -4405,7 +4405,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-mdf"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "half",
  "jsonschema",
@@ -4424,7 +4424,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-media"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cc",
  "image-webp",
@@ -4437,7 +4437,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-memguard"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "konyok-config",
  "konyok-core",
@@ -4450,7 +4450,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-model-laya"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "axum",
  "burn",
@@ -4482,7 +4482,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-models"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "konyok-backend",
  "konyok-core",
@@ -4499,7 +4499,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-ops"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "burn",
  "gemm",
@@ -4517,7 +4517,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-plan"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "konyok-core",
  "konyok-ir",
@@ -4528,7 +4528,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-plugins"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "konyok-backend-cuda",
  "konyok-core",
@@ -4542,7 +4542,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-pull"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "konyok-config",
  "konyok-core",
@@ -4562,7 +4562,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-quant"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "burn",
  "bytemuck",
@@ -4591,7 +4591,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-runtime"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "burn",
  "konyok-backend",
@@ -4616,7 +4616,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-server"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -4659,7 +4659,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-testkit"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "burn",
  "clap",
@@ -4696,7 +4696,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-tokenizer"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fancy-regex",
  "konyok-core",
@@ -4710,7 +4710,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-train"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "burn",
  "half",
@@ -4730,7 +4730,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-tune"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "konyok-backend",
  "konyok-core",
@@ -4744,7 +4744,7 @@ dependencies = [
 
 [[package]]
 name = "konyok-wgpu-ext"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "burn",
  "burn-cubecl",
@@ -8658,7 +8658,7 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
 name = "workspace-hack"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ahash",
  "async-channel",

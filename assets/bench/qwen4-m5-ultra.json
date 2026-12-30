@@ -2178,5 +2178,316 @@
   "memory": "konyok needs more memory than llama.cpp: about 20 % more at 8 requests and 16 % more at 32. konyok ran as shipped with drafts on, llama.cpp with its defaults and without drafts.",
   "after_start": "Right after a start konyok is slower. With 32 requests as the very first wave its first token also takes longer than with llama.cpp."
  },
- "accuracy_verdict": "The two engines are too close to call here. konyok has the lower mean and the lower largest divergence, llama.cpp picks the same best token slightly more often."
+ "accuracy_verdict": "The two engines are too close to call here. konyok has the lower mean and the lower largest divergence, llama.cpp picks the same best token slightly more often.",
+ "growing_chat": {
+  "programs": [
+   "0.1.0",
+   "0.1.1",
+   "llama.cpp"
+  ],
+  "date": "2026-12-30",
+  "commit": "dc58e0ca9",
+  "rows": [
+   {
+    "model": "Qwen4-35B-A3B",
+    "matrix_units": true,
+    "tokens": 4096,
+    "read": [
+     4755,
+     4722,
+     3623
+    ],
+    "write": [
+     191,
+     205,
+     156
+    ]
+   },
+   {
+    "model": "Qwen4-35B-A3B",
+    "matrix_units": true,
+    "tokens": 16384,
+    "read": [
+     6111,
+     6013,
+     3655
+    ],
+    "write": [
+     224,
+     255,
+     188
+    ]
+   },
+   {
+    "model": "Qwen4-35B-A3B",
+    "matrix_units": true,
+    "tokens": 32768,
+    "read": [
+     4758,
+     4743,
+     3531
+    ],
+    "write": [
+     192,
+     239,
+     183
+    ]
+   },
+   {
+    "model": "Qwen4-35B-A3B",
+    "matrix_units": true,
+    "tokens": 65536,
+    "read": [
+     4549,
+     4573,
+     3514
+    ],
+    "write": [
+     147,
+     204,
+     159
+    ]
+   },
+   {
+    "model": "Qwen4-35B-A3B",
+    "matrix_units": true,
+    "tokens": 131072,
+    "read": [
+     3662,
+     3654,
+     3192
+    ],
+    "write": [
+     126,
+     218,
+     154
+    ]
+   },
+   {
+    "model": "Qwen4-35B-A3B",
+    "matrix_units": false,
+    "tokens": 4096,
+    "read": [
+     2676,
+     2570,
+     2577
+    ],
+    "write": [
+     177,
+     193,
+     157
+    ]
+   },
+   {
+    "model": "Qwen4-35B-A3B",
+    "matrix_units": false,
+    "tokens": 16384,
+    "read": [
+     3026,
+     3026,
+     2513
+    ],
+    "write": [
+     223,
+     254,
+     191
+    ]
+   },
+   {
+    "model": "Qwen4-35B-A3B",
+    "matrix_units": false,
+    "tokens": 32768,
+    "read": [
+     2848,
+     2845,
+     2471
+    ],
+    "write": [
+     195,
+     240,
+     196
+    ]
+   },
+   {
+    "model": "Qwen4-35B-A3B",
+    "matrix_units": false,
+    "tokens": 65536,
+    "read": [
+     2780,
+     2768,
+     2463
+    ],
+    "write": [
+     142,
+     210,
+     162
+    ]
+   },
+   {
+    "model": "Qwen4-35B-A3B",
+    "matrix_units": false,
+    "tokens": 131072,
+    "read": [
+     2501,
+     2501,
+     2299
+    ],
+    "write": [
+     129,
+     222,
+     153
+    ]
+   },
+   {
+    "model": "Qwen3.6-35B-A3B",
+    "matrix_units": true,
+    "tokens": 4096,
+    "read": [
+     5420,
+     8354,
+     5659
+    ],
+    "write": [
+     147,
+     187,
+     132
+    ]
+   },
+   {
+    "model": "Qwen3.6-35B-A3B",
+    "matrix_units": true,
+    "tokens": 16384,
+    "read": [
+     4748,
+     6954,
+     5189
+    ],
+    "write": [
+     134,
+     152,
+     129
+    ]
+   },
+   {
+    "model": "Qwen3.6-35B-A3B",
+    "matrix_units": true,
+    "tokens": 32768,
+    "read": [
+     3741,
+     5036,
+     4092
+    ],
+    "write": [
+     113,
+     136,
+     119
+    ]
+   },
+   {
+    "model": "Qwen3.6-35B-A3B",
+    "matrix_units": true,
+    "tokens": 65536,
+    "read": [
+     3304,
+     4045,
+     3645
+    ],
+    "write": [
+     85,
+     110,
+     98
+    ]
+   },
+   {
+    "model": "Qwen3.6-35B-A3B",
+    "matrix_units": true,
+    "tokens": 131072,
+    "read": [
+     1674,
+     1765,
+     1845
+    ],
+    "write": [
+     60,
+     85,
+     80
+    ]
+   },
+   {
+    "model": "Qwen3.6-35B-A3B",
+    "matrix_units": false,
+    "tokens": 4096,
+    "read": [
+     2028,
+     2692,
+     3594
+    ],
+    "write": [
+     145,
+     187,
+     135
+    ]
+   },
+   {
+    "model": "Qwen3.6-35B-A3B",
+    "matrix_units": false,
+    "tokens": 16384,
+    "read": [
+     1973,
+     3006,
+     2981
+    ],
+    "write": [
+     131,
+     147,
+     129
+    ]
+   },
+   {
+    "model": "Qwen3.6-35B-A3B",
+    "matrix_units": false,
+    "tokens": 32768,
+    "read": [
+     1589,
+     2234,
+     2264
+    ],
+    "write": [
+     111,
+     134,
+     118
+    ]
+   },
+   {
+    "model": "Qwen3.6-35B-A3B",
+    "matrix_units": false,
+    "tokens": 65536,
+    "read": [
+     1413,
+     1917,
+     1940
+    ],
+    "write": [
+     85,
+     104,
+     100
+    ]
+   },
+   {
+    "model": "Qwen3.6-35B-A3B",
+    "matrix_units": false,
+    "tokens": 131072,
+    "read": [
+     766,
+     938,
+     899
+    ],
+    "write": [
+     60,
+     81,
+     79
+    ]
+   }
+  ]
+ }
 }
