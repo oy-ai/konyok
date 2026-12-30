@@ -114,7 +114,15 @@ fn probe_with(dev: &mut dyn DeviceDecode, tokens: &[TokenId], chunk: usize) -> R
     Ok(format!("{end} {}", crate::disk::digest(&snap)))
 }
 
+/// The system that compiles and runs the kernels, without its version: no state is kept there
+/// ([`crate::disk::Store::free_bytes`]).
+#[cfg(not(unix))]
+pub fn system() -> String {
+    format!("{} {}", std::env::consts::OS, std::env::consts::ARCH)
+}
+
 /// The system that compiles and runs the kernels.
+#[cfg(unix)]
 pub fn system() -> String {
     let system = rustix::system::uname();
     [

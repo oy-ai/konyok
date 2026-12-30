@@ -575,7 +575,16 @@ impl Store {
         }
     }
 
+    /// Refused: only models with Metal kernels of their own have states to keep, and those need a Mac.
+    #[cfg(not(unix))]
+    pub fn free_bytes(&self) -> Result<u64> {
+        Err(Error::Unsupported(
+            "the prompt cache on disk needs macOS or Linux".into(),
+        ))
+    }
+
     /// Bytes the disk of the directory still has for this user.
+    #[cfg(unix)]
     pub fn free_bytes(&self) -> Result<u64> {
         let disk = rustix::fs::statvfs(&self.dir)
             .map_err(|e| Error::io(self.dir.display().to_string(), e.into()))?;
