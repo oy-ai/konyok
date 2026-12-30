@@ -33,7 +33,7 @@ struct Keys(PathBuf);
 impl Keys {
     fn new(tag: &str) -> Keys {
         let name = format!("konyok-frontdoor-{}-{tag}", std::process::id());
-        let dir = std::env::temp_dir().join(name);
+        let dir = konyok_testkit::tiny::temp_root().join(name);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("user"), "user-key\nnext-key\n").unwrap();
         std::fs::write(dir.join("admin"), "admin-key\n").unwrap();

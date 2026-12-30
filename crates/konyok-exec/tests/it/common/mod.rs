@@ -698,7 +698,7 @@ pub fn tiny_of_yaml(
         .collect();
     let bytes = konyok_mdf::tiny::tiny_gguf(yaml, &dims, &|_| GgmlType::F32, 5).unwrap();
     static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let dir = std::env::temp_dir().join(format!(
+    let dir = konyok_testkit::tiny::temp_root().join(format!(
         "konyok-tiny-yaml-{}-{}",
         std::process::id(),
         CALLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst)

@@ -1503,6 +1503,7 @@ pub(crate) mod tests {
     use crate::cube::tensor_ops;
     use burn::tensor::{Int, Tensor as BTensor, TensorData};
     use burn_cubecl::CubeBackend;
+    use konyok_kernel::tune::{Ranking, with_ranking};
 
     /// A Metal device that runs MSL and reports its plane width (`metal()`).
     pub(crate) struct Dev {
@@ -1593,9 +1594,11 @@ pub(crate) mod tests {
             };
             let before = launches();
             let got = super::super::kq_cube::with_selected(true, || {
-                super::super::kq::run(&[&w], xt.clone(), &ctx)
-                    .unwrap()
-                    .remove(0)
+                with_ranking(Ranking::First, || {
+                    super::super::kq::run(&[&w], xt.clone(), &ctx)
+                        .unwrap()
+                        .remove(0)
+                })
             });
             assert!(launches() > before, "{id}: the cube GEMV did not run");
             let got = got.into_data().try_into_vec_as::<f32>().unwrap();

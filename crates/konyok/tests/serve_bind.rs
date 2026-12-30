@@ -46,7 +46,8 @@ fn write_serve_file(dir: &std::path::Path, body: &str) -> std::path::PathBuf {
 
 #[test]
 fn bind_beside_a_listener_is_refused() {
-    let dir = std::env::temp_dir().join(format!("konyok-serve-bind-{}", std::process::id()));
+    let dir =
+        konyok_testkit::tiny::temp_root().join(format!("konyok-serve-bind-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let listener_port = free_port();
     let bind_port = free_port();
@@ -89,7 +90,8 @@ fn bind_beside_a_listener_is_refused() {
 
 #[test]
 fn bind_alone_still_works() {
-    let dir = std::env::temp_dir().join(format!("konyok-serve-bind-alone-{}", std::process::id()));
+    let dir = konyok_testkit::tiny::temp_root()
+        .join(format!("konyok-serve-bind-alone-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let port = free_port();
     let path = write_serve_file(&dir, "");

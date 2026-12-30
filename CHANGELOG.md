@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 ### Changed
 
 - Metal: models with routed experts on the general executor, such as Qwen3.6-35B-A3B and Gemma 4 26B-A4B, read a prompt in steps of 2,048 tokens instead of 512, which is faster. While a step runs, other requests wait for it. `step_tokens` and `prefill_chunk` in `[server.scheduler]` set another size; it needs up to 2 GB more memory than before.
+- A request that runs alone drafts up to two tokens a step from the model's MTP head (before: one), as far as they pay for their time. Qwen4-35B-A3B on an M5 Ultra writes code 16 % and edits 19 % faster; prose is about level. Requests that run together still get one draft each. Every slot holds 64 MB more for it; where that is more than an eighth of the memory left, it stays at one draft. `draft_max` in `[model.options.extra]` sets another number.
 
 ## [0.1.0] - 2026-12-27
 

@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Andrei Iashchak and oy-ai contributors
 
-//! A chat goes on after its server process ended: stopped or killed, and started again. Every answer
-//! is compared token by token with that of a server without files. The server is this test program
-//! run once more ([`serve_here`]), with a model whose every token depends on all tokens before it,
-//! so a wrong or a missing row of the saved states shows in the text.
+//! A chat goes on after `konyok serve` ended: stopped by a signal or killed, and started again. Every
+//! answer is compared token by token with that of a server without files. The server is this test
+//! program run once more ([`serve_here`]): the command's own code with one more model, whose every
+//! token depends on every row of its state, so a wrong or a missing row of a saved one shows in the
+//! text.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+use crate::cmd;
 use konyok_core::{Bytes, DType, Error, MemoryUsage, Plugin, Result, register};
 use konyok_decode::testing::ByteTokenizer;
 use konyok_graph::{
@@ -17,15 +19,12 @@ use konyok_graph::{
 };
 use konyok_loader::ArchSpec;
 use konyok_loader::gguf::{GgufValue, GgufWriter};
-use konyok_runtime::{MemoryManager, ModelRegistry, RegistryConfig};
-use konyok_server::config::ServerOptions;
-use konyok_server::{AppState, router};
 use konyok_tokenizer::{TokenId, Tokenizer};
 use serde_json::{Value, json};
-use std::io::{BufRead, BufReader, Lines, Read, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdout, Command, Stdio};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::process::{Child, Command, Stdio};
+use std::sync::{Mutex, OnceLock};
 
 const SPEC: &str = r#"
 id = "rolling"
@@ -42,9 +41,10 @@ x = "x"
 "#;
 const CONTEXT: usize = 1 << 16;
 const CHUNK: usize = 64;
-/// The configuration of the server that [`serve_here`] runs.
-const CONFIG: &str = "KONYOK_RESTART_TEST_CONFIG";
-const READY: &str = "listening on ";
+/// Names the config file of the server that [`serve_here`] runs.
+const CONFIG: &str = "RESTART_TEST_CONFIG";
+/// What `konyok serve` logs once it listens.
+const READY: &str = "konyok serving addr=";
 
 /// Position `at` holds a hash of the tokens up to it.
 #[derive(Debug, Default)]
@@ -58,10 +58,15 @@ impl Rolling {
         let mixed = (before ^ u64::from(token)).wrapping_mul(0x9E37_79B9_7F4A_7C15);
         self.rows.push(mixed ^ (mixed >> 29));
     }
-    /// A letter.
+    /// Another one when any row is.
+    fn digest(&self) -> u64 {
+        self.rows.iter().fold(11, |sum: u64, row| {
+            (sum.rotate_left(5) ^ row).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        })
+    }
+    /// A letter that depends on every row.
     fn next(&self) -> TokenId {
-        let row = self.rows.last().copied().unwrap_or(0);
-        TokenId::from(b'a') + (row >> 17) as TokenId % 26
+        TokenId::from(b'a') + (self.digest() >> 33) as TokenId % 26
     }
 }
 
@@ -254,50 +259,60 @@ impl CausalLm for RollingModel {
     }
 }
 
-/// Not a test of its own: the server process of the others. It says where it listens and stops when
-/// its input is closed.
+/// Not a test of its own: `konyok serve --config` as the process of the others.
 #[test]
 #[ignore = "the server process of the other tests"]
 fn serve_here() {
-    let Ok(settings) = std::env::var(CONFIG) else {
+    let Ok(file) = std::env::var(CONFIG) else {
         return;
     };
+    tracing_subscriber::fmt().with_ansi(false).init();
+    let source = cmd::serve::Source::of(&[], None, Some(Path::new(&file))).unwrap();
     let runtime = tokio::runtime::Runtime::new().unwrap();
-    runtime.block_on(async {
-        let models = RegistryConfig::from_toml(&settings).unwrap();
-        let registry = ModelRegistry::new(models, MemoryManager::new()).unwrap();
-        let state = AppState::with_options(Arc::new(registry), ServerOptions::default()).unwrap();
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        println!("\n{READY}{}", listener.local_addr().unwrap());
-        let app = router(state.clone());
-        tokio::spawn(async move { axum::serve(listener, app).await });
-        let closed = tokio::task::spawn_blocking(|| std::io::stdin().read_to_end(&mut Vec::new()));
-        closed.await.unwrap().unwrap();
-        let engine = state.engine.clone();
-        tokio::task::spawn_blocking(move || engine.shutdown())
-            .await
-            .unwrap();
-    });
+    runtime
+        .block_on(cmd::serve::serve(source, Some("127.0.0.1:0".into()), None))
+        .unwrap();
+}
+
+/// Every row counts for the tokens after it.
+#[test]
+fn one_wrong_row_changes_the_model() {
+    let mut model = Rolling::default();
+    (0..500).for_each(|token| model.push(token));
+    let whole = model.digest();
+    for row in 0..500 {
+        model.rows[row] ^= 1;
+        assert_ne!(model.digest(), whole, "row {row}");
+        model.rows[row] ^= 1;
+    }
 }
 
 struct Server {
     process: Child,
     address: String,
-    /// Kept open: the process writes to it when it ends.
-    _output: Lines<BufReader<ChildStdout>>,
+    /// The rest of its log.
+    rest: std::thread::JoinHandle<Vec<String>>,
 }
 
 impl Server {
     fn start(folder: &Path, options: &str) -> Server {
         let settings = format!(
-            "[budgets_mib]\nhost = 1024\n[reserve_mib]\nhost = 0\n[[model]]\nid = \"rolling\"\n\
+            "[server]\nshutdown_grace_s = 20\nshutdown_save_seconds = 20\n[budgets_mib]\nhost = 1024\n[reserve_mib]\nhost = 0\n[[model]]\nid = \"rolling\"\n\
              path = \"{}\"\ndevice = \"flex\"\n[model.options]\nn_ctx = {CONTEXT}\n[model.options.extra]\n{options}",
             folder.join("rolling.gguf").display()
         );
+        let file = folder.join(if options.is_empty() {
+            "plain.toml"
+        } else {
+            "saving.toml"
+        });
+        std::fs::write(&file, settings).unwrap();
         let mut process = Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", "serve_here", "--ignored", "--nocapture"])
-            .env(CONFIG, settings)
-            .stdin(Stdio::piped())
+            .args(["--exact", "restart::serve_here", "--ignored", "--nocapture"])
+            .env(CONFIG, file)
+            .env("RUST_LOG", "info")
+            .env("KONYOK_MEM_GUARD", "off")
+            .env("KONYOK_TUNE_CACHE", "0")
             .stdout(Stdio::piped())
             .spawn()
             .unwrap();
@@ -305,12 +320,12 @@ impl Server {
         let address = output
             .by_ref()
             .map(|line| line.unwrap())
-            .find_map(|line| line.strip_prefix(READY).map(str::to_string))
+            .find_map(|line| Some(line.split_once(READY)?.1.split(' ').next()?.to_string()))
             .expect("the server listens");
         Server {
             process,
             address,
-            _output: output,
+            rest: std::thread::spawn(move || output.map_while(std::result::Result::ok).collect()),
         }
     }
 
@@ -360,9 +375,17 @@ impl Server {
         }
     }
 
+    /// The way a service manager stops it.
     fn stop(mut self) {
-        drop(self.process.stdin.take());
+        let id = self.process.id().to_string();
+        let sent = Command::new("kill").args(["-TERM", &id]).status().unwrap();
+        assert!(sent.success());
         assert!(self.process.wait().unwrap().success());
+        let log = self.rest.join().unwrap();
+        assert!(
+            log.iter().any(|line| line.contains("serve: stopped")),
+            "{log:#?}"
+        );
     }
 
     fn kill(mut self) {
@@ -375,8 +398,8 @@ struct Folder(PathBuf);
 
 impl Folder {
     fn new(name: &str) -> Folder {
-        let path =
-            std::env::temp_dir().join(format!("konyok-restart-{name}-{}", std::process::id()));
+        let path = konyok_testkit::tiny::temp_root()
+            .join(format!("konyok-restart-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&path);
         std::fs::create_dir_all(&path).unwrap();
         let mut writer = GgufWriter::new();
@@ -387,7 +410,8 @@ impl Folder {
     }
     fn saving(&self) -> String {
         format!(
-            "prompt_cache_disk = true\nprompt_cache_dir = \"{}\"\nprompt_cache_disk_free_mib = 0\n",
+            "prompt_cache_disk = true\nprompt_cache_dir = \"{}\"\nprompt_cache_disk_free_mib = 0\n\
+             prompt_cache_disk_min_tokens = 0\n",
             self.0.join("chats").display()
         )
     }

@@ -48,14 +48,15 @@ use crate::sched::{Class, Policy, SchedulerConfig};
 use crate::supervise::{self, UpstreamSpec};
 use crate::warm::Warmer;
 use konyok_backend::{BackendCaps, BackendPlugin, BackendRegistry, Device, DeviceKind, DeviceSpec};
-use konyok_core::{Bytes, Error, ErrorKind, MemoryUsage, Result, guard};
+use konyok_core::{Bytes, Clock, Error, ErrorKind, MemoryUsage, Result, SystemClock, guard};
 use konyok_graph::{LoadOptions, Model, ModelInfo, PreparedModel};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, Weak};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// One model the engine can serve.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -279,6 +280,14 @@ fn default_swap_timeout_s() -> u64 {
     120
 }
 
+fn default_freed_memory_wait_seconds() -> f64 {
+    2.0
+}
+
+fn default_pin_retry_seconds() -> u64 {
+    30
+}
+
 /// The whole registry config (TOML).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -299,6 +308,14 @@ pub struct RegistryConfig {
     /// How long an acquire waits for busy conflicting models (exclusivity sets) to go idle.
     #[serde(default = "default_swap_timeout_s")]
     pub swap_timeout_s: u64,
+    /// The OS shows the memory of an unloaded model late (350 GiB: 3 to 4 s) and says nothing when
+    /// it is there. A load that needs it waits until there is room, and gives up once the room has
+    /// not grown for this long.
+    #[serde(default = "default_freed_memory_wait_seconds")]
+    pub freed_memory_wait_seconds: f64,
+    /// Pause between two attempts to load a pinned model that is not resident.
+    #[serde(default = "default_pin_retry_seconds")]
+    pub pin_retry_seconds: u64,
     /// Groups of models that may be resident together.
     #[serde(default)]
     pub sets: Vec<Vec<String>>,
@@ -324,6 +341,8 @@ impl Default for RegistryConfig {
             budgets_mib: BTreeMap::new(),
             reserve_mib: BTreeMap::new(),
             swap_timeout_s: default_swap_timeout_s(),
+            freed_memory_wait_seconds: default_freed_memory_wait_seconds(),
+            pin_retry_seconds: default_pin_retry_seconds(),
             sets: Vec::new(),
             exclusive: Vec::new(),
             coreside_default: false,
@@ -475,46 +494,6 @@ pub enum UnloadReason {
     Pressure,
 }
 
-/// Monotonic time source (tests drive TTLs with [`ManualClock`]).
-pub trait Clock: Send + Sync + fmt::Debug {
-    /// Time since an arbitrary fixed origin.
-    fn now(&self) -> Duration;
-}
-
-/// Wall-clock monotonic time.
-#[derive(Debug)]
-pub struct SystemClock(Instant);
-
-impl Default for SystemClock {
-    fn default() -> Self {
-        SystemClock(Instant::now())
-    }
-}
-
-impl Clock for SystemClock {
-    fn now(&self) -> Duration {
-        self.0.elapsed()
-    }
-}
-
-/// A clock that moves only when told to.
-#[derive(Debug, Default)]
-pub struct ManualClock(Mutex<Duration>);
-
-impl ManualClock {
-    pub fn advance(&self, by: Duration) {
-        if let Ok(mut t) = self.0.lock() {
-            *t += by;
-        }
-    }
-}
-
-impl Clock for ManualClock {
-    fn now(&self) -> Duration {
-        self.0.lock().map(|t| *t).unwrap_or_default()
-    }
-}
-
 /// Live probe of a device pool through its backend plugin (`cuMemGetInfo` for CUDA) plus the
 /// allocator usage of the device this registry opened.
 struct BackendProbe {
@@ -610,6 +589,11 @@ impl Slot {
         self.broken.is_none() && upstream_alive(self)
     }
 
+    /// Leased, loading or unloading: an unload has to wait.
+    fn in_use(&self) -> bool {
+        self.leases > 0 || matches!(self.state, ModelState::Loading | ModelState::Unloading)
+    }
+
     /// Why an instance that is not [`Slot::usable`] is unloaded.
     fn loss(&self) -> UnloadReason {
         match self.broken {
@@ -619,10 +603,12 @@ impl Slot {
     }
 }
 
-/// A system-guard shortage this soon after an unload may be memory the OS has not shown yet.
-const UNLOAD_SETTLE_WINDOW: Duration = Duration::from_secs(20);
-/// How long such a shortage waits for the freed memory (Apple M-series: up to ~4 s for 350-400 GiB).
-const UNLOAD_SETTLE_WAIT: Duration = Duration::from_secs(10);
+/// Room that grew by less than this is noise of other programs, not an unloaded model.
+const ROOM_GREW: Bytes = Bytes(64 << 20);
+/// Between two looks at the room, which the OS gives no event for.
+const ROOM_POLL: Duration = Duration::from_millis(50);
+/// Between two looks of a waiting request at the scheduler, whose limits are in seconds.
+const TURN_POLL: Duration = Duration::from_millis(250);
 
 struct Shared {
     config: RegistryConfig,
@@ -631,6 +617,8 @@ struct Shared {
     clock: Arc<dyn Clock>,
     state: Mutex<Vec<Slot>>,
     cv: Condvar,
+    /// Acquires that wait on `cv` now.
+    waiting: AtomicUsize,
     /// One lock per device selector: loads (and the unloads that free memory on that device) are
     /// serialised, so the allocator's pool delta around a load is that model's footprint.
     device_locks: Mutex<BTreeMap<String, Arc<Mutex<()>>>>,
@@ -645,10 +633,11 @@ struct Shared {
     unload_listeners: Mutex<Vec<UnloadListener>>,
     /// The scheduler (`[scheduler] mode = "fair"` with at least two scheduled models).
     sched: Option<SchedRt>,
-    /// When the last unload finished: the OS shows the freed memory a few seconds later
-    /// (measured on Apple M-series: Hy4's 349 GiB took ~3 s, DeepSeek's ~4 s), so a system-guard shortage
-    /// right after a swap waits for it instead of failing (docs/memory-guard.md).
-    last_unload: Mutex<Option<Instant>>,
+    /// A model was unloaded, and nobody has seen yet that the OS shows no more of its memory: a
+    /// system-guard shortage waits for it instead of failing (docs/memory-guard.md).
+    freeing: AtomicBool,
+    /// Wakes the reaper when the clock was moved by hand; closed with the registry.
+    round: tokio::sync::watch::Sender<()>,
     /// The external GPU lease gate ([`ModelRegistry::gpu_lease`]): every async acquire holds a read
     /// guard for the life of its [`Lease`]; a GPU lease takes the write side. tokio's `RwLock` is
     /// fair, so once a lease waits, new requests queue behind it (nothing is dropped) while the
@@ -687,6 +676,22 @@ impl Drop for GateTicket {
             }
             rt.notify.notify_waiters();
         }
+    }
+}
+
+/// Counts one waiting acquire while it lives.
+struct Waits<'a>(&'a AtomicUsize);
+
+impl<'a> Waits<'a> {
+    fn new(waiting: &'a AtomicUsize) -> Waits<'a> {
+        waiting.fetch_add(1, Ordering::SeqCst);
+        Waits(waiting)
+    }
+}
+
+impl Drop for Waits<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
     }
 }
 
@@ -1084,6 +1089,7 @@ impl ModelRegistry {
             clock,
             state: Mutex::new(slots),
             cv: Condvar::new(),
+            waiting: AtomicUsize::new(0),
             device_locks: Mutex::new(BTreeMap::new()),
             devices: Mutex::new(BTreeMap::new()),
             probe_devices: Mutex::new(BTreeMap::new()),
@@ -1091,9 +1097,16 @@ impl ModelRegistry {
             probe_overrides: Mutex::new(BTreeMap::new()),
             unload_listeners: Mutex::new(Vec::new()),
             sched: Self::sched_rt(&config),
-            last_unload: Mutex::new(None),
+            freeing: AtomicBool::new(false),
+            round: tokio::sync::watch::Sender::new(()),
             gpu_gate: Arc::new(tokio::sync::RwLock::new(())),
         });
+        let weak = Arc::downgrade(&shared);
+        shared.clock.on_advance(Box::new(move || {
+            if let Some(shared) = weak.upgrade() {
+                shared.time_moved();
+            }
+        }));
         Ok(ModelRegistry {
             config,
             memory,
@@ -1159,13 +1172,20 @@ impl ModelRegistry {
     /// [`Self::acquire`] with an explicit priority class.
     pub async fn acquire_as(&self, name: &str, class: Class) -> Result<Lease> {
         let (index, _) = self.shared.resolve(name)?;
-        let gate = self.shared.gpu_gate.clone().read_owned().await;
-        let t_wait = Instant::now();
+        let gate = match self.shared.gpu_gate.clone().try_read_owned() {
+            Ok(gate) => gate,
+            Err(_) => {
+                let _waits = Waits::new(&self.shared.waiting);
+                self.shared.gpu_gate.clone().read_owned().await
+            }
+        };
+        let clock = &self.shared.clock;
+        let asked = clock.now();
         let ticket = match self.shared.sched.as_ref().and_then(|rt| rt.pi(index)) {
             Some(pi) => Some(self.shared.clone().enter(pi, class).await),
             None => None,
         };
-        let waited = ticket.as_ref().map(|_| t_wait.elapsed());
+        let waited = ticket.as_ref().map(|_| clock.now().saturating_sub(asked));
         let loads_before = self.loads_of(index);
         let shared = self.shared.clone();
         let name = name.to_string();
@@ -1214,11 +1234,11 @@ impl ModelRegistry {
     /// bounds how long it holds it (the server caps a lease at 120 s). Requests that hold one
     /// lease while acquiring a second model wait out `wait` (the lease gives up, they proceed).
     pub async fn gpu_lease(&self, wait: Duration) -> Result<GpuLease> {
-        let asked = Instant::now();
+        let asked = self.shared.clock.now();
         match tokio::time::timeout(wait, self.shared.gpu_gate.clone().write_owned()).await {
             Ok(guard) => Ok(GpuLease {
                 _guard: guard,
-                waited: asked.elapsed(),
+                waited: self.shared.clock.now().saturating_sub(asked),
             }),
             Err(_) => Err(Error::Busy(format!(
                 "GPU lease: requests still in flight after {} s",
@@ -1332,15 +1352,16 @@ impl ModelRegistry {
             let shared = self.shared.clone();
             let id = self.config.models[index].id.clone();
             tokio::spawn(async move {
-                let t = Instant::now();
+                let asked = shared.clock.now();
                 let ticket = shared.clone().enter(pi, Class::Background).await;
                 let id2 = id.clone();
                 let s2 = shared.clone();
                 let r = tokio::task::spawn_blocking(move || s2.acquire(&id2).map(drop)).await;
                 drop(ticket);
+                let took = shared.clock.now().saturating_sub(asked);
                 match r {
                     Ok(Ok(())) => {
-                        tracing::info!(model = %id, secs = t.elapsed().as_secs_f64(), "hint: loaded")
+                        tracing::info!(model = %id, secs = took.as_secs_f64(), "hint: loaded")
                     }
                     Ok(Err(e)) => tracing::warn!(model = %id, %e, "hint: load failed"),
                     Err(e) => tracing::warn!(model = %id, %e, "hint: load task"),
@@ -1442,7 +1463,7 @@ impl ModelRegistry {
                     };
                     let busy = rt.policy.lock().map(|p| p.any_waiting()).unwrap_or(true);
                     if !busy {
-                        for pi in rt.warm.due(&hot) {
+                        for pi in rt.warm.due(&hot, shared.clock.now()) {
                             rt.warm.request(pi);
                         }
                     }
@@ -1554,6 +1575,26 @@ impl ModelRegistry {
         self.shared.unload_idle(i, UnloadReason::Requested)
     }
 
+    /// [`Self::unload`], waiting up to `patience` while the model is leased, loads or unloads.
+    pub fn unload_within(&self, name: &str, patience: Duration) -> Result<bool> {
+        let (index, _) = self.shared.resolve(name)?;
+        let end = self.shared.clock.now() + patience;
+        loop {
+            match self.unload(name) {
+                Err(error) if error.kind() == ErrorKind::Busy => {
+                    let slots = lock(&self.shared.state, "registry state")?;
+                    if slots[index].in_use() {
+                        if self.shared.clock.now() >= end {
+                            return Err(error);
+                        }
+                        drop(self.shared.wait_until(slots, end)?);
+                    }
+                }
+                done => return done,
+            }
+        }
+    }
+
     /// Unload every idle model, pinned ones included (process shutdown: supervised upstream
     /// children are stopped here, since they run in their own process groups and would outlive
     /// the engine). Returns the ids unloaded; a model still leased or loading is left alone.
@@ -1571,19 +1612,33 @@ impl ModelRegistry {
         })
     }
 
+    /// Acquires that wait now: for a load, for a lease to end, for a model to go idle or for the end of
+    /// a [`Self::gpu_lease`]. Requests in
+    /// the scheduler's queue are in [`Self::sched_status`].
+    pub fn waiting(&self) -> usize {
+        self.shared.waiting.load(Ordering::SeqCst)
+    }
+
     /// Unload every idle model whose TTL has passed; returns their ids.
     pub fn reap(&self) -> Vec<String> {
         self.shared.reap()
     }
 
     /// Load every pinned model that is not resident (first start, failed load, exited upstream;
-    /// one attempt per model per 30 s). The reaper calls it after every [`Self::reap`].
+    /// one attempt per model per [`RegistryConfig::pin_retry_seconds`]). The reaper calls it after every [`Self::reap`].
     pub fn keep_pins(&self) -> Vec<(String, Result<()>)> {
         self.shared.keep_pins()
     }
 
-    /// Run [`Self::reap`] (and [`Self::keep_pins`]) periodically on the tokio runtime until the registry is dropped.
-    /// The period is a quarter of the shortest TTL, between 100 ms and 10 s.
+    /// One round of the reaper: [`Self::reap`], adopt what peers loaded, [`Self::keep_pins`], and
+    /// load again what was pushed out. Returns what changed.
+    pub fn tend(&self) -> Vec<String> {
+        self.shared.tend()
+    }
+
+    /// Run [`Self::tend`] periodically on the tokio runtime until the registry is dropped.
+    /// The period is a quarter of the shortest TTL, between 100 ms and 10 s; a clock moved by hand
+    /// starts a round with every move.
     pub fn spawn_reaper(&self) -> tokio::task::JoinHandle<()> {
         let weak: Weak<Shared> = Arc::downgrade(&self.shared);
         let shortest = self
@@ -1595,43 +1650,21 @@ impl ModelRegistry {
             .min()
             .unwrap_or(Duration::from_secs(40));
         let period = (shortest / 4).clamp(Duration::from_millis(100), Duration::from_secs(10));
+        let mut moved = self.shared.round.subscribe();
         tokio::spawn(async move {
-            let mut tick = tokio::time::interval(period);
-            tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-            loop {
-                tick.tick().await;
-                let Some(shared) = weak.upgrade() else { break };
-                let reaped = tokio::task::spawn_blocking(move || {
-                    let mut ids = shared.reap();
-                    for (id, r) in shared.adopt_peers() {
-                        match r {
-                            Ok(()) => ids.push(format!("{id} (peer, adopted)")),
-                            Err(e) => tracing::warn!(model = %id, %e, "peer adoption"),
-                        }
-                    }
-                    for (id, r) in shared.keep_pins() {
-                        match r {
-                            Ok(()) => ids.push(format!("{id} (pinned, restarted)")),
-                            Err(e) => tracing::warn!(model = %id, %e, "pinned model restart"),
-                        }
-                    }
-                    for (id, r) in shared.restore_due() {
-                        match r {
-                            Ok(()) => {
-                                tracing::info!(model = %id, "restored after being pushed out")
-                            }
-                            Err(e) => {
-                                tracing::warn!(model = %id, %e, "restore after being pushed out")
-                            }
-                        }
-                    }
-                    ids
-                })
-                .await;
-                match reaped {
+            while let Some(shared) = weak.upgrade() {
+                let clock = shared.clock.clone();
+                match tokio::task::spawn_blocking(move || shared.tend()).await {
                     Ok(ids) if !ids.is_empty() => tracing::info!(?ids, "ttl unload"),
                     Ok(_) => {}
                     Err(e) => tracing::warn!(%e, "ttl reaper task failed"),
+                }
+                let gone = match clock.left(clock.now() + period) {
+                    Some(left) => tokio::time::timeout(left, moved.changed()).await,
+                    None => Ok(moved.changed().await),
+                };
+                if let Ok(Err(_)) = gone {
+                    break;
                 }
             }
         })
@@ -1725,9 +1758,6 @@ fn upstream_alive(s: &Slot) -> bool {
         .is_none_or(|u| u.alive())
 }
 
-/// Back-off between restarts of a pinned model.
-const PIN_RETRY: Duration = Duration::from_secs(30);
-
 /// Free memory kept beyond an incoming model's needs when [`Shared::make_room`] drops pages.
 const ROOM_MARGIN: u64 = 8 << 30;
 
@@ -1756,7 +1786,7 @@ impl Shared {
         let id = match rt.policy.lock() {
             Ok(mut p) => {
                 let id = p.arrive(pi, class, self.clock.now());
-                rt.warm.record_use(pi, p.name(pi));
+                rt.warm.record_use(pi, p.name(pi), self.clock.now());
                 id
             }
             Err(_) => 0,
@@ -1765,7 +1795,7 @@ impl Shared {
             shared: self.clone(),
             id,
         };
-        let t0 = Instant::now();
+        let asked = self.clock.now();
         loop {
             let notified = rt.notify.notified();
             tokio::pin!(notified);
@@ -1787,15 +1817,17 @@ impl Shared {
                 rt.notify.notify_waiters();
             }
             if mine {
-                let waited = t0.elapsed().as_secs_f64();
+                let waited = self.clock.now().saturating_sub(asked).as_secs_f64();
                 if waited >= 1.0 {
                     tracing::info!(model = %self.config.models[rt.reg[pi]].id, class = class.as_str(), waited_s = waited, "scheduler: turn");
                 }
                 return ticket;
             }
-            tokio::select! {
-                _ = &mut notified => {}
-                _ = tokio::time::sleep(Duration::from_millis(250)) => {}
+            match self.clock.left(self.clock.now() + TURN_POLL) {
+                Some(left) => {
+                    let _ = tokio::time::timeout(left, notified).await;
+                }
+                None => notified.await,
             }
         }
     }
@@ -1833,10 +1865,10 @@ impl Shared {
         if files.is_empty() {
             return;
         }
-        let t = Instant::now();
+        let asked = self.clock.now();
         let frac = crate::warm::sample_cached(files, 64 << 20);
         if frac >= 0.98 {
-            tracing::info!(model = %self.config.models[index].id, cached = frac, secs = t.elapsed().as_secs_f64(), "warm: load from the page cache");
+            tracing::info!(model = %self.config.models[index].id, cached = frac, secs = self.clock.now().saturating_sub(asked).as_secs_f64(), "warm: load from the page cache");
             return;
         }
         if rt.warm.cfg.drop_exclusive {
@@ -1981,7 +2013,7 @@ impl Shared {
     fn acquire(self: &Arc<Self>, name: &str) -> Result<Lease> {
         let (index, variant) = self.resolve(name)?;
         let id = &self.config.models[index].id;
-        let swap_deadline = Instant::now() + Duration::from_secs(self.config.swap_timeout_s);
+        let swap_deadline = self.clock.now() + Duration::from_secs(self.config.swap_timeout_s);
         let mut waited_on_load: Option<u64> = None;
         let mut g = lock(&self.state, "registry state")?;
         loop {
@@ -2022,19 +2054,14 @@ impl Shared {
                         g = lock(&self.state, "registry state")?;
                     }
                     Conflict::Wait => {
-                        let now = Instant::now();
-                        if now >= swap_deadline {
+                        if self.clock.now() >= swap_deadline {
                             return Err(Error::Busy(format!(
                                 "model {id:?} cannot be loaded: a model it may not co-reside with \
                                  stayed busy for {} s",
                                 self.config.swap_timeout_s
                             )));
                         }
-                        g = self
-                            .cv
-                            .wait_timeout(g, swap_deadline - now)
-                            .map_err(|_| Error::Internal("registry state mutex poisoned".into()))?
-                            .0;
+                        g = self.wait_until(g, swap_deadline)?;
                     }
                     Conflict::None => {
                         let s = &mut g[index];
@@ -2044,16 +2071,16 @@ impl Shared {
                         s.last_attempt = Some(self.clock.now());
                         let learned = s.measured;
                         drop(g);
-                        let started = Instant::now();
+                        let started = self.clock.now();
                         let warmer = self.sched.as_ref().map(|rt| &rt.warm);
                         if let Some(w) = warmer {
-                            w.loading.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                            w.loading.begin();
                             w.interrupt();
                         }
                         self.preread(index);
                         let loaded = self.load(index, learned);
                         if let Some(w) = warmer {
-                            w.loading.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
+                            w.loading.end();
                         }
                         g = lock(&self.state, "registry state")?;
                         let s = &mut g[index];
@@ -2069,7 +2096,7 @@ impl Shared {
                                 if let Some(why) = s.broken.take() {
                                     tracing::warn!(model = %id, %why, "loaded again after its device was lost");
                                 }
-                                s.load_time = Some(started.elapsed());
+                                s.load_time = Some(self.clock.now().saturating_sub(started));
                                 self.lease(s, index, variant)
                             }
                             Err((e, estimate)) => {
@@ -2089,7 +2116,64 @@ impl Shared {
         }
     }
 
+    /// See [`ModelRegistry::tend`].
+    fn tend(self: &Arc<Self>) -> Vec<String> {
+        let mut ids = self.reap();
+        for (id, r) in self.adopt_peers() {
+            match r {
+                Ok(()) => ids.push(format!("{id} (peer, adopted)")),
+                Err(e) => tracing::warn!(model = %id, %e, "peer adoption"),
+            }
+        }
+        for (id, r) in self.keep_pins() {
+            match r {
+                Ok(()) => ids.push(format!("{id} (pinned, restarted)")),
+                Err(e) => tracing::warn!(model = %id, %e, "pinned model restart"),
+            }
+        }
+        for (id, r) in self.restore_due() {
+            match r {
+                Ok(()) => tracing::info!(model = %id, "restored after being pushed out"),
+                Err(e) => tracing::warn!(model = %id, %e, "restore after being pushed out"),
+            }
+        }
+        ids
+    }
+
+    /// Wake everyone who waits for a moment of the clock.
+    fn time_moved(&self) {
+        drop(self.state.lock());
+        self.cv.notify_all();
+        if let Some(rt) = self.sched.as_ref() {
+            rt.notify.notify_waiters();
+        }
+        self.round.send_replace(());
+    }
+
+    /// Wait for a change of the models, until `end` on the clock at most.
+    fn wait_until<'a>(
+        &self,
+        g: MutexGuard<'a, Vec<Slot>>,
+        end: Duration,
+    ) -> Result<MutexGuard<'a, Vec<Slot>>> {
+        let left = self.clock.left(end);
+        let _waits = Waits::new(&self.waiting);
+        match left {
+            Some(left) => self
+                .cv
+                .wait_timeout(g, left)
+                .map(|(g, _)| g)
+                .map_err(|_| Error::Internal("registry state mutex poisoned".into())),
+            None => self.sleep_on(g),
+        }
+    }
+
     fn wait<'a>(&self, g: MutexGuard<'a, Vec<Slot>>) -> Result<MutexGuard<'a, Vec<Slot>>> {
+        let _waits = Waits::new(&self.waiting);
+        self.sleep_on(g)
+    }
+
+    fn sleep_on<'a>(&self, g: MutexGuard<'a, Vec<Slot>>) -> Result<MutexGuard<'a, Vec<Slot>>> {
         self.cv
             .wait(g)
             .map_err(|_| Error::Internal("registry state mutex poisoned".into()))
@@ -2152,9 +2236,7 @@ impl Shared {
             }
         };
         drop(reservation);
-        if let Ok(mut t) = self.last_unload.lock() {
-            *t = Some(Instant::now());
-        }
+        self.freeing.store(true, Ordering::Release);
         {
             let mut g = lock(&self.state, "registry state")?;
             let s = &mut g[index];
@@ -2323,7 +2405,7 @@ impl Shared {
     /// or evicted: bonsai after Hy4), once nothing stands in its way: no model loading or
     /// unloading, nothing waiting in the scheduler, none of the models it may not co-reside with
     /// resident, and its pool has room without evicting anyone. A failed load is retried once per
-    /// [`PIN_RETRY`].
+    /// [`RegistryConfig::pin_retry_seconds`].
     fn restore_due(self: &Arc<Self>) -> Vec<(String, Result<()>)> {
         if let Some(rt) = self.sched.as_ref()
             && rt.policy.lock().map(|p| p.any_waiting()).unwrap_or(true)
@@ -2331,6 +2413,7 @@ impl Shared {
             return Vec::new();
         }
         let now = self.clock.now();
+        let retry = Duration::from_secs(self.config.pin_retry_seconds);
         let due: Vec<(usize, Bytes)> = match self.state.lock() {
             Ok(g) => {
                 if g.iter()
@@ -2345,7 +2428,7 @@ impl Shared {
                                 ModelState::Unloaded => true,
                                 ModelState::Failed => g[i]
                                     .last_attempt
-                                    .is_none_or(|t| now.saturating_sub(t) >= PIN_RETRY),
+                                    .is_none_or(|t| now.saturating_sub(t) >= retry),
                                 _ => false,
                             }
                             && matches!(self.conflict(&g, i), Conflict::None)
@@ -2379,9 +2462,10 @@ impl Shared {
     }
 
     /// Pinned models that are not resident (never loaded, failed, or their upstream exited), at
-    /// most one attempt per [`PIN_RETRY`].
+    /// most one attempt per [`RegistryConfig::pin_retry_seconds`].
     fn pins_due(&self) -> Vec<usize> {
         let now = self.clock.now();
+        let retry = Duration::from_secs(self.config.pin_retry_seconds);
         match self.state.lock() {
             Ok(g) => g
                 .iter()
@@ -2390,7 +2474,7 @@ impl Shared {
                     self.config.models[*i].pin
                         && matches!(s.state, ModelState::Unloaded | ModelState::Failed)
                         && s.last_attempt
-                            .is_none_or(|t| now.saturating_sub(t) >= PIN_RETRY)
+                            .is_none_or(|t| now.saturating_sub(t) >= retry)
                 })
                 .map(|(i, _)| i)
                 .collect(),
@@ -2513,13 +2597,30 @@ impl Shared {
             .collect()
     }
 
-    /// Whether an unload finished less than `window` ago.
-    fn unloaded_within(&self, window: Duration) -> bool {
-        self.last_unload
-            .lock()
-            .ok()
-            .and_then(|t| *t)
-            .is_some_and(|t| t.elapsed() < window)
+    /// Look at the room for models until it is `want` or has not grown for
+    /// [`RegistryConfig::freed_memory_wait_seconds`]: the OS says nothing when it is done freeing.
+    fn wait_for_room(
+        &self,
+        guard: &konyok_memguard::MemGuard,
+        pool: &PoolId,
+        want: Bytes,
+    ) -> Bytes {
+        let patience = Duration::from_secs_f64(self.config.freed_memory_wait_seconds);
+        let (mut best, mut grew) = (Bytes::ZERO, self.clock.now());
+        loop {
+            let room = guard.budget(&pool.0).map_or(Bytes::ZERO, |b| b.room());
+            let now = self.clock.now();
+            if room >= want {
+                return room;
+            }
+            if room >= best.saturating_add(ROOM_GREW) {
+                (best, grew) = (room, now);
+            } else if now.saturating_sub(grew) >= patience {
+                self.freeing.store(false, Ordering::Release);
+                return room;
+            }
+            self.clock.sleep(ROOM_POLL);
+        }
     }
 
     /// Candidates for the memory policy: loaded models in `pool` other than `except`.
@@ -2620,28 +2721,17 @@ impl Shared {
             let guard = self.memory.guard().filter(|_| system);
             if let Some(g) = &guard
                 && !settled
-                && self.unloaded_within(UNLOAD_SETTLE_WINDOW)
+                && self.freeing.load(Ordering::Acquire)
             {
                 settled = true;
-                let t0 = Instant::now();
-                let (mut best, mut grew) = (Bytes::ZERO, t0);
-                while t0.elapsed() < UNLOAD_SETTLE_WAIT {
-                    let room = g.budget(&pool.0).map(|b| b.room()).unwrap_or(Bytes::ZERO);
-                    if room >= bytes {
-                        break;
-                    }
-                    if room > best.saturating_add(Bytes::mib(64)) {
-                        (best, grew) = (room, Instant::now());
-                    } else if grew.elapsed() >= Duration::from_secs(2) {
-                        break;
-                    }
-                    std::thread::sleep(Duration::from_millis(100));
-                }
-                let waited_ms = u64::try_from(t0.elapsed().as_millis()).unwrap_or(u64::MAX);
+                let asked = self.clock.now();
+                let room = self.wait_for_room(g, pool, bytes);
+                let waited = self.clock.now().saturating_sub(asked);
                 tracing::info!(
                     %owner,
                     need = %bytes,
-                    waited_ms,
+                    %room,
+                    waited_s = waited.as_secs_f64(),
                     "memory guard: waited for an unload to show"
                 );
                 continue;
@@ -2672,13 +2762,11 @@ impl Shared {
                 return Err(err);
             }
             if let Some(g) = &guard {
-                let want = headroom.saturating_add(Bytes(freed.0 / 2)).min(bytes);
-                let t0 = Instant::now();
-                while t0.elapsed() < Duration::from_secs(3)
-                    && g.budget(&pool.0).map(|b| b.room()).unwrap_or(Bytes::ZERO) < want
-                {
-                    std::thread::sleep(Duration::from_millis(50));
-                }
+                self.wait_for_room(
+                    g,
+                    pool,
+                    headroom.saturating_add(Bytes(freed.0 / 2)).min(bytes),
+                );
             }
         }
     }
@@ -2710,7 +2798,8 @@ impl Shared {
             let mut reservation = self
                 .reserve_with_policy_opt(&pool, &entry.id, estimate, index, !resident)
                 .map_err(with_estimate)?;
-            let model = supervise::start(&entry.id, up, estimate).map_err(with_estimate)?;
+            let model =
+                supervise::start(&entry.id, up, estimate, &self.clock).map_err(with_estimate)?;
             reservation.release_guard();
             tracing::info!(model = %entry.id, %estimate, %pool, kind = up.kind(), "upstream loaded");
             return Ok((Arc::new(model), reservation, estimate, estimate));

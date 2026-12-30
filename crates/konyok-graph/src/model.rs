@@ -595,6 +595,11 @@ pub trait DeviceDecode: Send {
     fn spec(&self) -> Option<konyok_mdf::resolved::Spec> {
         None
     }
+    /// The most drafts a request gets in a call it shares with others, of the `most` it could take.
+    /// Default: all of them.
+    fn shared_drafts(&self, most: usize) -> usize {
+        most
+    }
     /// The selected sequence's request drafts (`on`) or not: a draft source that keeps state
     /// over the sequence's positions (an MTP head) fills it on its forwards only when it does.
     fn will_draft(&mut self, on: bool) {

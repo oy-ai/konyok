@@ -313,6 +313,46 @@ fn brain_float_rows_have_the_bits_of_their_own_launches() {
     check_gemv(Fmt::Bf16, |_| "gemv_rows_bf16".into());
 }
 
+/// `rows` x `columns` weights of `fmt` as a model has them, with the rows of 1, 3 and 7 drafts.
+fn check_large(fmt: Fmt, sizes: &[(usize, usize)], entry: impl Fn(usize) -> String) {
+    m3::link();
+    let mut ctx = Ctx::new().unwrap();
+    let solo = solo(&format!("q_gemv_{}", fmt.tag()));
+    for &(rows, columns) in sizes {
+        let case = Case {
+            rows,
+            columns,
+            stride: columns,
+            act: (0, 0.0),
+        };
+        for tokens in [2, 4, 8] {
+            gemv_rows(&mut ctx, fmt, &solo, &entry(tokens), tokens, &case);
+        }
+    }
+}
+
+/// The output table of Qwen4-35B-A3B in UD-Q4_K_XL.
+#[test]
+fn a_whole_output_table_has_the_bits_of_single_launches() {
+    check_large(Fmt::Kq(KqFmt::Q6K), &[(248_320, 2048)], |tokens| {
+        format!("gemv_rows_q6k_{tokens}")
+    });
+}
+
+/// The feed-forward and n-gram weights of the dense Qwen4.
+#[test]
+fn wide_weights_have_the_bits_of_single_launches() {
+    let sizes = [(5120, 6144), (5120, 17_408), (12_288, 5120)];
+    check_large(Fmt::Bf16, &sizes, |_| "gemv_rows_bf16".into());
+}
+
+/// The output table of the dense Qwen4, 2.5 GB.
+#[test]
+#[ignore = "2.5 GB of weights"]
+fn a_dense_output_table_has_the_bits_of_single_launches() {
+    check_large(Fmt::Bf16, &[(248_320, 5120)], |_| "gemv_rows_bf16".into());
+}
+
 /// Launches the kernel that lists the pairs of `chosen` by expert; gives its list.
 fn couples(enc: &mut Enc, ctx: &Ctx, couple: &Pso, chosen: &Buf, pairs: usize) -> Buf {
     let list = ctx.shared(pairs * 4).unwrap();

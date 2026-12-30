@@ -20,8 +20,12 @@ pub struct Opts {
     /// `dspark`: a drafter file other than the one found next to the model.
     pub draft_model: Option<PathBuf>,
     /// `draft_max`: the most drafts one verify checks (1 to 7; default: `spec.n_max` of the row, of
-    /// the engine config, of the model definition, else 1 from an MTP head and 3 elsewhere).
+    /// the engine config, of the model definition, else 3; from an MTP head [`HEAD_DRAFTS`],
+    /// or 1 with [`Opts::one_draft`]; in shared calls [`Opts::shared_drafts`]).
     pub draft_max: Option<u32>,
+    /// The memory has no room for a second draft unasked: every slot holds a recurrent state for each
+    /// draft it may have to take back. Set by the load ([`super::run::PlanModel::load`]).
+    pub one_draft: bool,
     /// The MTP head is loaded: the model drafts from it and `mtp` is not `false`.
     pub mtp: bool,
     /// `mtp = "<path>"`: the file of an MTP head, attached at load (`attach::open`).
@@ -61,6 +65,9 @@ pub struct Opts {
 /// The most slots `slots = "auto"` picks unless `max_slots` says otherwise: the rows one decode
 /// call holds, so every slot decodes in every call.
 pub const AUTO_SLOTS: usize = super::device::GEMV_T;
+/// The most drafts of a request alone from an MTP head, unless something asks for another number. On
+/// Qwen4-35B-A3B a third one gained 1 to 5 % on code and edits and lost 3 % on prose.
+pub const HEAD_DRAFTS: u32 = 2;
 /// The most rows a decode call of several slots is planned for ([`Opts::call_rows`]): a launch
 /// carries 512 words, and the attention's has four for each row.
 pub const CALL_ROWS: usize = 120;
@@ -120,9 +127,8 @@ fn bytes(v: &serde_json::Value) -> Option<u64> {
 
 impl Opts {
     /// What a request drafts from. `policy` is the model definition's `spec`, `head` whether an
-    /// MTP head is open. A model without a policy drafts adaptively, from an MTP
-    /// head one token per verify: the head is trained for the next token, and a second draft from its
-    /// own output is seldom kept. A separate drafter does not draft on the device yet (W2-18).
+    /// MTP head is open. A model without a policy drafts adaptively, up to [`HEAD_DRAFTS`] tokens
+    /// for a request alone, one with [`Opts::one_draft`]. A separate drafter does not draft on the device yet (W2-18).
     pub fn speculation(&self, policy: Spec, head: bool) -> Option<Spec> {
         let mut spec = if policy.mode == SpecMode::Off {
             Spec {
@@ -139,11 +145,26 @@ impl Opts {
             Drafter::Auto if spec.mode == SpecMode::Ngram => SpecMode::Ngram,
             _ => return None,
         };
-        let one_head = policy.mode == SpecMode::Off && spec.mode == SpecMode::Mtp;
-        let most = if one_head { 1 } else { spec.n_max };
+        let unasked = policy.mode == SpecMode::Off && spec.mode == SpecMode::Mtp;
+        let most = match unasked {
+            true if self.one_draft => 1,
+            true => HEAD_DRAFTS,
+            false => spec.n_max,
+        };
         spec.n_max = self.draft_max.unwrap_or(most);
         spec.n_min = spec.n_min.min(spec.n_max);
         Some(spec)
+    }
+
+    /// The most drafts of a request in a call it shares with others: `draft_max`, else what the model
+    /// definition's `policy` says, else 1. There every draft takes a row that costs all requests time,
+    /// and the calls are planned for one draft a slot ([`Opts::call_rows`]).
+    pub fn shared_drafts(&self, policy: Spec) -> usize {
+        let most = match policy.mode {
+            SpecMode::Off => 1,
+            _ => policy.n_max,
+        };
+        self.draft_max.unwrap_or(most) as usize
     }
     /// W2-19. Unknown values are `Error::InvalidInput` naming the key.
     pub fn of(o: &LoadOptions) -> Result<Opts> {
@@ -187,6 +208,7 @@ impl Opts {
         let numerics = konyok_config::section::<konyok_config::fixed::Numerics>();
         let pool_ctx = uint("pool_ctx", (slots * o.n_ctx) as u64)? as usize;
         Ok(Opts {
+            one_draft: false,
             n_ctx: o.n_ctx,
             ubatch: ubatch as usize,
             drafter,

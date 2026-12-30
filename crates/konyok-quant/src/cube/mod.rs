@@ -2748,6 +2748,7 @@ mod tests {
     use crate::cuda_emu::{CudaDot, mmvq_row};
     use burn::tensor::TensorData;
     use konyok_core::SharedBytes;
+    use konyok_kernel::tune::{Ranking, with_ranking};
 
     /// The CubeCL CPU device, or `None` when the runtime is not compiled in (e.g. a CUDA-only
     /// build); every test here then returns early.
@@ -4449,31 +4450,38 @@ mod tests {
             .collect()
     }
 
-    /// Largest |got − Σ w·x| / Σ|w·x| over the outputs (f64 reference of the decoded weights).
-    fn worst_rel(w: &QWeight, x: &[f32], tokens: usize, got: &[f32]) -> f64 {
+    /// (Σ w·x, Σ|w·x|) of every output, row by row, in f64 from the decoded weights: the same for
+    /// every launch shape.
+    fn exact_products(w: &QWeight, x: &[f32], tokens: usize) -> Vec<(f64, f64)> {
         let dense = dense_rows(w);
-        let (rows, cols) = (w.rows, w.cols);
+        let mut products = Vec::with_capacity(w.rows * tokens);
+        for row in dense.chunks_exact(w.cols) {
+            for activations in x.chunks_exact(w.cols) {
+                products.push(row.iter().zip(activations).fold(
+                    (0f64, 0f64),
+                    |(sum, mag), (&weight, &activation)| {
+                        let product = f64::from(weight) * f64::from(activation);
+                        (sum + product, mag + product.abs())
+                    },
+                ));
+            }
+        }
+        products
+    }
+
+    /// Largest |got − Σ w·x| / Σ|w·x| over the outputs, `exact` from [`exact_products`].
+    fn worst_rel(exact: &[(f64, f64)], tokens: usize, got: &[f32]) -> f64 {
+        let rows = exact.len() / tokens;
+        assert_eq!(got.len(), exact.len());
         let mut worst = 0f64;
-        for r in 0..rows {
-            let row = &dense[r * cols..(r + 1) * cols];
-            for t in 0..tokens {
-                let xr = &x[t * cols..(t + 1) * cols];
-                let exact: f64 = row
-                    .iter()
-                    .zip(xr)
-                    .map(|(&a, &b)| f64::from(a) * f64::from(b))
-                    .sum();
-                let mag: f64 = row
-                    .iter()
-                    .zip(xr)
-                    .map(|(&a, &b)| (f64::from(a) * f64::from(b)).abs())
-                    .sum();
-                let d = (f64::from(got[t * rows + r]) - exact).abs();
-                if !d.is_finite() {
+        for (row, outputs) in exact.chunks_exact(tokens).enumerate() {
+            for (token, &(sum, mag)) in outputs.iter().enumerate() {
+                let error = (f64::from(got[token * rows + row]) - sum).abs();
+                if !error.is_finite() {
                     return f64::INFINITY;
                 }
                 if mag > 0.0 {
-                    worst = worst.max(d / mag);
+                    worst = worst.max(error / mag);
                 }
             }
         }
@@ -4486,6 +4494,10 @@ mod tests {
     /// Runs where the kernel can (planes; on cube-cpu the choice falls back to the MMVQ kernels).
     #[test]
     fn universal_gemv_matches_the_exact_dot() {
+        with_ranking(Ranking::First, universal_gemv_every_shape);
+    }
+
+    fn universal_gemv_every_shape() {
         let mut rng = Rng(41);
         let fmts: Vec<&'static dyn QuantFormat> =
             vec![QuantRegistry::get("q2_0").unwrap(), &Affine128];
@@ -4506,6 +4518,7 @@ mod tests {
                         }
                         let w = random_weight(&mut rng, fmt, rows, cols);
                         let x = random_x(&mut rng, tokens * cols);
+                        let exact = exact_products(&w, &x, tokens);
                         let mut shapes: Vec<Option<universal::GemvShape>> = vec![None];
                         shapes.extend(
                             universal::GemvShape::candidates(256, tokens)
@@ -4523,7 +4536,7 @@ mod tests {
                                     GemvKernel::Uni,
                                 )
                             });
-                            let worst = worst_rel(&w, &x, tokens, &got);
+                            let worst = worst_rel(&exact, tokens, &got);
                             assert!(worst <= 2e-6, "{} {shape:?} t{tokens}: {worst:e}", w.name);
                         }
                     }
@@ -4625,6 +4638,10 @@ mod tests {
     /// tiles, every tile the tuner may pick on this device.
     #[test]
     fn universal_gemm_is_within_the_half_bound() {
+        with_ranking(Ranking::First, universal_gemm_every_tile);
+    }
+
+    fn universal_gemm_every_tile() {
         let mut rng = Rng(43);
         let fmts: Vec<&'static dyn QuantFormat> =
             vec![QuantRegistry::get("q2_0").unwrap(), &Affine128];
@@ -4644,6 +4661,7 @@ mod tests {
                         }
                         let w = random_weight(&mut rng, fmt, rows, cols);
                         let x = random_x(&mut rng, tokens * cols);
+                        let exact = exact_products(&w, &x, tokens);
                         let mut shapes: Vec<Option<universal::GemmShape>> = vec![None];
                         shapes.extend(gemm_candidates(&dev).into_iter().map(Some));
                         let mut ran = 0;
@@ -4663,14 +4681,14 @@ mod tests {
                             });
                             let Ok(t) = r else { continue };
                             let got = t.try_to_vec_as::<f32>().unwrap();
-                            let worst = worst_rel(&w, &x, tokens, &got);
+                            let worst = worst_rel(&exact, tokens, &got);
                             if worst > 5e-4 {
                                 bad.push(format!("{} {shape:?} t{tokens}: {worst:e}", w.name));
                             }
                             ran += 1;
                             if shape.is_none() {
                                 eprintln!(
-                                    "{} t{tokens} tuned: worst {worst:.2e} of sum |w x|",
+                                    "{} t{tokens} production: worst {worst:.2e} of sum |w x|",
                                     w.name
                                 );
                             }

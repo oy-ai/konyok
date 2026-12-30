@@ -2,6 +2,7 @@
 
 //! The parts that need a CubeCL runtime: [`Problem`], the registry, the device sweep, [`check`].
 
+use crate::tune::{Ranking, with_ranking};
 use crate::{Case, Config, Knob, Reference, Rng, Tol, Work};
 use burn::tensor::{Tensor, TensorData};
 use konyok_backend::burn_cubecl::{CubeBackend, tensor::CubeTensor};
@@ -260,7 +261,8 @@ fn skips(e: &Error) -> bool {
 
 /// The test `#[konyok_kernel]` generates for one format × shape: on every device ([`devices`]),
 /// seeded random inputs, every baseline within the bound of the reference, then the production
-/// path and every knob configuration within the bound of the reference and twice it of each
+/// path (its shape not tuned but the first that runs: every candidate is among the
+/// configurations) and every knob configuration within the bound of the reference and twice it of each
 /// baseline. Panics (fails the test) on any violation; at least the production path must run on
 /// each device that builds the problem.
 #[allow(clippy::panic)]
@@ -314,7 +316,8 @@ pub fn check(kernel: &Kernel, fmt: &'static str, (rows, cols, tokens): (usize, u
         let (mut ran, mut skipped, mut worst_ref, mut worst_base) = (0usize, 0usize, 0f64, 0f64);
         for c in &configs {
             let name = c.as_ref().map_or("production", |c| c.label.as_str());
-            let got = match p.launch(c.as_ref(), 0) {
+            let launched = with_ranking(Ranking::First, || p.launch(c.as_ref(), 0));
+            let got = match launched {
                 Ok(t) => read_f32(t).unwrap_or_else(|e| panic!("{tag} on {spec}: {name}: {e}")),
                 Err(e) if c.is_some() && skips(&e) => {
                     skipped += 1;

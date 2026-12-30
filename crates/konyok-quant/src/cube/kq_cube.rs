@@ -981,6 +981,7 @@ mod tests {
     use crate::cube::tensor_ops::{self, TopsMode};
     use burn::tensor::{Int, Tensor as BTensor, TensorData};
     use burn_cubecl::CubeBackend;
+    use konyok_kernel::tune::{Ranking, with_ranking};
 
     struct Dev {
         dev: burn::tensor::Device,
@@ -1035,7 +1036,7 @@ mod tests {
         read(out)
     }
 
-    /// The candidates this device runs (plus `None`, the tuned one).
+    /// The candidates this device runs (plus `None`, the production path).
     fn shapes(d: &Dev) -> Vec<Option<GemmShape>> {
         let mut v = vec![None];
         v.extend(
@@ -1090,7 +1091,8 @@ mod tests {
         );
         let mut ran = 0;
         for shape in shapes(&d) {
-            let Ok(got) = with_shape(shape, || gemm(d.mma, &w, &xt, rows, k, tokens)) else {
+            let tile = || with_shape(shape, || gemm(d.mma, &w, &xt, rows, k, tokens));
+            let Ok(got) = with_ranking(Ranking::First, tile) else {
                 continue;
             };
             let got = read(got);
@@ -1121,7 +1123,9 @@ mod tests {
         let xt = xs(&d, &x, tokens, k);
         let before = launches();
         let got = with_selected(true, || {
-            read(kq::gemm_q4k_raw(&d.client, &w, &xt, rows, k, tokens, TopsMode::Half).unwrap())
+            with_ranking(Ranking::First, || {
+                read(kq::gemm_q4k_raw(&d.client, &w, &xt, rows, k, tokens, TopsMode::Half).unwrap())
+            })
         });
         assert!(launches() > before);
         let want = with_selected(false, || hand(&d, &w, &xt, rows, k, tokens));

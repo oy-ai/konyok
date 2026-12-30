@@ -2,11 +2,13 @@
 
 //! konyok-quant's Metal MSL kernels (`qmatmul_msl_kq`) on k-quant and Q8_0 weights against the
 //! f64-accumulated reference dot. Runs where a Metal device opens (build with
-//! `--features konyok-backend/metal`); elsewhere it returns early.
+//! `--features konyok-backend/metal`); elsewhere it returns early. The launch shapes are not tuned
+//! ([`Ranking::First`]): the kernels' own tests in konyok-quant check every shape the tuner may pick.
 
 konyok_backend::with_cube! {
     use burn::tensor::{Tensor, TensorData};
     use konyok_core::SharedBytes;
+    use konyok_kernel::tune::{Ranking, with_ranking};
     use konyok_ops::NumericsProfile;
     use konyok_ops::kernel::KernelCtx;
     use konyok_quant::{QMatmulRegistry, QWeight, QuantRegistry};
@@ -56,7 +58,8 @@ konyok_backend::with_cube! {
         let x = || Tensor::<2>::from_data(TensorData::new(xs.clone(), [tokens, cols]), &dev);
         let host = |t: Tensor<2>| t.into_data().try_into_vec_as::<f32>().unwrap();
         let refs: Vec<(&QWeight, Option<&Tensor<2>>)> = ws.iter().map(|w| (w, None)).collect();
-        let got: Vec<Vec<f32>> = kq.matmul_many_prepared(&refs, x(), &ctx).unwrap().into_iter().map(host).collect();
+        let products = with_ranking(Ranking::First, || kq.matmul_many_prepared(&refs, x(), &ctx)).unwrap();
+        let got: Vec<Vec<f32>> = products.into_iter().map(host).collect();
         let rel = if tokens <= konyok_quant::cube::kq::GEMV_MAX_TOKENS { 1e-5 } else { 2.0 * 2f32.powi(-10) };
         for (w, g) in ws.iter().zip(&got) {
             let want = host(reference.matmul(w, x(), &ctx).unwrap());
@@ -139,7 +142,8 @@ konyok_backend::with_cube! {
             let gate = kq.prepare(weight(fg, rows, cols, 5), &dev).unwrap();
             let xs: Vec<f32> = (0..cols).map(|i| ((i * 31 % 97) as f32 - 48.0) / 50.0).collect();
             let x = || Tensor::<2>::from_data(TensorData::new(xs.clone(), [1, cols]), &dev);
-            let got = host(kq.matmul_swiglu_prepared(&up, &gate, x(), &ctx).unwrap().expect("fused GEMV"));
+            let fused = with_ranking(Ranking::First, || kq.matmul_swiglu_prepared(&up, &gate, x(), &ctx));
+            let got = host(fused.unwrap().expect("fused GEMV"));
             let u = host(reference.matmul(&up, x(), &ctx).unwrap());
             let g = host(reference.matmul(&gate, x(), &ctx).unwrap());
             let mut worst = 0f32;

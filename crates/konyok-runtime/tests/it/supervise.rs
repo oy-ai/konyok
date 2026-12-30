@@ -7,6 +7,7 @@
 use konyok_core::{Bytes, ErrorKind};
 use konyok_runtime::supervise::http;
 use konyok_runtime::{ManualClock, MemoryManager, ModelRegistry, ModelState, RegistryConfig};
+use konyok_testkit::wait::{kill_child, until, work};
 use std::collections::BTreeMap;
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -88,13 +89,7 @@ fn pid_of(reg: &ModelRegistry, id: &str) -> u32 {
 }
 
 fn wait_gone(pid: u32) {
-    for _ in 0..100 {
-        if !pid_alive(pid) {
-            return;
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    panic!("pid {pid} still alive");
+    until("the server is gone", || !pid_alive(pid));
 }
 
 const HEAD: &str = "memory_policy = \"evict_idle\"\ncoreside_default = true\nswap_timeout_s = 5\n\
@@ -156,7 +151,7 @@ fn hy4_and_deepseek_are_never_co_resident_and_the_pinned_embed_stays() {
                 if up("hy4") && up("deepseek") {
                     seen.store(true, std::sync::atomic::Ordering::Relaxed);
                 }
-                std::thread::sleep(Duration::from_millis(2));
+                work(Duration::from_millis(2));
             }
         })
     };
@@ -224,14 +219,8 @@ fn ttl_reaps_and_an_exited_pinned_upstream_is_restarted() {
     assert_eq!(reg.reap(), vec!["hy4".to_string()]);
     wait_gone(hy4);
     assert_eq!(state(&reg, "embed"), ModelState::Ready);
-    // SAFETY: SIGKILL to our own child process.
-    unsafe { libc::kill(embed as libc::pid_t, libc::SIGKILL) };
-    for _ in 0..50 {
-        if reg.reap().contains(&"embed".to_string()) {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(20));
-    }
+    kill_child(embed);
+    assert_eq!(reg.reap(), ["embed"]);
     assert_eq!(state(&reg, "embed"), ModelState::Unloaded);
     let restarted = reg.keep_pins();
     assert_eq!(restarted.len(), 1);
@@ -246,10 +235,9 @@ fn ttl_reaps_and_an_exited_pinned_upstream_is_restarted() {
 
 #[test]
 fn an_exited_upstream_is_reloaded_on_the_next_acquire() {
-    let exit = format!("{} = \"1500\"", konyok_testkit::fake_upstream::ENV_EXIT_MS);
-    let (reg, _) = registry(HEAD, &[model("flaky", 100, "", &exit)]);
+    let (reg, _) = registry(HEAD, &[model("flaky", 100, "", "")]);
     let first = pid_of(&reg, "flaky");
-    std::thread::sleep(Duration::from_millis(2500));
+    kill_child(first);
     let second = pid_of(&reg, "flaky");
     assert_ne!(first, second);
     let st = reg.status().unwrap();
@@ -282,8 +270,9 @@ fn a_start_that_never_gets_ready_fails_and_gives_everything_back() {
 /// How the fake router behaves.
 #[derive(Clone, Copy, Default)]
 struct RouterMode {
-    /// `/models/unload` goes through `unloading` and reaches `unloaded` only after this long.
-    unload_ms: u64,
+    /// `/models/unload` goes through `unloading` and reaches `unloaded` only when it was asked for
+    /// the models this often.
+    unload_looks: usize,
     /// `/models/load` leaves the model `loading` forever.
     never_loads: bool,
 }
@@ -293,6 +282,10 @@ struct RouterMode {
 struct Router {
     models: BTreeMap<String, String>,
     loads: usize,
+    /// Looks left until `unloading` becomes `unloaded`.
+    looks: usize,
+    /// Called at every look at a model that unloads.
+    on_look: Option<Arc<dyn Fn() + Send + Sync>>,
 }
 
 /// A llama.cpp router-mode stand-in (Llama.app `llama serve`): `/models/load`, `/models/unload`,
@@ -352,18 +345,24 @@ fn fake_router_with(mode: RouterMode) -> (String, Arc<Mutex<Router>>) {
                 g.models.insert(name, st.into());
                 serde_json::json!({"success": true})
             } else if txt.starts_with("POST /models/unload") {
-                if mode.unload_ms == 0 {
-                    g.models.insert(name, "unloaded".into());
+                g.looks = mode.unload_looks;
+                let status = if g.looks == 0 {
+                    "unloaded"
                 } else {
-                    g.models.insert(name.clone(), "unloading".into());
-                    let r3 = r2.clone();
-                    std::thread::spawn(move || {
-                        std::thread::sleep(Duration::from_millis(mode.unload_ms));
-                        r3.lock().unwrap().models.insert(name, "unloaded".into());
-                    });
-                }
+                    "unloading"
+                };
+                g.models.insert(name, status.into());
                 serde_json::json!({"success": true})
             } else {
+                if g.looks > 0 {
+                    if let Some(look) = g.on_look.clone() {
+                        look();
+                    }
+                    g.looks -= 1;
+                    if g.looks == 0 {
+                        g.models.insert("org/ds:Q".into(), "unloaded".into());
+                    }
+                }
                 let data: Vec<_> = g
                     .models
                     .iter()
@@ -443,20 +442,18 @@ fn a_peer_model_is_loaded_and_unloaded_inside_the_router() {
 #[test]
 fn a_peer_model_the_peer_dropped_is_released() {
     let (base, router) = fake_router();
-    let (reg, _) = registry(HEAD, &[peer_entry(&base, ""), model("bonsai", 500, "", "")]);
+    let (reg, clock) = registry(HEAD, &[peer_entry(&base, ""), model("bonsai", 500, "", "")]);
     drop(reg.acquire_blocking("deepseek").unwrap());
     assert_eq!(reserved(&reg, "deepseek"), Bytes::mib(400));
     assert!(reg.refresh_upstreams().is_empty(), "still loaded: kept");
     set_ds(&router, "unloaded");
-    let mut gone = Vec::new();
-    for _ in 0..30 {
-        gone = reg.refresh_upstreams();
-        if !gone.is_empty() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    assert_eq!(gone, ["deepseek"]);
+    clock.advance(Duration::from_millis(999));
+    assert!(
+        reg.refresh_upstreams().is_empty(),
+        "the answer holds for a second"
+    );
+    clock.advance(Duration::from_millis(1));
+    assert_eq!(reg.refresh_upstreams(), ["deepseek"]);
     let st = reg.status().unwrap();
     assert_eq!(st.models[0].state, ModelState::Unloaded);
     assert_eq!(st.models[0].reserved, Bytes::ZERO);
@@ -549,44 +546,29 @@ fn a_peer_load_that_times_out_is_unloaded_in_the_peer() {
 }
 
 /// A slow peer unload: Hy4 is not started (not even reserved) until the peer reports DeepSeek
-/// gone. A 1 ms poller watches both.
+/// gone. The peer looks at Hy4 whenever it is asked, and lets DeepSeek go at the fifth time.
 #[test]
 fn hy4_waits_until_the_peer_has_really_unloaded_deepseek() {
     let (base, router) = fake_router_with(RouterMode {
-        unload_ms: 800,
+        unload_looks: 5,
         ..RouterMode::default()
     });
     let (reg, _) = registry(HEAD, &[peer_entry(&base, ""), model("hy4", 400, "", "")]);
     let reg = Arc::new(reg);
     drop(reg.acquire_blocking("deepseek").unwrap());
-    let done = Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let (r2, ro2, d2) = (reg.clone(), router.clone(), done.clone());
-    let watcher = std::thread::spawn(move || {
-        let mut seen_unloading = false;
-        while !d2.load(std::sync::atomic::Ordering::SeqCst) {
-            let st = r2.status().unwrap();
-            let hy4 = st.models.iter().find(|m| m.id == "hy4").unwrap();
-            let peer = ds(&ro2);
-            seen_unloading |= peer == "unloading";
-            if matches!(hy4.state, ModelState::Loading | ModelState::Ready)
-                || hy4.reserved > Bytes::ZERO
-            {
-                assert_eq!(peer, "unloaded", "Hy4 up while DeepSeek is {peer}");
-            }
-            std::thread::sleep(Duration::from_millis(1));
-        }
-        seen_unloading
-    });
-    let t0 = std::time::Instant::now();
-    let hy4 = pid_of(&reg, "hy4");
-    assert!(
-        t0.elapsed() >= Duration::from_millis(700),
-        "{:?}",
-        t0.elapsed()
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let (watched, looks) = (Arc::downgrade(&reg), seen.clone());
+    router.lock().unwrap().on_look = Some(Arc::new(move || {
+        let status = watched.upgrade().unwrap().status().unwrap();
+        let other = status.models.iter().find(|m| m.id == "hy4").unwrap();
+        looks.lock().unwrap().push((other.state, other.reserved));
+    }));
+    let server = pid_of(&reg, "hy4");
+    assert_eq!(
+        *seen.lock().unwrap(),
+        [(ModelState::Unloaded, Bytes::ZERO); 5]
     );
-    done.store(true, std::sync::atomic::Ordering::SeqCst);
-    assert!(watcher.join().unwrap(), "the slow unload was observed");
     assert_eq!(ds(&router), "unloaded");
     assert!(reg.unload("hy4").unwrap());
-    wait_gone(hy4);
+    wait_gone(server);
 }

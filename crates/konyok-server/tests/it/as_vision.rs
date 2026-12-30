@@ -194,7 +194,7 @@ impl Drop for Dir {
 /// A server with model `vis` (a vision encoder of `rows` rows per image) and `text` (none).
 fn app(rows: u64) -> (AppState, Dir) {
     static SEQ: AtomicUsize = AtomicUsize::new(0);
-    let d = Dir(std::env::temp_dir().join(format!(
+    let d = Dir(konyok_testkit::tiny::temp_root().join(format!(
         "konyok-server-vision-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::SeqCst)
@@ -336,7 +336,8 @@ async fn a_model_without_as_vision_is_unsupported() {
 /// on this server; a model without one still goes to its `media_upstream`.
 #[test]
 fn media_route_keeps_images_of_a_model_with_a_vision_attachment() {
-    let d = Dir(std::env::temp_dir().join(format!("konyok-server-route-{}", std::process::id())));
+    let d = Dir(konyok_testkit::tiny::temp_root()
+        .join(format!("konyok-server-route-{}", std::process::id())));
     std::fs::create_dir_all(&d.0).unwrap();
     let mut toml = String::from("[budgets_mib]\nhost = 1024\n[reserve_mib]\nhost = 0\n");
     for (id, field) in [("withenc", "mmproj = \"enc.gguf\"\n"), ("noenc", "")] {

@@ -530,7 +530,8 @@ fn step_launches(model: &mut PlanModel, count: usize, trace: &Path) -> BTreeMap<
 fn slots_share_launches(name: &str, id: &str, file: &str) {
     let path = checkpoint(file);
     let Some(trace) = std::env::var_os(TRACE) else {
-        let trace = std::env::temp_dir().join(format!("{name}-{}.jsonl", std::process::id()));
+        let trace =
+            konyok_testkit::tiny::temp_root().join(format!("{name}-{}.jsonl", std::process::id()));
         let status = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--ignored", "--exact", name, "--nocapture"])
             .env(TRACE, &trace)

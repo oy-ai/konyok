@@ -318,7 +318,7 @@ impl Drop for Dir {
 /// An engine over two media models: `plain` (no vision encoder) and `vis`.
 fn server() -> (Arc<Engine>, Arc<ModelRegistry>, Dir) {
     static SEQ: AtomicUsize = AtomicUsize::new(0);
-    let d = Dir(std::env::temp_dir().join(format!(
+    let d = Dir(konyok_testkit::tiny::temp_root().join(format!(
         "konyok-server-media-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::SeqCst)

@@ -192,7 +192,7 @@ impl Drop for Dir {
 /// `[reserve_mib] host = 0`, device `flex`.
 fn app(options: ServerOptions) -> (AppState, Dir) {
     static SEQ: AtomicUsize = AtomicUsize::new(0);
-    let dir = Dir(std::env::temp_dir().join(format!(
+    let dir = Dir(konyok_testkit::tiny::temp_root().join(format!(
         "konyok-server-embed-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::SeqCst)

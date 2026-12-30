@@ -102,13 +102,15 @@ enum Msg {
     Cancel(u64),
     /// The model is being unloaded: drop the scheduler, then ack.
     Unloaded(mpsc::Sender<()>),
+    /// A state the scheduler waits for has arrived from its files.
+    Files,
     /// Memory pressure: drop the prompt cache and return the allocator's free buffers.
     Trim,
     Shutdown,
 }
 
 struct Worker {
-    tx: mpsc::Sender<Msg>,
+    tx: Arc<mpsc::Sender<Msg>>,
     status: Arc<Mutex<Option<SchedulerStatus>>>,
     thread: Mutex<Option<std::thread::JoinHandle<()>>>,
 }
@@ -454,6 +456,7 @@ impl Engine {
         }
         let device = entry.device.clone();
         let (tx, rx) = mpsc::channel();
+        let tx = Arc::new(tx);
         let status = Arc::new(Mutex::new(None));
         let ctx = WorkerCtx {
             id: entry.id.clone(),
@@ -463,7 +466,11 @@ impl Engine {
             options: self.options.clone(),
             registry: self.registry.clone(),
             status: status.clone(),
-            save: Duration::from_secs(self.options.shutdown_save_seconds),
+            save: (
+                Duration::from_secs(self.options.shutdown_save_seconds),
+                Duration::from_secs(self.options.unload_save_seconds),
+            ),
+            tx: Arc::downgrade(&tx),
         };
         let thread = std::thread::Builder::new()
             .name(format!("konyok-worker-{id}"))
@@ -591,8 +598,10 @@ struct WorkerCtx {
     options: ServerOptions,
     registry: Arc<ModelRegistry>,
     status: Arc<Mutex<Option<SchedulerStatus>>>,
-    /// [`ServerOptions::shutdown_save_seconds`].
-    save: Duration,
+    /// [`ServerOptions::shutdown_save_seconds`] and [`ServerOptions::unload_save_seconds`].
+    save: (Duration, Duration),
+    /// The worker's own messages, while anybody else can still send it some.
+    tx: Weak<mpsc::Sender<Msg>>,
 }
 
 struct Bound {
@@ -786,9 +795,11 @@ impl WorkerCtx {
             let busy = bound.as_ref().is_some_and(|b| !b.sched.is_idle());
             let mut msgs = Vec::new();
             if busy {
-                while let Ok(m) = rx.try_recv() {
-                    msgs.push(m);
+                let waits = bound.as_ref().is_some_and(|b| b.sched.waits_for_files());
+                if waits {
+                    msgs.extend(rx.recv());
                 }
+                msgs.extend(rx.try_iter());
             } else if let Ok(first) = rx.try_recv() {
                 msgs.push(first);
                 msgs.extend(rx.try_iter());
@@ -816,10 +827,11 @@ impl WorkerCtx {
                         }
                         senders.remove(&id);
                     }
+                    Msg::Files => {}
                     Msg::Trim => self.trim(&mut bound),
                     Msg::Unloaded(ack) => {
                         if bound.as_ref().is_none_or(|b| b.sched.is_idle()) {
-                            self.persist_all(bound.as_mut(), Duration::MAX);
+                            self.persist_all(bound.as_mut(), self.save.1);
                             bound = None;
                             current = None;
                         }
@@ -831,7 +843,7 @@ impl WorkerCtx {
                                 "the server is shutting down".into(),
                             )));
                         }
-                        self.persist_all(bound.as_mut(), self.save);
+                        self.persist_all(bound.as_mut(), self.save.0);
                         return;
                     }
                 }
@@ -909,7 +921,13 @@ impl WorkerCtx {
             }
             *bound = None;
             match self.build(&model) {
-                Ok(sched) => {
+                Ok(mut sched) => {
+                    let tx = self.tx.clone();
+                    sched.on_files(Arc::new(move || {
+                        if let Some(tx) = tx.upgrade() {
+                            let _ = tx.send(Msg::Files);
+                        }
+                    }));
                     let spec = device_spec(model.as_ref());
                     let spec_asked = self.drafts_asked();
                     tracing::info!(model = %self.id, ?spec, "device speculation");

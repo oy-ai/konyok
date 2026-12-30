@@ -26,14 +26,14 @@ pub mod sched;
 pub mod supervise;
 pub mod warm;
 
+pub use konyok_core::{Clock, ManualClock, SystemClock};
 pub use memory::{
     Candidate, LiveMemory, MemoryManager, MemoryPolicy, MemoryPolicyRegistry, PoolConfig, PoolId,
     PoolProbe, PoolUsage, Reservation, ShortageAction,
 };
 pub use offload::{ExpertLru, ExpertStats, ExpertStore, OffloadPolicy, OffloadRegistry, Placement};
 pub use registry::{
-    Clock, GpuLease, Lease, ManualClock, ModelEntry, ModelRegistry, ModelState, ModelStatus,
-    PoolReserver, RegistryConfig, RegistryStatus, SystemClock, UnloadListener, UnloadReason,
-    entry_pool, pool_of, run_spec,
+    GpuLease, Lease, ModelEntry, ModelRegistry, ModelState, ModelStatus, PoolReserver,
+    RegistryConfig, RegistryStatus, UnloadListener, UnloadReason, entry_pool, pool_of, run_spec,
 };
 pub use supervise::{PeerSpec, ProcessSpec, UpstreamModel, UpstreamSpec};

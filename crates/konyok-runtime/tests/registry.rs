@@ -4,7 +4,7 @@
 //!
 //! `rtfake` is a real `ModelArch` registered in this test binary only: a tiny GGUF whose metadata
 //! says how many bytes the "model" holds (`rtfake.bytes`), what to estimate (`rtfake.estimate`),
-//! how long the load takes (`rtfake.load_ms`) and whether it fails (`rtfake.fail`). It goes through
+//! whether the load waits until the test lets it go on (`rtfake.held`) and whether it fails (`rtfake.fail`). It goes through
 //! the real path: `konyok_loader` opens the file, `konyok_graph` detects and resolves the spec, the
 //! registry reserves, loads on the opened `flex` device and corrects to the measured bytes.
 //! A plan model reports its plan `Bytes` (weights, states, arena and scratch) through
@@ -17,13 +17,15 @@ use konyok_graph::{ArchRegistry, EstimateRequest, LoadRequest, Model, ModelArch,
 use konyok_loader::ArchSpec;
 use konyok_loader::gguf::{GgufValue, GgufWriter};
 use konyok_runtime::{
-    ManualClock, MemoryManager, ModelRegistry, ModelState, PoolId, PoolProbe, RegistryConfig,
+    Clock, Lease, ManualClock, MemoryManager, ModelRegistry, ModelState, PoolId, PoolProbe,
+    RegistryConfig,
 };
-use std::collections::BTreeMap;
+use konyok_testkit::wait::{first_poll, until, until_async};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Barrier, Mutex, OnceLock};
-use std::time::{Duration, Instant};
+use std::sync::{Arc, Barrier, Condvar, Mutex, OnceLock};
+use std::time::Duration;
 
 const SPEC: &str = r#"
 id = "rtfake"
@@ -40,6 +42,15 @@ x = "x"
 "#;
 
 static LOADS: OnceLock<Mutex<BTreeMap<PathBuf, usize>>> = OnceLock::new();
+
+/// The held loads that may go on.
+static RELEASED: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
+static GO_ON: Condvar = Condvar::new();
+
+fn release(path: &Path) {
+    RELEASED.lock().unwrap().insert(path.to_path_buf());
+    GO_ON.notify_all();
+}
 
 fn loads_of(path: &Path) -> usize {
     LOADS
@@ -82,8 +93,10 @@ impl ModelArch for FakeArch {
             .entry(req.path.to_path_buf())
             .or_default() += 1;
         let meta = req.source.metadata();
-        let ms = meta_u64(meta, "rtfake.load_ms").unwrap_or(0);
-        std::thread::sleep(Duration::from_millis(ms));
+        if meta.get("rtfake.held").and_then(|v| v.as_bool()) == Some(true) {
+            let released = RELEASED.lock().unwrap();
+            drop(GO_ON.wait_while(released, |released| !released.contains(req.path)));
+        }
         if meta.get("rtfake.fail").and_then(|v| v.as_bool()) == Some(true) {
             return Err(Error::Backend("rtfake: told to fail".into()));
         }
@@ -196,7 +209,7 @@ struct Dir(PathBuf);
 
 impl Dir {
     fn new(tag: &str) -> Dir {
-        let d = std::env::temp_dir().join(format!(
+        let d = konyok_testkit::tiny::temp_root().join(format!(
             "konyok-runtime-{}-{tag}-{}",
             std::process::id(),
             DIR_SEQ.fetch_add(1, Ordering::SeqCst)
@@ -205,19 +218,20 @@ impl Dir {
         Dir(d)
     }
 
-    /// A fake model file: `mib` held after load, optional estimate / load time / failure.
+    /// A fake model file: `mib` held after load, optional estimate / load held until [`release`] /
+    /// failure.
     fn model(
         &self,
         name: &str,
         mib: u64,
         estimate_mib: Option<u64>,
-        load_ms: u64,
+        held: bool,
         fail: bool,
     ) -> PathBuf {
         let mut w = GgufWriter::new();
         w.kv("general.architecture", GgufValue::Str("rtfake".into()))
             .kv("rtfake.bytes", GgufValue::U64(mib << 20))
-            .kv("rtfake.load_ms", GgufValue::U64(load_ms))
+            .kv("rtfake.held", GgufValue::Bool(held))
             .kv("rtfake.fail", GgufValue::Bool(fail));
         if let Some(e) = estimate_mib {
             w.kv("rtfake.estimate", GgufValue::U64(e << 20));
@@ -270,6 +284,15 @@ fn registry(toml: &str) -> ModelRegistry {
     .unwrap()
 }
 
+/// [`registry`] on a clock the test moves.
+fn registry_on_a_clock(toml: &str) -> (Arc<ModelRegistry>, Arc<ManualClock>) {
+    let clock = Arc::new(ManualClock::default());
+    let settings = RegistryConfig::from_toml(toml).unwrap();
+    let registry =
+        ModelRegistry::with_clock(settings, MemoryManager::new(), clock.clone()).unwrap();
+    (Arc::new(registry), clock)
+}
+
 fn entry(id: &str, path: &Path, extra: &str) -> String {
     format!(
         "[[model]]\nid = \"{id}\"\npath = \"{}\"\ndevice = \"flex\"\n{extra}\n",
@@ -315,7 +338,7 @@ const HOST: &str = "[budgets_mib]\nhost = 1000\n[reserve_mib]\nhost = 0\n";
 #[test]
 fn loads_on_demand_and_unload_returns_memory() {
     let d = Dir::new("demand");
-    let a = d.model("a", 100, None, 0, false);
+    let a = d.model("a", 100, None, false, false);
     let reg = registry(&format!(
         "{HOST}{}",
         entry("a", &a, "aliases = [\"alpha\"]")
@@ -361,7 +384,7 @@ fn loads_on_demand_and_unload_returns_memory() {
 #[test]
 fn status_reports_the_lock_of_a_loaded_model() {
     let d = Dir::new("lock");
-    let a = d.model("a", 10, None, 0, false);
+    let a = d.model("a", 10, None, false, false);
     let reg = registry(&format!("{HOST}{}", entry("a", &a, "")));
     let json = serde_json::to_value(reg.status().unwrap()).unwrap();
     assert!(json["models"][0].get("lock").is_none(), "{json}");
@@ -377,7 +400,7 @@ fn status_reports_the_lock_of_a_loaded_model() {
 #[test]
 fn status_reports_the_route_of_a_loaded_model() {
     let d = Dir::new("route");
-    let a = d.model("a", 10, None, 0, false);
+    let a = d.model("a", 10, None, false, false);
     let reg = registry(&format!("{HOST}{}", entry("a", &a, "")));
     let route = || {
         let json = serde_json::to_value(reg.status().unwrap()).unwrap();
@@ -394,7 +417,7 @@ fn status_reports_the_route_of_a_loaded_model() {
 #[test]
 fn single_flight_under_16_concurrent_acquires() {
     let d = Dir::new("flight");
-    let a = d.model("a", 50, None, 300, false);
+    let a = d.model("a", 50, None, true, false);
     let reg = Arc::new(registry(&format!(
         "{HOST}{}",
         entry(
@@ -417,6 +440,10 @@ fn single_flight_under_16_concurrent_acquires() {
             })
         })
         .collect();
+    until("15 acquires wait for the load of the first", || {
+        reg.waiting() == 15
+    });
+    release(&a);
     let leases: Vec<_> = handles.into_iter().map(|h| h.join().unwrap()).collect();
     assert_eq!(loads_of(&a), 1, "one load for 16 acquires");
     let m = &reg.status().unwrap().models[0];
@@ -431,7 +458,7 @@ fn single_flight_under_16_concurrent_acquires() {
 #[test]
 fn a_broken_instance_is_loaded_again_after_its_last_lease() {
     let scratch = Dir::new("broken");
-    let path = scratch.model("a", 50, None, 0, false);
+    let path = scratch.model("a", 50, None, false, false);
     let preloaded = entry("a", &path, "preload = true");
     let reg = Arc::new(registry(&format!("{HOST}{preloaded}")));
     let lease = reg.acquire_blocking("a").unwrap();
@@ -442,8 +469,10 @@ fn a_broken_instance_is_loaded_again_after_its_last_lease() {
         let reg = reg.clone();
         std::thread::spawn(move || reg.acquire_blocking("a").unwrap())
     };
-    std::thread::sleep(Duration::from_millis(100));
-    assert!(!waiting.is_finished(), "leased the broken instance");
+    until("the acquire waits for the last lease", || {
+        assert!(!waiting.is_finished(), "leased the broken instance");
+        reg.waiting() == 1
+    });
     drop(lease);
     let fresh = waiting.join().unwrap();
     assert!(!Arc::ptr_eq(&fresh.model_arc().unwrap(), &old));
@@ -463,10 +492,10 @@ fn a_broken_instance_is_loaded_again_after_its_last_lease() {
 #[test]
 fn a_failed_load_fails_every_waiter_once_then_retries() {
     let d = Dir::new("fail");
-    let f = d.model("f", 10, None, 200, true);
+    let f = d.model("f", 10, None, true, true);
     let reg = Arc::new(registry(&format!("{HOST}{}", entry("f", &f, ""))));
     let start = Arc::new(Barrier::new(8));
-    let errs: Vec<_> = (0..8)
+    let handles: Vec<_> = (0..8)
         .map(|_| {
             let reg = reg.clone();
             let start = start.clone();
@@ -475,10 +504,12 @@ fn a_failed_load_fails_every_waiter_once_then_retries() {
                 reg.acquire_blocking("f").unwrap_err().kind()
             })
         })
-        .collect::<Vec<_>>()
-        .into_iter()
-        .map(|h| h.join().unwrap())
         .collect();
+    until("7 acquires wait for the load of the first", || {
+        reg.waiting() == 7
+    });
+    release(&f);
+    let errs: Vec<_> = handles.into_iter().map(|h| h.join().unwrap()).collect();
     assert!(errs.iter().all(|k| *k == ErrorKind::Backend), "{errs:?}");
     assert_eq!(loads_of(&f), 1);
     let m = &reg.status().unwrap().models[0];
@@ -492,9 +523,9 @@ fn a_failed_load_fails_every_waiter_once_then_retries() {
 #[test]
 fn ttl_eviction_and_ttl_zero_never() {
     let d = Dir::new("ttl");
-    let a = d.model("a", 10, None, 0, false);
-    let b = d.model("b", 10, None, 0, false);
-    let c = d.model("c", 10, None, 0, false);
+    let a = d.model("a", 10, None, false, false);
+    let b = d.model("b", 10, None, false, false);
+    let c = d.model("c", 10, None, false, false);
     let clock = Arc::new(ManualClock::default());
     let cfg = RegistryConfig::from_toml(&format!(
         "default_ttl_s = 10\nsets = [[\"a\", \"b\", \"c\"]]\n{HOST}{}{}{}",
@@ -534,44 +565,42 @@ fn ttl_eviction_and_ttl_zero_never() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_reaper_task_unloads_after_ttl() {
     let d = Dir::new("reaper");
-    let a = d.model("a", 10, None, 0, false);
-    let reg = registry(&format!("{HOST}{}", entry("a", &a, "ttl_s = 1")));
+    let a = d.model("a", 10, None, false, false);
+    let (reg, clock) = registry_on_a_clock(&format!("{HOST}{}", entry("a", &a, "ttl_s = 1")));
     let reaper = reg.spawn_reaper();
     drop(reg.acquire("a").await.unwrap());
     assert_eq!(state(&reg, "a"), ModelState::Ready);
-    let deadline = Instant::now() + Duration::from_secs(10);
-    while state(&reg, "a") != ModelState::Unloaded {
-        assert!(Instant::now() < deadline, "not reaped");
-        tokio::time::sleep(Duration::from_millis(100)).await;
-    }
+    clock.advance(Duration::from_secs(1));
+    until_async("the reaper unloads a", || {
+        state(&reg, "a") == ModelState::Unloaded
+    })
+    .await;
     assert_eq!(host_used(&reg), Bytes::ZERO);
     drop(reg);
-    tokio::time::timeout(Duration::from_secs(15), reaper)
-        .await
-        .unwrap()
-        .unwrap();
+    until_async("the reaper ends with the registry", || reaper.is_finished()).await;
 }
 
 #[test]
 fn sets_are_enforced_and_the_backbone_goes_last() {
     let d = Dir::new("sets");
-    let bb = d.model("backbone", 600, None, 0, false);
-    let laya = d.model("laya", 100, None, 0, false);
-    let tts = d.model("tts", 150, None, 0, false);
-    let big = d.model("big", 300, None, 0, false);
-    let solo = d.model("solo", 10, None, 0, false);
+    let bb = d.model("backbone", 600, None, false, false);
+    let second = d.model("laya", 100, None, false, false);
+    let third = d.model("tts", 150, None, false, false);
+    let big = d.model("big", 300, None, false, false);
+    let solo = d.model("solo", 10, None, false, false);
     let clock = Arc::new(ManualClock::default());
     let cfg = RegistryConfig::from_toml(&format!(
         "swap_timeout_s = 1\nsets = [[\"backbone\", \"laya\", \"tts\", \"big\"], [\"backbone\", \"laya\"]]\n\
          [budgets_mib]\nhost = 800\n[reserve_mib]\nhost = 0\n{}{}{}{}{}",
         entry("backbone", &bb, "evict_cost = 100\nttl_s = 0"),
-        entry("laya", &laya, ""),
-        entry("tts", &tts, ""),
+        entry("laya", &second, ""),
+        entry("tts", &third, ""),
         entry("big", &big, ""),
         entry("solo", &solo, ""),
     ))
     .unwrap();
-    let reg = ModelRegistry::with_clock(cfg, MemoryManager::new(), clock.clone()).unwrap();
+    let reg =
+        Arc::new(ModelRegistry::with_clock(cfg, MemoryManager::new(), clock.clone()).unwrap());
 
     drop(reg.acquire_blocking("backbone").unwrap());
     clock.advance(Duration::from_secs(1));
@@ -597,12 +626,16 @@ fn sets_are_enforced_and_the_backbone_goes_last() {
     assert_eq!(unloads(&reg, "big", "swapped"), 1);
     assert_eq!(host_used(&reg), Bytes::mib(10));
     let held = reg.acquire_blocking("solo").unwrap();
-    let t = Instant::now();
-    assert_eq!(
-        reg.acquire_blocking("laya").unwrap_err().kind(),
-        ErrorKind::Busy
-    );
-    assert!(t.elapsed() >= Duration::from_millis(900));
+    let refused = {
+        let reg = reg.clone();
+        std::thread::spawn(move || reg.acquire_blocking("laya").map(drop))
+    };
+    until("laya waits for solo", || {
+        assert!(!refused.is_finished(), "refused before its time");
+        reg.waiting() == 1
+    });
+    clock.advance(Duration::from_secs(1));
+    assert_eq!(refused.join().unwrap().unwrap_err().kind(), ErrorKind::Busy);
     assert_eq!(state(&reg, "solo"), ModelState::Ready);
     drop(held);
     drop(reg.acquire_blocking("laya").unwrap());
@@ -612,8 +645,8 @@ fn sets_are_enforced_and_the_backbone_goes_last() {
 #[test]
 fn refuse_policy_and_leased_models_are_never_evicted() {
     let d = Dir::new("refuse");
-    let a = d.model("a", 100, None, 0, false);
-    let b = d.model("b", 200, None, 0, false);
+    let a = d.model("a", 100, None, false, false);
+    let b = d.model("b", 200, None, false, false);
     let models = format!("{}{}", entry("a", &a, ""), entry("b", &b, ""));
     let sets = "sets = [[\"a\", \"b\"]]\n";
     let budget = "[budgets_mib]\nhost = 250\n[reserve_mib]\nhost = 0\n";
@@ -649,9 +682,12 @@ fn concurrent_loads_never_over_allocate() {
     let n = 8;
     let mut models = String::new();
     let mut ids = Vec::new();
+    let mut paths = Vec::new();
     for i in 0..n {
         let id = format!("m{i}");
-        models += &entry(&id, &d.model(&id, 100, None, 50, false), "");
+        let path = d.model(&id, 100, None, true, false);
+        models += &entry(&id, &path, "");
+        paths.push(path);
         ids.push(format!("\"{id}\""));
     }
     let reg = Arc::new(registry(&format!(
@@ -660,23 +696,31 @@ fn concurrent_loads_never_over_allocate() {
     )));
     let start = Arc::new(Barrier::new(n));
     let done = Arc::new(Barrier::new(n));
-    let results: Vec<_> = (0..n)
+    let refused = Arc::new(AtomicUsize::new(0));
+    let handles: Vec<_> = (0..n)
         .map(|i| {
             let reg = reg.clone();
             let start = start.clone();
             let done = done.clone();
+            let refused = refused.clone();
             std::thread::spawn(move || {
                 start.wait();
                 let r = reg.acquire_blocking(&format!("m{i}"));
+                if r.is_err() {
+                    refused.fetch_add(1, Ordering::SeqCst);
+                }
                 let used = host_used(&reg);
                 done.wait();
                 (r.map(|l| l.id().to_string()), used)
             })
         })
-        .collect::<Vec<_>>()
-        .into_iter()
-        .map(|h| h.join().unwrap())
         .collect();
+    until("five models are refused while three load", || {
+        refused.load(Ordering::SeqCst) == 5
+    });
+    assert_eq!(host_used(&reg), Bytes::mib(300));
+    paths.iter().for_each(|path| release(path));
+    let results: Vec<_> = handles.into_iter().map(|h| h.join().unwrap()).collect();
     let ok = results.iter().filter(|(r, _)| r.is_ok()).count();
     assert_eq!(ok, 3, "{results:?}");
     for (r, used) in &results {
@@ -706,8 +750,8 @@ impl PoolProbe for ForeignProcess {
 #[test]
 fn a_foreign_process_shrinking_free_memory_makes_the_next_reserve_refuse() {
     let d = Dir::new("foreign");
-    let a = d.model("a", 100, None, 0, false);
-    let b = d.model("b", 100, None, 0, false);
+    let a = d.model("a", 100, None, false, false);
+    let b = d.model("b", 100, None, false, false);
     let reg = registry(&format!(
         "sets = [[\"a\", \"b\"]]\n[budgets_mib]\nhost = 10000\n[reserve_mib]\nhost = 64\n{}{}",
         entry("a", &a, ""),
@@ -736,9 +780,9 @@ fn a_foreign_process_shrinking_free_memory_makes_the_next_reserve_refuse() {
 #[test]
 fn the_estimate_is_corrected_to_the_measured_bytes() {
     let d = Dir::new("measure");
-    let small = d.model("small", 100, Some(40), 0, false);
-    let large = d.model("large", 50, Some(300), 0, false);
-    let huge = d.model("huge", 500, Some(10), 0, false);
+    let small = d.model("small", 100, Some(40), false, false);
+    let large = d.model("large", 50, Some(300), false, false);
+    let huge = d.model("huge", 500, Some(10), false, false);
     let reg = registry(&format!(
         "sets = [[\"small\", \"large\", \"huge\"]]\nmemory_policy = \"refuse\"\n[budgets_mib]\nhost = 400\n[reserve_mib]\nhost = 0\n{}{}{}",
         entry("small", &small, ""),
@@ -770,7 +814,7 @@ fn the_estimate_is_corrected_to_the_measured_bytes() {
 #[test]
 fn a_path_loads_through_its_architecture_with_the_estimate_override() {
     let d = Dir::new("plain");
-    let m = d.model("m", 60, Some(80), 0, false);
+    let m = d.model("m", 60, Some(80), false, false);
     let reg = registry(&format!("{HOST}{}", entry("m", &m, "")));
     let lease = reg.acquire_blocking("m").unwrap();
     assert_eq!(lease.model().info().arch, "rtfake");
@@ -782,7 +826,7 @@ fn a_path_loads_through_its_architecture_with_the_estimate_override() {
     assert_eq!(host_used(&reg), Bytes::mib(60));
     drop(lease);
 
-    let n = d.model("n", 20, Some(80), 0, false);
+    let n = d.model("n", 20, Some(80), false, false);
     let reg = registry(&format!(
         "{HOST}{}",
         entry("n", &n, "mem_estimate_mib = 30")
@@ -831,8 +875,8 @@ fn the_estimate_and_the_reservation_are_the_plan_bytes() {
 #[test]
 fn preload_and_missing_budget() {
     let d = Dir::new("preload");
-    let a = d.model("a", 10, None, 0, false);
-    let b = d.model("b", 10, None, 0, false);
+    let a = d.model("a", 10, None, false, false);
+    let b = d.model("b", 10, None, false, false);
     let reg = registry(&format!(
         "sets = [[\"a\", \"b\"]]\n{HOST}{}{}",
         entry("a", &a, "preload = true"),
@@ -859,8 +903,8 @@ fn preload_and_missing_budget() {
 fn caches_reserve_through_the_registry_and_may_evict_other_idle_models() {
     use konyok_cache::MemoryReservation;
     let d = Dir::new("reserver");
-    let a = d.model("a", 300, None, 0, false);
-    let b = d.model("b", 300, None, 0, false);
+    let a = d.model("a", 300, None, false, false);
+    let b = d.model("b", 300, None, false, false);
     let reg = registry(&format!(
         "sets = [[\"a\", \"b\"]]\n[budgets_mib]\nhost = 1000\n[reserve_mib]\nhost = 0\n{}{}",
         entry("a", &a, ""),
@@ -885,8 +929,8 @@ fn caches_reserve_through_the_registry_and_may_evict_other_idle_models() {
 fn unload_listeners_release_model_holders_before_the_policy_retries() {
     use konyok_cache::MemoryReservation;
     let d = Dir::new("listener");
-    let a = d.model("a", 100, None, 0, false);
-    let b = d.model("b", 200, None, 0, false);
+    let a = d.model("a", 100, None, false, false);
+    let b = d.model("b", 200, None, false, false);
     let reg = registry(&format!(
         "[budgets_mib]\nhost = 300\n[reserve_mib]\nhost = 0\n{}{}",
         entry("a", &a, ""),
@@ -918,145 +962,136 @@ fn unload_listeners_release_model_holders_before_the_policy_retries() {
     assert_eq!(*seen.lock().unwrap(), ["a", "b"]);
 }
 
-fn sched_registry(d: &Dir, mode: &str) -> Arc<ModelRegistry> {
-    let a = d.model("a", 10, None, 0, false);
-    let b = d.model("b", 10, None, 0, false);
-    Arc::new(registry(&format!(
+fn sched_registry(d: &Dir, mode: &str) -> (Arc<ModelRegistry>, Arc<ManualClock>) {
+    let a = d.model("a", 10, None, false, false);
+    let b = d.model("b", 10, None, false, false);
+    registry_on_a_clock(&format!(
         "swap_timeout_s = 3\ncoreside_default = true\nexclusive = [[\"a\", \"b\"]]\n{HOST}\
          [scheduler]\nmode = \"{mode}\"\nmodels = [\"a\", \"b\"]\nquantum_s = 1.0\nmin_hold_s = 0.2\n\
          idle_grace_s = 0.3\nmin_wait_s = 0.3\nmax_wait_s = 1.0\ndefault_switch_cost_s = 0.1\n\
          [scheduler.warm]\nenabled = false\n{}{}",
         entry("a", &a, ""),
         entry("b", &b, ""),
-    )))
+    ))
 }
 
-/// `a` busy all the time: two clients, each sending one request after another (holding the
-/// model 100 ms), so their leases overlap and `a` is never idle.
-fn busy_loop(
-    reg: Arc<ModelRegistry>,
-    stop: Arc<std::sync::atomic::AtomicBool>,
-) -> tokio::task::JoinHandle<usize> {
-    tokio::spawn(async move {
-        let one =
-            |reg: Arc<ModelRegistry>, stop: Arc<std::sync::atomic::AtomicBool>, delay: u64| {
-                tokio::spawn(async move {
-                    tokio::time::sleep(Duration::from_millis(delay)).await;
-                    let mut n = 0;
-                    while !stop.load(Ordering::Relaxed) {
-                        if let Ok(l) = reg.acquire("a").await {
-                            tokio::time::sleep(Duration::from_millis(100)).await;
-                            drop(l);
-                            n += 1;
-                        }
-                    }
-                    n
-                })
-            };
-        let (x, y) = (one(reg.clone(), stop.clone(), 0), one(reg, stop, 50));
-        x.await.unwrap_or(0) + y.await.unwrap_or(0)
-    })
+/// The scheduler's `field` of model `id`.
+fn scheduled(reg: &ModelRegistry, id: &str, field: &str) -> serde_json::Value {
+    let status = reg.sched_status(false).unwrap();
+    let models = status["models"].as_array().unwrap();
+    models.iter().find(|model| model["id"] == id).unwrap()[field].clone()
 }
 
-/// `a` never idle, by construction: a request releases its lease only once the next one holds
-/// its own, whatever the machine's load. The first lease is held when this returns.
-async fn overlapping_requests(
-    reg: Arc<ModelRegistry>,
-    stop: Arc<std::sync::atomic::AtomicBool>,
-) -> tokio::task::JoinHandle<usize> {
-    let mut held = reg.acquire("a").await.unwrap();
-    tokio::spawn(async move {
-        let mut served = 0;
-        while !stop.load(Ordering::Relaxed) {
-            tokio::time::sleep(Duration::from_millis(100)).await;
-            let next = reg.acquire("a").await.unwrap();
-            drop(std::mem::replace(&mut held, next));
-            served += 1;
-        }
-        served
-    })
+fn acquiring(reg: &Arc<ModelRegistry>, id: &'static str) -> tokio::task::JoinHandle<Result<Lease>> {
+    let reg = reg.clone();
+    tokio::spawn(async move { reg.acquire(id).await })
 }
 
+/// The old behaviour: `b` waits for `a` to go idle, which never happens while a request of `a`
+/// releases its lease only once the next one holds its own. `b` is refused after `swap_timeout_s`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn the_scheduler_gives_a_waiting_model_its_turn_where_first_come_starves_it() {
+async fn first_come_starves_a_waiting_model() {
     let d = Dir::new("sched-off");
-    let reg = sched_registry(&d, "off");
-    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let h = overlapping_requests(reg.clone(), stop.clone()).await;
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    let t = Instant::now();
-    let r = reg.acquire("b").await;
-    stop.store(true, Ordering::Relaxed);
-    let served = h.await.unwrap();
-    assert!(served >= 5, "a served {served} requests while b waited");
+    let (reg, clock) = sched_registry(&d, "off");
+    let mut held = reg.acquire("a").await.unwrap();
+    let starved = acquiring(&reg, "b");
+    until_async("b waits for a", || {
+        assert!(!starved.is_finished(), "refused before its time");
+        reg.waiting() == 1
+    })
+    .await;
+    for _ in 0..3 {
+        assert!(!starved.is_finished(), "refused before its time");
+        let next = reg.acquire("a").await.unwrap();
+        drop(std::mem::replace(&mut held, next));
+        clock.advance(Duration::from_secs(1));
+    }
     assert_eq!(
-        r.unwrap_err().kind(),
+        starved.await.unwrap().unwrap_err().kind(),
         ErrorKind::Busy,
         "first come: starved"
     );
-    assert!(t.elapsed() >= Duration::from_secs(3));
+    assert_eq!(state(&reg, "a"), ModelState::Ready);
+}
 
+/// Fair: `b` gets the GPU once it waited long enough and the running request ended, whatever `a` has
+/// queued by then; `a` gets it back once `b` is idle for the grace.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_scheduler_gives_a_waiting_model_its_turn() {
     let d = Dir::new("sched-fair");
-    let reg = sched_registry(&d, "fair");
-    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let h = busy_loop(reg.clone(), stop.clone());
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    let t = Instant::now();
-    let lb = reg.acquire("b").await.unwrap();
-    let waited = t.elapsed();
-    assert!(waited < Duration::from_millis(1600), "waited {waited:?}");
+    let (reg, clock) = sched_registry(&d, "fair");
+    let running = reg.acquire("a").await.unwrap();
+    let turn = acquiring(&reg, "b");
+    until_async("b is queued", || scheduled(&reg, "b", "waiting") == 1).await;
+    clock.advance(Duration::from_secs(1));
+    until_async("a drains for b", || {
+        scheduled(&reg, "a", "draining") == true
+    })
+    .await;
+    let next = acquiring(&reg, "a");
+    until_async("the next request of a is queued", || {
+        scheduled(&reg, "a", "waiting") == 1
+    })
+    .await;
+    assert!(!turn.is_finished(), "b ran beside a");
+    drop(running);
+    let lease = turn.await.unwrap().unwrap();
     assert_eq!(
         state(&reg, "a"),
         ModelState::Unloaded,
         "a was swapped out at a request boundary"
     );
-    assert!(lb.sched_wait().is_some());
-    drop(lb);
-    tokio::time::sleep(Duration::from_millis(1200)).await;
-    stop.store(true, Ordering::Relaxed);
-    let n = h.await.unwrap();
-    assert!(n >= 5, "a served {n} requests");
+    assert_eq!(lease.sched_wait(), Some(Duration::from_secs(1)));
+    assert!(!next.is_finished());
+    drop(lease);
+    clock.advance(Duration::from_millis(300));
+    drop(next.await.unwrap().unwrap());
     assert_eq!(state(&reg, "a"), ModelState::Ready);
-    let st = reg.sched_status(false).unwrap();
-    assert_eq!(st["switches"], 2, "{st}");
+    assert_eq!(state(&reg, "b"), ModelState::Unloaded);
+    let status = reg.sched_status(false).unwrap();
+    assert_eq!(status["switches"], 2, "{status}");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_waiter_that_goes_away_leaves_the_queue_and_classes_order_a_models_queue() {
+    use konyok_runtime::sched::Class;
     let d = Dir::new("sched-cancel");
-    let reg = sched_registry(&d, "fair");
+    let (reg, clock) = sched_registry(&d, "fair");
     let held = reg.acquire("a").await.unwrap();
-    let r = tokio::time::timeout(Duration::from_millis(100), reg.acquire("b")).await;
-    assert!(r.is_err());
+    let mut client = Box::pin(reg.acquire("b"));
+    assert!(first_poll(&mut client).await.is_none());
+    assert_eq!(scheduled(&reg, "b", "waiting"), 1);
+    drop(client);
+    assert_eq!(scheduled(&reg, "b", "waiting"), 0);
     drop(held);
-    tokio::time::sleep(Duration::from_millis(700)).await;
-    assert_eq!(state(&reg, "a"), ModelState::Ready);
+    clock.advance(Duration::from_secs(10));
+    let held = reg.acquire("a").await.unwrap();
+    assert_eq!(state(&reg, "b"), ModelState::Unloaded);
     assert_eq!(reg.sched_status(false).unwrap()["switches"], 0);
 
-    let held = reg.acquire("a").await.unwrap();
-    let order = Arc::new(Mutex::new(Vec::new()));
-    let mk = |class: konyok_runtime::sched::Class, tag: &'static str| {
-        let (reg, order) = (reg.clone(), order.clone());
-        tokio::spawn(async move {
-            let l = reg.acquire_as("a", class).await.unwrap();
+    let order = Mutex::new(Vec::new());
+    let request = |class: Class, tag: &'static str| {
+        let (reg, order) = (&reg, &order);
+        Box::pin(async move {
+            let lease = reg.acquire_as("a", class).await.unwrap();
             order.lock().unwrap().push(tag);
-            drop(l);
+            drop(lease);
         })
     };
-    let bg = mk(konyok_runtime::sched::Class::Background, "background");
-    tokio::time::sleep(Duration::from_millis(50)).await;
-    let it = mk(konyok_runtime::sched::Class::Interactive, "interactive");
-    tokio::time::sleep(Duration::from_millis(50)).await;
+    let mut background = request(Class::Background, "background");
+    let mut interactive = request(Class::Interactive, "interactive");
+    assert!(first_poll(&mut background).await.is_none());
+    assert!(first_poll(&mut interactive).await.is_none());
+    assert_eq!(scheduled(&reg, "a", "waiting"), 2);
     drop(held);
-    bg.await.unwrap();
-    it.await.unwrap();
-    assert_eq!(*order.lock().unwrap(), vec!["interactive", "background"]);
+    tokio::join!(background, interactive);
+    assert_eq!(*order.lock().unwrap(), ["interactive", "background"]);
 }
 
 #[test]
 fn the_scheduler_section_is_validated() {
     let d = Dir::new("sched-cfg");
-    let a = d.model("a", 10, None, 0, false);
+    let a = d.model("a", 10, None, false, false);
     let bad = RegistryConfig::from_toml(&format!(
         "[scheduler]\nmodels = [\"nope\"]\n{}",
         entry("a", &a, "")
@@ -1078,72 +1113,61 @@ fn the_scheduler_section_is_validated() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_hint_loads_when_the_other_model_is_idle_and_never_takes_a_busy_one() {
     let d = Dir::new("sched-hint");
-    let a = d.model("a", 10, None, 0, false);
-    let b = d.model("b", 10, None, 0, false);
-    let reg = Arc::new(registry(&format!(
+    let a = d.model("a", 10, None, false, false);
+    let b = d.model("b", 10, None, false, false);
+    let (reg, clock) = registry_on_a_clock(&format!(
         "coreside_default = true\nexclusive = [[\"a\", \"b\"]]\n{HOST}\
          [scheduler]\nmodels = [\"a\", \"b\"]\nidle_grace_s = 0.3\n\
          [scheduler.warm]\nenabled = false\nhint_idle_s = 0.3\n{}{}",
         entry("a", &a, ""),
         entry("b", &b, ""),
-    )));
+    ));
     assert_eq!(
         reg.hint("a").unwrap(),
         "loading",
         "nothing resident, nothing busy"
     );
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while state(&reg, "a") != ModelState::Ready {
-        assert!(Instant::now() < deadline);
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
+    until_async("the hint loads a", || state(&reg, "a") == ModelState::Ready).await;
     assert_eq!(reg.hint("a").unwrap(), "hot");
     let held = reg.acquire("a").await.unwrap();
     assert_eq!(reg.hint("b").unwrap(), "cold");
     drop(held);
     assert_eq!(reg.hint("b").unwrap(), "cold");
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    clock.advance(Duration::from_millis(300));
     assert_eq!(reg.hint("b").unwrap(), "loading");
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while state(&reg, "b") != ModelState::Ready {
-        assert!(Instant::now() < deadline);
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
+    until_async("the hint loads b", || state(&reg, "b") == ModelState::Ready).await;
     assert_eq!(state(&reg, "a"), ModelState::Unloaded);
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_preload_model_pushed_out_comes_back_once_the_other_is_gone() {
+#[test]
+fn a_preload_model_pushed_out_comes_back_once_the_other_is_gone() {
     let d = Dir::new("restore");
-    let a = d.model("a", 10, None, 0, false);
-    let b = d.model("b", 10, None, 0, false);
-    let reg = registry(&format!(
+    let a = d.model("a", 10, None, false, false);
+    let b = d.model("b", 10, None, false, false);
+    let (reg, clock) = registry_on_a_clock(&format!(
         "coreside_default = true\nexclusive = [[\"a\", \"b\"]]\n{HOST}{}{}",
         entry("a", &a, "preload = true\nttl_s = 0"),
         entry("b", &b, "ttl_s = 1")
     ));
     assert!(reg.preload().iter().all(|(_, r)| r.is_ok()));
-    let reaper = reg.spawn_reaper();
-    let lease = reg.acquire("b").await.unwrap();
+    let lease = reg.acquire_blocking("b").unwrap();
     assert_eq!(state(&reg, "a"), ModelState::Unloaded);
     assert_eq!(unloads(&reg, "a", "swapped"), 1);
-    tokio::time::sleep(Duration::from_millis(600)).await;
+    clock.advance(Duration::from_secs(5));
+    reg.tend();
     assert_eq!(state(&reg, "a"), ModelState::Unloaded);
     drop(lease);
-    let deadline = Instant::now() + Duration::from_secs(10);
-    while state(&reg, "a") != ModelState::Ready {
-        assert!(Instant::now() < deadline, "a was not restored");
-        tokio::time::sleep(Duration::from_millis(100)).await;
-    }
+    clock.advance(Duration::from_millis(999));
+    reg.tend();
+    assert_eq!(state(&reg, "a"), ModelState::Unloaded);
+    clock.advance(Duration::from_millis(1));
+    assert_eq!(reg.tend(), ["b"]);
+    assert_eq!(state(&reg, "a"), ModelState::Ready);
     assert_eq!(state(&reg, "b"), ModelState::Unloaded);
     assert!(reg.unload("a").unwrap());
-    tokio::time::sleep(Duration::from_millis(1500)).await;
+    clock.advance(Duration::from_secs(1000));
+    reg.tend();
     assert_eq!(state(&reg, "a"), ModelState::Unloaded);
-    drop(reg);
-    tokio::time::timeout(Duration::from_secs(15), reaper)
-        .await
-        .unwrap()
-        .unwrap();
 }
 
 /// A machine with `avail_mib` free before the test's models (`files`) load; what they hold while
@@ -1185,9 +1209,10 @@ fn guard_cfg(reserve: &str) -> konyok_memguard::GuardConfig {
 }
 
 fn guarded(toml: &str, guard: Arc<konyok_memguard::MemGuard>) -> ModelRegistry {
-    ModelRegistry::new(
+    ModelRegistry::with_clock(
         RegistryConfig::from_toml(toml).unwrap(),
         MemoryManager::with_guard(guard),
+        Arc::new(ManualClock::default()),
     )
     .unwrap()
 }
@@ -1196,7 +1221,7 @@ fn guarded(toml: &str, guard: Arc<konyok_memguard::MemGuard>) -> ModelRegistry {
 fn a_load_bigger_than_the_system_headroom_fails_cleanly() {
     let _g = konyok_memguard::pressure::test_lock();
     let d = Dir::new("guard-refuse");
-    let a = d.model("a", 100, None, 0, false);
+    let a = d.model("a", 100, None, false, false);
     let guard =
         konyok_memguard::MemGuard::new(guard_cfg("100000G"), Arc::new(konyok_memguard::OsProbe));
     let reg = guarded(&format!("{HOST}{}", entry("a", &a, "")), guard.clone());
@@ -1229,7 +1254,7 @@ fn a_load_bigger_than_the_system_headroom_fails_cleanly() {
 fn a_loaded_model_is_not_counted_as_still_loading() {
     let _g = konyok_memguard::pressure::test_lock();
     let d = Dir::new("guard-correct");
-    let a = d.model("a", 700, Some(600), 0, false);
+    let a = d.model("a", 700, Some(600), false, false);
     let load = |available: u64, shown: bool| {
         let machine = Arc::new(Machine {
             avail_mib: AtomicU64::new(available),
@@ -1255,10 +1280,10 @@ fn a_loaded_model_is_not_counted_as_still_loading() {
 fn a_system_shortage_evicts_idle_models_then_refuses() {
     let _g = konyok_memguard::pressure::test_lock();
     let d = Dir::new("guard-evict");
-    let a = d.model("a", 400, None, 0, false);
-    let b = d.model("b", 400, None, 0, false);
-    let c = d.model("c", 500, None, 0, false);
-    let huge = d.model("huge", 2000, None, 0, false);
+    let a = d.model("a", 400, None, false, false);
+    let b = d.model("b", 400, None, false, false);
+    let c = d.model("c", 500, None, false, false);
+    let huge = d.model("huge", 2000, None, false, false);
     let m = Arc::new(Machine {
         avail_mib: AtomicU64::new(1000),
         files: vec![a.clone(), b.clone(), c.clone(), huge.clone()],
@@ -1304,9 +1329,9 @@ fn memory_pressure_trims_then_unloads_idle_models() {
     use konyok_memguard::pressure::{ManualPressure, Monitor};
     konyok_memguard::pressure::publish(PressureLevel::Normal, Duration::ZERO);
     let d = Dir::new("pressure");
-    let idle = d.model("idle", 10, None, 0, false);
-    let busy = d.model("busy", 10, None, 0, false);
-    let pinned = d.model("pinned", 10, None, 0, false);
+    let idle = d.model("idle", 10, None, false, false);
+    let busy = d.model("busy", 10, None, false, false);
+    let pinned = d.model("pinned", 10, None, false, false);
     let reg = Arc::new(registry(&format!(
         "sets = [[\"idle\", \"busy\", \"pinned\"]]\n{HOST}{}{}{}",
         entry("idle", &idle, ""),
@@ -1328,31 +1353,30 @@ fn memory_pressure_trims_then_unloads_idle_models() {
     )
     .unwrap();
     src.set(PressureLevel::Critical);
-    let start = Instant::now();
-    while state(&reg, "idle") != ModelState::Unloaded && start.elapsed() < Duration::from_secs(10) {
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    until("the idle model is unloaded", || {
+        state(&reg, "idle") == ModelState::Unloaded
+    });
     assert_eq!(state(&reg, "idle"), ModelState::Unloaded);
     assert_eq!(unloads(&reg, "idle", "pressure"), 1);
     assert_eq!(state(&reg, "busy"), ModelState::Ready);
     assert_eq!(state(&reg, "pinned"), ModelState::Ready);
     src.set(PressureLevel::Normal);
-    while konyok_memguard::pressure::level() != PressureLevel::Normal
-        && start.elapsed() < Duration::from_secs(10)
-    {
-        std::thread::sleep(Duration::from_millis(5));
-    }
+    until("the pressure is over", || {
+        konyok_memguard::pressure::level() == PressureLevel::Normal
+    });
     drop(mon);
     konyok_memguard::pressure::unsubscribe(sub);
     drop(lease);
 }
 
 /// A machine whose freed memory shows late (Apple M-series: ~3-4 s after a 350-400 GiB unload): `ghost_mib`
-/// stays in use "by the OS" until a timer clears it.
+/// stays in use "by the OS" until `shown_at` on the clock.
 #[derive(Debug)]
 struct LaggyMachine {
     avail_mib: u64,
     ghost_mib: AtomicU64,
+    shown_at: Duration,
+    clock: Arc<ManualClock>,
     files: Vec<PathBuf>,
 }
 
@@ -1362,9 +1386,14 @@ impl konyok_memguard::SystemProbe for LaggyMachine {
             let r = RESIDENT.lock().unwrap();
             self.files.iter().filter_map(|f| r.get(f)).sum()
         };
+        let ghost = if self.clock.now() < self.shown_at {
+            self.ghost_mib.load(Ordering::SeqCst)
+        } else {
+            0
+        };
         let a = Bytes::mib(self.avail_mib)
             .saturating_sub(Bytes(used))
-            .saturating_sub(Bytes::mib(self.ghost_mib.load(Ordering::SeqCst)));
+            .saturating_sub(Bytes::mib(ghost));
         Ok(konyok_memguard::SystemMemory {
             total: Bytes::gib(8),
             available: a,
@@ -1377,47 +1406,57 @@ impl konyok_memguard::SystemProbe for LaggyMachine {
     }
 }
 
-#[test]
-fn a_swap_waits_for_the_unloaded_memory_to_show() {
+/// Swap x for y on a machine that shows x's 600 MiB only `shown_at` after the start.
+fn swap_on_a_late_machine(name: &str, shown_at: Duration) -> (ModelRegistry, Duration, Result<()>) {
     let _g = konyok_memguard::pressure::test_lock();
-    let d = Dir::new("guard-swap-lag");
-    let x = d.model("x", 600, None, 0, false);
-    let y = d.model("y", 600, None, 0, false);
-    let m = Arc::new(LaggyMachine {
+    let d = Dir::new(name);
+    let x = d.model("x", 600, None, false, false);
+    let y = d.model("y", 600, None, false, false);
+    let clock = Arc::new(ManualClock::default());
+    let machine = Arc::new(LaggyMachine {
         avail_mib: 1000,
         ghost_mib: AtomicU64::new(0),
+        shown_at,
+        clock: clock.clone(),
         files: vec![x.clone(), y.clone()],
     });
-    let guard = konyok_memguard::MemGuard::new(guard_cfg("0"), m.clone());
-    let reg = guarded(
-        &format!(
-            "coreside_default = true\nexclusive = [[\"x\", \"y\"]]\n[budgets_mib]\nhost = 10000\n\
-             [reserve_mib]\nhost = 0\n{}{}",
-            entry("x", &x, ""),
-            entry("y", &y, ""),
-        ),
-        guard,
-    );
+    let guard = konyok_memguard::MemGuard::new(guard_cfg("0"), machine.clone());
+    let settings = RegistryConfig::from_toml(&format!(
+        "freed_memory_wait_seconds = 2\ncoreside_default = true\nexclusive = [[\"x\", \"y\"]]\n\
+         [budgets_mib]\nhost = 10000\n[reserve_mib]\nhost = 0\n{}{}",
+        entry("x", &x, ""),
+        entry("y", &y, ""),
+    ))
+    .unwrap();
+    let memory = MemoryManager::with_guard(guard);
+    let reg = ModelRegistry::with_clock(settings, memory, clock.clone()).unwrap();
     drop(reg.acquire_blocking("x").unwrap());
-    m.ghost_mib.store(600, Ordering::SeqCst);
-    let lag = {
-        let m = m.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_millis(1500));
-            m.ghost_mib.store(0, Ordering::SeqCst);
-        })
-    };
-    let t0 = Instant::now();
-    drop(reg.acquire_blocking("y").unwrap());
-    assert!(
-        t0.elapsed() >= Duration::from_millis(1400),
-        "{:?}",
-        t0.elapsed()
-    );
+    machine.ghost_mib.store(600, Ordering::SeqCst);
+    let swapped = reg.acquire_blocking("y").map(drop);
+    (reg, clock.now(), swapped)
+}
+
+#[test]
+fn a_swap_waits_for_the_unloaded_memory_to_show() {
+    let shown_at = Duration::from_millis(1500);
+    let (reg, took, swapped) = swap_on_a_late_machine("guard-swap-lag", shown_at);
+    swapped.unwrap();
+    assert_eq!(took, shown_at, "it goes on as soon as the memory shows");
     assert_eq!(state(&reg, "x"), ModelState::Unloaded);
     assert_eq!(unloads(&reg, "x", "swapped"), 1);
     assert_eq!(state(&reg, "y"), ModelState::Ready);
-    lag.join().unwrap();
+}
+
+#[test]
+fn a_swap_gives_up_when_the_memory_does_not_come_back() {
+    let (reg, took, swapped) = swap_on_a_late_machine("guard-swap-lost", Duration::MAX);
+    assert_eq!(swapped.unwrap_err().kind(), ErrorKind::OutOfMemory);
+    assert_eq!(
+        took,
+        Duration::from_secs(2),
+        "once, for freed_memory_wait_seconds"
+    );
+    assert_eq!(state(&reg, "y"), ModelState::Failed);
 }
 
 fn first_entry(toml: &str) -> konyok_runtime::registry::ModelEntry {

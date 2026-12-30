@@ -5,6 +5,8 @@
 mod cmd;
 mod knobs;
 mod mdf_reader;
+#[cfg(all(test, unix))]
+mod restart;
 
 use clap::{Parser, Subcommand};
 use konyok_core::{Error, Result};

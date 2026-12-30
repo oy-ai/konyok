@@ -34,7 +34,9 @@ use crate::fair_reading::FairReading;
 use crate::keys::Key;
 use crate::memory::{Hold, MemoryReservation};
 use crate::paged::{PagedConfig, PagedKvStore, StoreUsage};
-use crate::persist::{DiskOpts, DiskRef, DiskTier, Fetched, Persisted, Stored, probe_states};
+use crate::persist::{
+    DiskOpts, DiskRef, DiskTier, Fetched, Occasion, Persisted, Stored, probe_states,
+};
 use crate::prompt::{PromptCache, PromptCacheConfig, PromptCacheStats};
 use crate::seq::{PagedSequenceCache, StateCheckpoint};
 use crate::slots::{SlotConfig, SlotId, SlotState};
@@ -371,6 +373,9 @@ pub struct StepReport {
     pub device_lost: Option<String>,
 }
 
+/// Told when a state has arrived that [`Scheduler::waits_for_files`] waited for.
+pub type Wake = Arc<dyn Fn() + Send + Sync>;
+
 /// A state read from the files for a request that waits for it.
 struct Fetch {
     request: u64,
@@ -386,6 +391,7 @@ impl Fetch {
         file: Arc<DiskRef>,
         hold: Option<Arc<Hold>>,
         layout: Vec<SectionLayout>,
+        wake: Option<Wake>,
     ) -> Option<Fetch> {
         let (to, from) = mpsc::channel();
         let source = file.clone();
@@ -404,6 +410,9 @@ impl Fetch {
                 snap: snap.map(Arc::new).map_err(Arc::new),
                 hold,
             });
+            if let Some(wake) = wake {
+                wake();
+            }
         };
         std::thread::Builder::new()
             .name("konyok-pcache-read".into())
@@ -626,6 +635,7 @@ fn row_drafts(
                 device.select(r.0)?;
                 let room = r.1.run.room(device.pos());
                 s.row_plan(room)
+                    .map(|(src, k)| (src, device.shared_drafts(k)))
                     .map(|(src, k)| (src, k.min(device.verify_cap(1 + k).saturating_sub(1))))
                     .filter(|p| p.1 > 0)
             }
@@ -859,12 +869,13 @@ fn persist_slot(
     slot: usize,
     live: &mut Live,
     parked: &mut DeviceCache,
+    occasion: Occasion,
 ) -> Persisted {
     live.cache.swap_store(parked);
     let result = guard::catch("prompt cache copy", || {
         let mut device = lock_device(dev)?;
         device.select(slot)?;
-        Ok(tier.persist_live(device.as_mut(), &mut live.keys, &mut live.cache))
+        Ok(tier.persist_live(device.as_mut(), &mut live.keys, &mut live.cache, occasion))
     });
     live.cache.swap_store(parked);
     result.unwrap_or(Persisted::Failed)
@@ -937,6 +948,7 @@ pub struct Scheduler {
     disk: Option<DiskTier>,
     /// The state the next request goes on from, on its way from the files.
     fetch: Option<Fetch>,
+    wake: Option<Wake>,
     /// Device slots whose request ended and whose sequence has not been offered to the files.
     due: VecDeque<usize>,
     /// Whether a turn ended since [`Scheduler::persist_due`] last found nothing to write.
@@ -1120,6 +1132,7 @@ impl Scheduler {
             parked,
             disk: None,
             fetch: None,
+            wake: None,
             due: VecDeque::new(),
             turn_ended: false,
             resume: ResumeCounters::default(),
@@ -1293,6 +1306,21 @@ impl Scheduler {
         self.drop_fetch(|fetch| Some(fetch.request) != head);
     }
 
+    /// Call `wake` when a state read ahead has arrived. Without one a step that has nothing else to do
+    /// waits for it.
+    pub fn on_files(&mut self, wake: Wake) {
+        self.wake = Some(wake);
+    }
+
+    /// Whether a step has nothing to do before a state read ahead arrives ([`Scheduler::on_files`])
+    /// or a request comes or goes.
+    pub fn waits_for_files(&self) -> bool {
+        self.fetch
+            .as_ref()
+            .is_some_and(|fetch| fetch.from.is_some())
+            && self.dslots.iter().all(Option::is_none)
+    }
+
     /// Give up the state read ahead when `is` holds for it, and its memory.
     fn drop_fetch(&mut self, is: impl Fn(&Fetch) -> bool) {
         if let Some(fetch) = self.fetch.take_if(|fetch| is(fetch)) {
@@ -1316,7 +1344,7 @@ impl Scheduler {
     fn fetches_for_next(&mut self, dev: &Mutex<Box<dyn DeviceDecode>>, slot: usize) -> bool {
         if let Some(fetch) = &mut self.fetch {
             let busy = self.dslots.iter().any(Option::is_some);
-            return !fetch.arrived(!busy);
+            return !fetch.arrived(!busy && self.wake.is_none());
         }
         let Some(request) = self.queue.front() else {
             return false;
@@ -1350,11 +1378,11 @@ impl Scheduler {
         let Ok(hold) = self.parked.charge(bytes) else {
             return false;
         };
-        self.fetch = Fetch::start(request, file, hold, layout);
-        let busy = self.dslots.iter().any(Option::is_some);
+        self.fetch = Fetch::start(request, file, hold, layout, self.wake.clone());
+        let wait = self.wake.is_none() && self.dslots.iter().all(Option::is_none);
         self.fetch
             .as_mut()
-            .is_some_and(|fetch| !fetch.arrived(!busy))
+            .is_some_and(|fetch| !fetch.arrived(wait))
     }
 
     /// Queue one sequence of the device or one snapshot in memory that no file covers for its
@@ -1367,20 +1395,21 @@ impl Scheduler {
         tier.settle(&mut self.parked);
         let mut failed = false;
         for (index, live) in self.device.iter_mut().enumerate() {
-            match persist_slot(tier, dev, index, live, &mut self.parked) {
+            match persist_slot(tier, dev, index, live, &mut self.parked, Occasion::Leaving) {
                 Persisted::Queued => return true,
                 Persisted::Nothing => {}
                 Persisted::Failed => failed = true,
             }
         }
-        let queued = tier.persist_parked(&mut self.parked);
+        let queued = tier.persist_parked(&mut self.parked, Occasion::Leaving);
         if failed && !queued {
             tier.pause();
         }
         queued
     }
 
-    /// A turn that ended goes to its file at once, also while other requests run: the copy out of the
+    /// A turn that ended goes to its file when it brought enough new positions
+    /// ([`Occasion::TurnEnded`]), also while other requests run: the copy out of the
     /// device of one sequence per call, and only while nothing else is being written, so that the
     /// copies never pile up. `false`: there was none, or it has to wait.
     pub fn persist_ended(&mut self, lm: &dyn CausalLm) -> bool {
@@ -1404,7 +1433,7 @@ impl Scheduler {
             else {
                 continue;
             };
-            match persist_slot(tier, dev, slot, live, &mut self.parked) {
+            match persist_slot(tier, dev, slot, live, &mut self.parked, Occasion::TurnEnded) {
                 Persisted::Queued => return true,
                 Persisted::Nothing => {}
                 Persisted::Failed => {
@@ -1414,7 +1443,7 @@ impl Scheduler {
                 }
             }
         }
-        self.turn_ended = tier.persist_parked(&mut self.parked);
+        self.turn_ended = tier.persist_parked(&mut self.parked, Occasion::TurnEnded);
         self.turn_ended
     }
 

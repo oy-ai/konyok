@@ -265,8 +265,8 @@ fn every_fine_tune_method_trains_saves_and_serves() {
                 .unwrap()
                 .is_none()
         );
-        let dir =
-            std::env::temp_dir().join(format!("konyok-conf-train-{id}-{}", std::process::id()));
+        let dir = konyok_testkit::tiny::temp_root()
+            .join(format!("konyok-conf-train-{id}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         a.save(&dir).unwrap();
         let b = method.load(&dir, &flex()).unwrap();

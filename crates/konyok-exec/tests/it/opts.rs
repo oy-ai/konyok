@@ -4,7 +4,7 @@
 
 #![cfg(target_vendor = "apple")]
 
-use konyok_exec::plan::opts::{AUTO_SLOTS, Drafter, Opts};
+use konyok_exec::plan::opts::{AUTO_SLOTS, Drafter, HEAD_DRAFTS, Opts};
 use konyok_graph::LoadOptions;
 use konyok_mdf::resolved::Spec;
 use konyok_mdf::schema::SpecMode;
@@ -145,7 +145,7 @@ fn an_open_head_drafts_unless_the_row_says_otherwise() {
     let auto = served(json!({"drafter": "auto"}), off, true).unwrap();
     assert_eq!(auto.mode, SpecMode::Mtp);
     assert!(auto.adaptive);
-    assert_eq!(auto.n_max, 1, "a head is trained for one token");
+    assert_eq!(auto.n_max, HEAD_DRAFTS, "a request alone");
     assert_eq!(served(json!({"drafter": "auto"}), off, false), None);
     assert_eq!(served(json!({"drafter": "none"}), off, true), None);
     let more = served(json!({"mtp": true, "draft_max": 3}), off, true).unwrap();
@@ -160,6 +160,44 @@ fn an_open_head_drafts_unless_the_row_says_otherwise() {
     assert_eq!(served(json!({}), lookup, false), None);
     let looked_up = served(json!({"drafter": "auto"}), lookup, false).unwrap();
     assert_eq!(looked_up.mode, SpecMode::Ngram);
+}
+
+/// Without room for the states of a second draft it is one, unless `draft_max` asks for more.
+#[test]
+fn no_room_means_one_draft() {
+    let off = Spec {
+        mode: SpecMode::Off,
+        ..Spec::DEFAULT
+    };
+    let most = |extra, one_draft| {
+        let options = Opts {
+            one_draft,
+            ..of(extra).unwrap()
+        };
+        options.speculation(off, true).unwrap().n_max
+    };
+    assert_eq!(most(json!({"slots": 64}), false), HEAD_DRAFTS);
+    assert_eq!(most(json!({"slots": 64}), true), 1);
+    assert_eq!(most(json!({"draft_max": 3}), true), 3);
+}
+
+/// In a call with others a request gets one draft unless a setting or the model definition says more.
+#[test]
+fn a_shared_call_has_one_draft_for_each_request() {
+    let shared = |extra, policy| of(extra).unwrap().shared_drafts(policy);
+    let off = Spec {
+        mode: SpecMode::Off,
+        ..Spec::DEFAULT
+    };
+    let policy = Spec {
+        mode: SpecMode::Mtp,
+        n_max: 2,
+        ..Spec::DEFAULT
+    };
+    assert_eq!(shared(json!({}), off), 1);
+    assert_eq!(shared(json!({}), policy), 2);
+    assert_eq!(shared(json!({"draft_max": 3}), off), 3);
+    assert_eq!(shared(json!({"draft_max": 1}), policy), 1);
 }
 
 #[test]

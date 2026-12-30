@@ -52,7 +52,8 @@ fn i32s(b: &[u8], n: usize) -> Vec<i32> {
 
 #[test]
 fn vision_dumps_and_reports() {
-    let dir = std::env::temp_dir().join(format!("konyok-cli-vision-{}", std::process::id()));
+    let dir =
+        konyok_testkit::tiny::temp_root().join(format!("konyok-cli-vision-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let model = dir.join("tiny-qwen35.gguf");
     tiny_qwen35(&model);
@@ -111,7 +112,8 @@ fn vision_dumps_and_reports() {
 
 #[test]
 fn a_model_without_a_vision_attachment_is_refused() {
-    let dir = std::env::temp_dir().join(format!("konyok-cli-vision-none-{}", std::process::id()));
+    let dir = konyok_testkit::tiny::temp_root()
+        .join(format!("konyok-cli-vision-none-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let model = dir.join("tiny-qwen35.gguf");
     tiny_qwen35(&model);

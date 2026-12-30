@@ -62,6 +62,8 @@ pub struct Dev {
     /// Exports fail / imports fail.
     pub export_fails: bool,
     pub import_fails: bool,
+    /// ... for lack of memory.
+    pub no_memory: bool,
     /// Calls by name, in order.
     pub calls: Vec<&'static str>,
 }
@@ -276,6 +278,9 @@ impl DeviceDecode for Dev {
     }
     /// `meta[0] == 1`: a snapshot that no longer reads (a corrupt or deleted file).
     fn import(&mut self, s: &Snap, p: usize) -> Result<()> {
+        if self.no_memory {
+            return Err(Error::OutOfMemory("no room".into()));
+        }
         if s.meta.first() == Some(&1) {
             return Err(Error::Format("payload crc".into()));
         }

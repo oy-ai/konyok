@@ -26,7 +26,8 @@ fn line(o: &Output, path: &str) -> String {
         .to_string()
 }
 fn serve_toml(body: &str) -> std::path::PathBuf {
-    let d = std::env::temp_dir().join(format!("konyok-config-cli-{}", std::process::id()));
+    let d =
+        konyok_testkit::tiny::temp_root().join(format!("konyok-config-cli-{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
     static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

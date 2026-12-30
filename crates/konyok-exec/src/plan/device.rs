@@ -1430,6 +1430,9 @@ impl DeviceDecode for PlanModel {
         let head = self.att.kind(AttachKind::Mtp).is_some();
         self.opts.speculation(self.r.spec, head)
     }
+    fn shared_drafts(&self, most: usize) -> usize {
+        most.min(self.opts.shared_drafts(self.r.spec))
+    }
     fn pos(&self) -> usize {
         self.seq().pos()
     }

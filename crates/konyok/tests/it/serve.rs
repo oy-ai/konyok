@@ -39,7 +39,8 @@ fn get(port: u16, path: &str, bearer: Option<&str>) -> Option<(u16, String)> {
 
 #[test]
 fn serve_starts_answers_and_shuts_down_gracefully() {
-    let dir = std::env::temp_dir().join(format!("konyok-engine-serve-{}", std::process::id()));
+    let dir = konyok_testkit::tiny::temp_root()
+        .join(format!("konyok-engine-serve-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let port = free_port();
     std::fs::write(dir.join("key"), "k3y\n").unwrap();
@@ -127,7 +128,7 @@ fn with_file(
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let number = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let name = format!("konyok-serve-engine-{}-{number}", std::process::id());
-    let dir = std::env::temp_dir().join(name);
+    let dir = konyok_testkit::tiny::temp_root().join(name);
     std::fs::create_dir_all(&dir).unwrap();
     let port = free_port();
     let file = dir.join("serve.toml");

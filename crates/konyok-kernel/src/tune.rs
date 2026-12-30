@@ -622,6 +622,33 @@ fn validate<C: std::fmt::Display>(
     ok
 }
 
+/// How [`ColdTuner::pick`] ranks on a thread ([`with_ranking`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ranking {
+    /// Timed cold: the module docs. The only one outside tests, and the one for a test of the tuning.
+    Cold,
+    /// The first candidate that runs, nothing timed and nothing remembered: for a test of the
+    /// kernel's outputs, where every candidate is right and the winner of a timing beside other
+    /// tests would be arbitrary.
+    First,
+}
+
+thread_local! {
+    static RANKING: std::cell::Cell<Ranking> = const { std::cell::Cell::new(Ranking::Cold) };
+}
+
+/// Runs `f` with this thread's tunings ranked by `ranking` (tests).
+pub fn with_ranking<Output>(ranking: Ranking, f: impl FnOnce() -> Output) -> Output {
+    struct Restore(Ranking);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            RANKING.set(self.0);
+        }
+    }
+    let _restore = Restore(RANKING.replace(ranking));
+    f()
+}
+
 /// How a tuning times its candidates: see the module docs.
 struct Timing<'a, C> {
     client: &'a cubecl::client::Client,
@@ -844,6 +871,14 @@ impl ColdTuner {
     ) -> Result<usize> {
         if let Some(i) = self.cached(weights, key) {
             return Ok(i);
+        }
+        if RANKING.get() == Ranking::First {
+            return candidates
+                .iter()
+                .position(|candidate| run(candidate, weights).is_ok())
+                .ok_or_else(|| {
+                    Error::Unsupported(format!("{}: no candidate runs for {key}", self.name))
+                });
         }
         let debug = konyok_config::section::<konyok_config::fixed::Tune>().debug;
         let dev = device_id(weights);

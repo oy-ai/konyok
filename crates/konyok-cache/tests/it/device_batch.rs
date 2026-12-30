@@ -37,6 +37,8 @@ struct Slots {
     log: Log,
     /// The slots whose rows the last call ran: only they can draft.
     ran: Vec<usize>,
+    /// The most drafts of a request in a shared call.
+    shared_drafts: usize,
 }
 
 impl Slots {
@@ -48,6 +50,7 @@ impl Slots {
                 cur: 0,
                 log: log.clone(),
                 ran: Vec::new(),
+                shared_drafts: usize::MAX,
             },
             log,
         )
@@ -114,6 +117,9 @@ impl DeviceDecode for Slots {
         }
         self.note("draft", n);
         self.d().draft(src, last, n)
+    }
+    fn shared_drafts(&self, most: usize) -> usize {
+        most.min(self.shared_drafts)
     }
     fn will_draft(&mut self, on: bool) {
         self.note("will_draft", usize::from(on));
@@ -676,6 +682,50 @@ fn a_long_prompt_is_read_beside_an_answer_that_drafts_alone() {
     assert!(collect(&reports)[&0].finished.is_none());
 }
 
+/// A request alone gets all the drafts it asks for, and in a call with others only those the device
+/// has for each of them.
+#[test]
+fn a_shared_call_gives_each_request_the_drafts_the_device_names() {
+    let (mut slots, log) = Slots::new(2);
+    slots.shared_drafts = 1;
+    let lm = DevLm::new(Box::new(slots));
+    let mut sc = Scheduler::new(&lm, looped(), cfg(), &common::dev(), Arc::new(Unlimited)).unwrap();
+    let made = |log: &Log| -> Vec<usize> {
+        let calls = std::mem::take(&mut *log.lock().unwrap());
+        let drafts = calls.iter().filter(|call| call.1 == "draft");
+        drafts.map(|call| call.2).collect()
+    };
+    let texts = [prompt(1, 17), prompt(2, 17)];
+    let drafting = |id: u64, count: usize| {
+        let mut request = req(id, texts[id as usize].clone(), count, true);
+        request.stream = Some(Box::<GreedyThreeDrafts>::default());
+        request
+    };
+    let mut reports = Vec::new();
+    sc.submit(drafting(0, 200)).unwrap();
+    for _ in 0..6 {
+        reports.push(sc.step(&lm).unwrap());
+    }
+    assert!(made(&log).contains(&3), "alone");
+
+    sc.submit(drafting(1, 100)).unwrap();
+    reports.push(sc.step(&lm).unwrap());
+    log.lock().unwrap().clear();
+    for _ in 0..10 {
+        reports.push(sc.step(&lm).unwrap());
+    }
+    let together = made(&log);
+    assert!(
+        !together.is_empty() && together.iter().all(|&count| count == 1),
+        "{together:?}"
+    );
+
+    reports.extend(sc.run_until_idle(&lm, 1000).unwrap());
+    let out = collect(&reports);
+    assert_eq!(out[&0].tokens, Dev::greedy(&texts[0], 200));
+    assert_eq!(out[&1].tokens, Dev::greedy(&texts[1], 100));
+}
+
 /// A request drafts while it is alone, decodes plainly once a second one is there, and drafts again
 /// after it: the same text, and with two requests no draft and nothing kept for one.
 #[test]
@@ -986,7 +1036,7 @@ fn nothing_of_a_failed_call_goes_to_disk() {
         settings.prompt_cache.disk = Some(DiskOpts {
             dir: dir.clone(),
             identity: "mock".into(),
-            budget: Some(1 << 30),
+            budget: 1 << 30,
             free_floor: 0,
             min_tokens: 0,
         });
@@ -1210,7 +1260,7 @@ fn with_files(dir: &std::path::Path, memory: Arc<dyn MemoryReservation>) -> (Dev
     settings.prompt_cache.disk = Some(DiskOpts {
         dir: dir.to_path_buf(),
         identity: "mock".into(),
-        budget: Some(1 << 30),
+        budget: 1 << 30,
         free_floor: 0,
         min_tokens: 0,
     });

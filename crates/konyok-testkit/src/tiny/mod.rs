@@ -73,14 +73,53 @@ pub fn bf16_bytes(v: &[f32]) -> Vec<u8> {
         .collect()
 }
 
-/// A fresh, empty scratch directory under the system temp dir (unique per process and `tag`).
+/// This test process's own folder in the system temp dir. It holds a file lock on `<folder>.lock` for as
+/// long as it runs; the system drops the lock also after a crash or a kill, so the next test process
+/// that asks for a folder removes those of all ended processes.
+pub fn temp_root() -> PathBuf {
+    static ROOT: std::sync::OnceLock<(PathBuf, Option<std::fs::File>)> = std::sync::OnceLock::new();
+    ROOT.get_or_init(|| own_folder(&std::env::temp_dir(), std::process::id()))
+        .0
+        .clone()
+}
+
+/// Works under `konyok-tests.turn`, one process at a time, so a new lock file is locked before others
+/// look at it.
+fn own_folder(base: &Path, id: u32) -> (PathBuf, Option<std::fs::File>) {
+    let open = |path: &Path| {
+        let mut options = std::fs::OpenOptions::new();
+        options.create(true).truncate(false).write(true).open(path)
+    };
+    let turn = open(&base.join("konyok-tests.turn"));
+    let locked = turn.as_ref().is_ok_and(|file| file.lock().is_ok());
+    if locked {
+        for entry in std::fs::read_dir(base).into_iter().flatten().flatten() {
+            let lock = entry.path();
+            let name = entry.file_name();
+            let ours = name.to_str().and_then(|name| {
+                let id = name.strip_prefix("konyok-tests-")?.strip_suffix(".lock")?;
+                id.parse::<u32>().ok()
+            });
+            if ours.is_some() && open(&lock).is_ok_and(|file| file.try_lock().is_ok()) {
+                let _ = std::fs::remove_dir_all(lock.with_extension(""));
+                let _ = std::fs::remove_file(&lock);
+            }
+        }
+    }
+    let dir = base.join(format!("konyok-tests-{id}"));
+    let _ = std::fs::create_dir_all(&dir);
+    let held = open(&dir.with_extension("lock"))
+        .ok()
+        .filter(|file| file.lock().is_ok());
+    (dir, held)
+}
+
+/// A fresh, empty scratch directory in [`temp_root`] (unique per process and `tag`).
 pub fn scratch_dir(tag: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!(
-        "konyok-testkit-{tag}-{}-{}",
-        std::process::id(),
+    let d = temp_root().join(format!(
+        "{tag}-{}",
         SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
-    let _ = std::fs::remove_dir_all(&d);
     let _ = std::fs::create_dir_all(&d);
     d
 }
@@ -113,4 +152,22 @@ pub fn byte_level(s: &str) -> String {
 /// Remove a scratch directory (best effort).
 pub fn cleanup(dir: &Path) {
     let _ = std::fs::remove_dir_all(dir);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn folders_of_ended_processes_go_and_running_ones_stay() {
+        let base = scratch_dir("temp-root");
+        let (ended, lock) = own_folder(&base, 1);
+        let (running, _held) = own_folder(&base, 2);
+        std::fs::write(ended.join("model.gguf"), b"x").unwrap();
+        drop(lock);
+        let (_own, _lock) = own_folder(&base, 3);
+        assert!(!ended.exists() && !ended.with_extension("lock").exists());
+        assert!(running.exists() && running.with_extension("lock").exists());
+        cleanup(&base);
+    }
 }

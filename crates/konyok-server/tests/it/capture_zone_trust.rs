@@ -18,7 +18,8 @@ use tower::ServiceExt;
 
 /// A private data dir per test, emptied first.
 fn capture_dir(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("konyok-zone-trust-{name}-{}", std::process::id()));
+    let dir = konyok_testkit::tiny::temp_root()
+        .join(format!("konyok-zone-trust-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     dir
 }

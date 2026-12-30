@@ -5,7 +5,9 @@
 
 use crate::dev::Dev;
 use konyok_cache::keys::Key;
-use konyok_cache::persist::{DiskOpts, DiskTier, Persisted, Stored, model_ident, probe_states};
+use konyok_cache::persist::{
+    DiskOpts, DiskTier, Occasion, Persisted, Stored, model_ident, probe_states,
+};
 use konyok_cache::snap::{CacheOpts, PromptCache};
 use konyok_graph::DeviceDecode;
 use std::path::PathBuf;
@@ -59,9 +61,9 @@ fn the_live_sequence_survives_restarts_on_disk() {
         run(&mut device, &prompt, start.keep);
         keys.truncate(start.keep);
         keys.extend_from_slice(&named[start.keep..]);
-        let wrote = tier.persist_live(&mut device, &mut keys, &mut held);
+        let wrote = tier.persist_live(&mut device, &mut keys, &mut held, Occasion::Leaving);
         assert_eq!((wrote, held.disk_len()), (Persisted::Queued, 1));
-        let again = tier.persist_live(&mut device, &mut keys, &mut held);
+        let again = tier.persist_live(&mut device, &mut keys, &mut held, Occasion::Leaving);
         assert_eq!(again, Persisted::Nothing);
         tier.writer.wait();
         let bytes = tier.writer.stats().bytes as usize;
@@ -85,7 +87,7 @@ fn a_state_is_whole_while_its_rows_are_written() {
         held.prepare(&mut device, &mut keys, &named, true).unwrap();
         run(&mut device, &prompt, keys.len());
         keys = named.clone();
-        tier.persist_live(&mut device, &mut keys, &mut held);
+        tier.persist_live(&mut device, &mut keys, &mut held, Occasion::Leaving);
         let (mut other, mut none) = (by_rows(), Vec::new());
         let start = held.prepare(&mut other, &mut none, &named, true).unwrap();
         assert!(
@@ -105,7 +107,7 @@ fn the_bytes_of_the_day_outlive_a_restart() {
     let mut held = cache(0);
     let tier = open(&opts(&dir), &mut held);
     let (mut device, mut keys) = live(&mut held, &toks(1, 3000));
-    tier.persist_live(&mut device, &mut keys, &mut held);
+    tier.persist_live(&mut device, &mut keys, &mut held, Occasion::Leaving);
     tier.writer.wait();
     let first = tier.writer.stats();
     assert!(first.today >= 2944 * 24 && first.today == first.bytes);
@@ -125,7 +127,7 @@ fn dropped_snapshots_lose_their_files() {
     let dir = tmpdir("drop");
     let mut c = cache(0);
     let one = DiskOpts {
-        budget: Some(3000 * 8 + 3000 * 16 + 8192),
+        budget: 3000 * 8 + 3000 * 16 + 8192,
         ..opts(&dir)
     };
     let mut tier = open(&one, &mut c);
@@ -136,7 +138,7 @@ fn dropped_snapshots_lose_their_files() {
         (2, 3000, Persisted::Queued),
     ] {
         let (mut device, mut keys) = live(&mut c, &toks(seed, len));
-        let wrote = tier.persist_live(&mut device, &mut keys, &mut c);
+        let wrote = tier.persist_live(&mut device, &mut keys, &mut c, Occasion::Leaving);
         assert_eq!(wrote, expected);
     }
     tier.drain(&mut c, None);
@@ -190,7 +192,7 @@ fn opts(dir: &std::path::Path) -> DiskOpts {
     DiskOpts {
         dir: dir.to_path_buf(),
         identity: "mock".into(),
-        budget: Some(1 << 30),
+        budget: 1 << 30,
         free_floor: 0,
         min_tokens: 0,
     }
@@ -219,7 +221,7 @@ fn files_are_private_and_the_directory_has_one_owner() {
     let mut held = cache(0);
     let tier = open(&opts(&dir), &mut held);
     let (mut device, mut keys) = live(&mut held, &toks(1, 3000));
-    let wrote = tier.persist_live(&mut device, &mut keys, &mut held);
+    let wrote = tier.persist_live(&mut device, &mut keys, &mut held, Occasion::Leaving);
     assert_eq!(wrote, Persisted::Queued);
     tier.writer.wait();
     assert_eq!(mode(&dir) & 0o777, 0o700);
@@ -256,16 +258,16 @@ fn a_failed_write_is_counted_and_pauses_the_tier() {
     if std::fs::write(dir.join("probe"), b"").is_ok() {
         return;
     }
-    tier.persist_live(&mut device, &mut keys, &mut held);
+    tier.persist_live(&mut device, &mut keys, &mut held, Occasion::Leaving);
     tier.writer.wait();
     tier.settle(&mut held);
     assert_eq!((tier.writer.stats().errors, held.disk_len()), (1, 0));
     assert!(!tier.ready());
-    let paused = tier.persist_live(&mut device, &mut keys, &mut held);
+    let paused = tier.persist_live(&mut device, &mut keys, &mut held, Occasion::Leaving);
     assert_eq!(paused, Persisted::Failed);
     std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).unwrap();
     tier.resume();
-    tier.persist_live(&mut device, &mut keys, &mut held);
+    tier.persist_live(&mut device, &mut keys, &mut held, Occasion::Leaving);
     tier.writer.wait();
     tier.settle(&mut held);
     assert_eq!((tier.writer.stats().errors, held.disk_len()), (1, 1));
@@ -281,7 +283,7 @@ fn a_failed_turn_falls_back_to_the_one_before() {
     let tier = open(&opts(&dir), &mut held);
     let first = toks(1, 3000);
     let (mut device, mut keys) = live(&mut held, &first);
-    tier.persist_live(&mut device, &mut keys, &mut held);
+    tier.persist_live(&mut device, &mut keys, &mut held, Occasion::Leaving);
     tier.writer.wait();
     let folder = tier.store.path_for(&keys);
     let mode = |mode| std::fs::Permissions::from_mode(mode);
@@ -294,7 +296,7 @@ fn a_failed_turn_falls_back_to_the_one_before() {
     held.prepare(&mut device, &mut keys, &named, true).unwrap();
     run(&mut device, &next, keys.len());
     keys = named;
-    let wrote = tier.persist_live(&mut device, &mut keys, &mut held);
+    let wrote = tier.persist_live(&mut device, &mut keys, &mut held, Occasion::Leaving);
     assert_eq!(wrote, Persisted::Queued);
     tier.writer.wait();
     tier.settle(&mut held);
@@ -307,7 +309,7 @@ fn a_failed_turn_falls_back_to_the_one_before() {
     let wrong = other.st.iter().zip(&expected).position(|(a, b)| a != b);
     assert_eq!((other.st.len(), wrong), (start.keep, None));
     tier.resume();
-    tier.persist_live(&mut device, &mut keys, &mut held);
+    tier.persist_live(&mut device, &mut keys, &mut held, Occasion::Leaving);
     tier.writer.wait();
     tier.settle(&mut held);
     assert_eq!((tier.writer.stats().errors, held.disk_len()), (1, 1));
@@ -328,13 +330,13 @@ fn a_waiting_copy_is_charged_until_it_is_written() {
     .with_memory(shared, "mock/prompt_cache".into());
     let tier = open(&opts(&dir), &mut held);
     let (mut device, mut keys) = live(&mut held, &toks(1, 3000));
-    let wrote = tier.persist_live(&mut device, &mut keys, &mut held);
+    let wrote = tier.persist_live(&mut device, &mut keys, &mut held, Occasion::Leaving);
     assert_eq!(wrote, Persisted::Queued);
     tier.writer.wait();
     assert_eq!(memory.used().0, 0);
     memory.set_budget(konyok_core::Bytes(1000));
     let (mut device, mut keys) = live(&mut held, &toks(2, 3000));
-    let refused = tier.persist_live(&mut device, &mut keys, &mut held);
+    let refused = tier.persist_live(&mut device, &mut keys, &mut held, Occasion::Leaving);
     assert_eq!((refused, device.saves), (Persisted::Failed, 0));
 }
 
@@ -350,7 +352,7 @@ fn the_options_name_a_directory_per_model() {
     let named = |id: &str| DiskOpts::from_extra(&extra, id, "x".into()).unwrap();
     let opts = named("org/model:a.b");
     assert_eq!(opts.dir, PathBuf::from("/cache/org%2fmodel%3aa%2eb"));
-    assert_eq!((opts.budget, opts.free_floor), (Some(5 << 20), 7 << 20));
+    assert_eq!((opts.budget, opts.free_floor), (5 << 20, 7 << 20));
     assert_eq!(opts.min_tokens, 9);
     assert_ne!(named("a/b").dir, named("a_b").dir);
     assert_eq!(named("..").dir, PathBuf::from("/cache/%2e%2e"));
@@ -395,12 +397,15 @@ fn short_conversations_stay_off_the_disk() {
     let tier = open(&long_only, &mut held);
     for (seed, len, wrote) in [(1, 1500, Persisted::Nothing), (2, 3000, Persisted::Queued)] {
         let (mut device, mut keys) = live(&mut held, &toks(seed, len));
-        assert_eq!(tier.persist_live(&mut device, &mut keys, &mut held), wrote);
+        assert_eq!(
+            tier.persist_live(&mut device, &mut keys, &mut held, Occasion::Leaving),
+            wrote
+        );
         let other: Vec<Key> = toks(9 + seed, 200).into_iter().map(Key::Tok).collect();
         held.prepare(&mut device, &mut keys, &other, true).unwrap();
     }
     assert_eq!(held.len(), 2);
-    assert!(!tier.persist_parked(&mut held));
+    assert!(!tier.persist_parked(&mut held, Occasion::Leaving));
     tier.writer.wait();
     assert_eq!(held.disk_len(), 1);
 }
@@ -414,7 +419,7 @@ fn turn_on(
 ) -> (u64, u64, Persisted) {
     let (reused, bytes) = (held.stats().tokens_saved, tier.writer.stats().bytes);
     let (mut device, mut keys) = live(held, prompt);
-    let wrote = tier.persist_live(&mut device, &mut keys, held);
+    let wrote = tier.persist_live(&mut device, &mut keys, held, Occasion::Leaving);
     tier.writer.wait();
     tier.settle(held);
     let after = (held.stats().tokens_saved, tier.writer.stats().bytes);
@@ -427,7 +432,7 @@ fn turn_on(
 fn conversations_that_do_not_all_fit_do_not_push_each_other_out() {
     let dir = tmpdir("turns").join("model");
     let one = DiskOpts {
-        budget: Some(3500 * 24 + 3000 * 12),
+        budget: 3500 * 24 + 3000 * 12,
         ..opts(&dir)
     };
     let mut held = cache(0);
@@ -455,28 +460,52 @@ fn conversations_that_do_not_all_fit_do_not_push_each_other_out() {
     assert_eq!(held.disk_len(), 1);
 }
 
-/// Without a setting the files take half of what the disk has for them, and nothing when it has
-/// nothing.
+/// The files take what the setting says, less when the disk has less, and nothing when it has nothing.
 #[test]
 fn the_room_follows_the_disk() {
     let dir = tmpdir("room").join("model");
     let mut held = cache(0);
-    let unset = DiskOpts {
-        budget: None,
+    drop(open(&opts(&dir), &mut held));
+    assert_eq!(held.disk_budget, 1 << 30);
+    let all = DiskOpts {
+        budget: usize::MAX,
         ..opts(&dir)
     };
-    let tier = open(&unset, &mut held);
-    let free = tier.store.free_bytes().unwrap();
-    let share = held.disk_budget as f64 / free as f64;
-    assert!((0.4..0.6).contains(&share), "{share}");
+    let tier = open(&all, &mut held);
+    let share = held.disk_budget as f64 / tier.store.free_bytes().unwrap() as f64;
+    assert!((0.9..1.1).contains(&share), "{share}");
     drop(tier);
     let full = DiskOpts {
         free_floor: u64::MAX,
-        ..unset
+        ..opts(&dir)
     };
     let tier = open(&full, &mut held);
     assert_eq!(held.disk_budget, 0);
     assert_eq!(turn_on(&tier, &mut held, &toks(1, 3000)).1, 0);
+}
+
+/// A device without room for a state costs the prompt one reading, not the files; one that calls the
+/// state invalid costs the files.
+#[test]
+fn a_restore_without_memory_keeps_the_files() {
+    let dir = tmpdir("memory").join("model");
+    let mut held = cache(0);
+    let tier = open(&opts(&dir), &mut held);
+    let chat = toks(1, 3000);
+    turn_on(&tier, &mut held, &chat);
+    let named: Vec<Key> = chat.iter().map(|&token| Key::Tok(token)).collect();
+    for (no_memory, left) in [(true, 1), (false, 0)] {
+        let mut device = Dev {
+            no_memory,
+            import_fails: !no_memory,
+            ..by_rows()
+        };
+        let start = held
+            .prepare(&mut device, &mut Vec::new(), &named, true)
+            .unwrap();
+        assert_eq!((start.keep, start.load_error.is_some()), (0, true));
+        assert_eq!(held.disk_len(), left, "without memory: {no_memory}");
+    }
 }
 
 /// Files that cannot be opened now are neither used nor deleted.
@@ -566,7 +595,7 @@ fn a_state_without_its_rows_is_not_waited_for() {
 fn a_snapshot_over_the_room_does_not_hold_up_the_next() {
     let dir = tmpdir("starve").join("model");
     let small = DiskOpts {
-        budget: Some(2000 * 24 + 8192),
+        budget: 2000 * 24 + 8192,
         ..opts(&dir)
     };
     let mut held = cache(0);
@@ -576,8 +605,35 @@ fn a_snapshot_over_the_room_does_not_hold_up_the_next() {
         let other: Vec<Key> = toks(9 + seed, 200).into_iter().map(Key::Tok).collect();
         held.prepare(&mut device, &mut keys, &other, true).unwrap();
     }
-    assert!(tier.persist_parked(&mut held));
-    assert!(!tier.persist_parked(&mut held));
+    assert!(tier.persist_parked(&mut held, Occasion::Leaving));
+    assert!(!tier.persist_parked(&mut held, Occasion::Leaving));
     tier.writer.wait();
     assert_eq!((held.len(), held.disk_len()), (2, 1));
+}
+
+/// While a conversation goes on it is written after enough new positions only; what is left goes to
+/// disk when it leaves the memory.
+#[test]
+fn a_running_conversation_is_written_after_many_new_positions() {
+    let dir = tmpdir("often").join("model");
+    let seldom = DiskOpts {
+        min_tokens: 1000,
+        ..opts(&dir)
+    };
+    let mut held = cache(0);
+    let tier = open(&seldom, &mut held);
+    let mut chat = toks(1, 900);
+    let mut wrote = Vec::new();
+    for turn in 0..6 {
+        let (mut device, mut keys) = live(&mut held, &chat);
+        let ended = Occasion::TurnEnded;
+        wrote.push(tier.persist_live(&mut device, &mut keys, &mut held, ended));
+        tier.writer.wait();
+        chat.extend(toks(10 + turn, 400));
+    }
+    let (queued, nothing) = (Persisted::Queued, Persisted::Nothing);
+    assert_eq!(wrote, [nothing, queued, nothing, nothing, queued, nothing]);
+    let (mut device, mut keys) = live(&mut held, &chat);
+    let left = tier.persist_live(&mut device, &mut keys, &mut held, Occasion::Leaving);
+    assert_eq!((left, held.disk_len()), (queued, 1));
 }

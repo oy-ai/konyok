@@ -15,6 +15,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+rustix.workspace = true
 konyok-core.workspace = true
 konyok-config.workspace = true
 konyok-loader.workspace = true

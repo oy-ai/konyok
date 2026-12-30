@@ -173,8 +173,8 @@ impl App {
     fn new(options: ServerOptions) -> App {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let number = NEXT.fetch_add(1, Ordering::Relaxed);
-        let dir =
-            std::env::temp_dir().join(format!("konyok-hostile-{}-{number}", std::process::id()));
+        let dir = konyok_testkit::tiny::temp_root()
+            .join(format!("konyok-hostile-{}-{number}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("m.gguf");
         let mut file = GgufWriter::new();

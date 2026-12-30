@@ -585,7 +585,7 @@ fn qwen35_with_mmproj(sibling: bool) -> (konyok_exec::model::GraphModel, u32) {
     let tok = |t: &str| konyok_testkit::tiny::qwen35::token_id(t).unwrap();
     let pad = tok("<tool_call>");
     static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let dir = std::env::temp_dir().join(format!(
+    let dir = konyok_testkit::tiny::temp_root().join(format!(
         "konyok-vision-e2e-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst)

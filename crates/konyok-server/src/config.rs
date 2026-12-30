@@ -91,6 +91,8 @@ pub struct ServerOptions {
     /// Seconds after that in which a stopping server still starts to write chats to disk
     /// (`prompt_cache_disk`); the rest is read again after the next start.
     pub shutdown_save_seconds: u64,
+    /// The same for a model that is unloaded: the next one waits for it.
+    pub unload_save_seconds: u64,
     /// Load `preload = true` models at startup.
     pub preload: bool,
     /// Seconds a llama-swap unload (`/api/models/unload/<id>`, `/unload`) waits for the model's
@@ -137,6 +139,7 @@ impl Default for ServerOptions {
             bearer_exempt: vec!["/health".into()],
             shutdown_grace_s: 30,
             shutdown_save_seconds: 20,
+            unload_save_seconds: 60,
             preload: true,
             unload_drain_s: 60.0,
             activity_rows: crate::activity::DEFAULT_ROWS,

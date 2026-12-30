@@ -30,7 +30,8 @@ struct Folder(PathBuf);
 
 impl Folder {
     fn new(name: &str) -> Folder {
-        let path = std::env::temp_dir().join(format!("konyok-disk-{name}-{}", std::process::id()));
+        let path = konyok_testkit::tiny::temp_root()
+            .join(format!("konyok-disk-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&path);
         Folder(path)
     }
@@ -55,7 +56,7 @@ fn disk(dir: &Path) -> DiskOpts {
     DiskOpts {
         dir: dir.to_path_buf(),
         identity: "q4-t8 twin".into(),
-        budget: Some(1 << 30),
+        budget: 1 << 30,
         free_floor: 0,
         min_tokens: 0,
     }
@@ -321,7 +322,7 @@ fn the_least_recently_used_files_go_first() {
         .max()
         .unwrap();
     let bounded = DiskOpts {
-        budget: Some(3 * longest + 3 * 4096),
+        budget: 3 * longest + 3 * 4096,
         ..disk(&folder.0)
     };
     let mut loaded = Loaded::new(2, Some(bounded.clone()));

@@ -65,7 +65,8 @@ impl Drop for Setup {
 
 fn start(tag: &str) -> Setup {
     let exe = env!("CARGO_BIN_EXE_konyok");
-    let dir = std::env::temp_dir().join(format!("konyok-children-{tag}-{}", std::process::id()));
+    let dir = konyok_testkit::tiny::temp_root()
+        .join(format!("konyok-children-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let child_cfg = dir.join("child.toml");
     std::fs::write(

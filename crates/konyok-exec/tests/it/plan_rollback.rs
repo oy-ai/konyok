@@ -179,7 +179,7 @@ fn a_slot_holds_a_state_for_each_draft() {
         (rows, parts.map(|part| part.3).sum::<u64>())
     };
     let (alone, none) = held(false, None);
-    let (one_draft, one) = held(true, None);
+    let (one_draft, one) = held(true, Some(1));
     let (two_drafts, two) = held(true, Some(2));
     let (most_drafts, most) = held(true, Some(GEMV_T as u32 - 1));
     assert_eq!(
@@ -195,7 +195,7 @@ fn a_slot_holds_a_state_for_each_draft() {
 /// With one draft a refused one is taken back, in either slot; without drafts nothing is.
 #[test]
 fn a_refused_draft_goes_back_one_row() {
-    let (mut model, launches) = drafting(true, None);
+    let (mut model, launches) = drafting(true, Some(1));
     for slot in 0..2 {
         model.select(slot).unwrap();
         model.prefill(&[7; 16], None, true, None, &[]).unwrap();

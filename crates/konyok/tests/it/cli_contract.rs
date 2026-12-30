@@ -56,8 +56,8 @@ fn mask_commit(text: &str) -> String {
 
 /// A fresh empty directory for a model cache, so no foreign cache can satisfy a lookup.
 fn empty_cache(tag: &str) -> PathBuf {
-    let dir =
-        std::env::temp_dir().join(format!("konyok-cli-contract-{tag}-{}", std::process::id()));
+    let dir = konyok_testkit::tiny::temp_root()
+        .join(format!("konyok-cli-contract-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir

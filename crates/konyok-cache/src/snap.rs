@@ -808,10 +808,11 @@ impl<K: PartialEq + Clone, S: Held> PromptCache<K, S> {
                 Ok(Err(err)) => {
                     out.load_error = Some(err.to_string());
                     self.refuse(Refusal::Restore);
-                    match err.kind() {
-                        ErrorKind::Io if d => self.disk.push(e),
-                        _ if d => self.dropped.push(e.snap),
-                        _ => {}
+                    let wrong = matches!(err.kind(), ErrorKind::Format | ErrorKind::InvalidInput);
+                    match (d, wrong) {
+                        (true, true) => self.dropped.push(e.snap),
+                        (true, false) => self.disk.push(e),
+                        (false, _) => {}
                     }
                 }
             }

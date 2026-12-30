@@ -14,6 +14,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, mpsc};
 use std::time::Instant;
 
+/// `prompt_cache_disk_mib` unless the model entry says otherwise.
+const DISK_MIB: u64 = 32 << 10;
+/// `prompt_cache_disk_min_tokens` unless the model entry says otherwise.
+const MIN_TOKENS: u64 = 128 << 10;
 /// `prompt_cache_disk_free_mib` unless the model entry says otherwise.
 const FREE_MIB: u64 = 20 << 10;
 
@@ -25,14 +29,14 @@ pub struct DiskOpts {
     /// What its files must match besides [`crate::disk::FORMAT`]: the model's files, everything
     /// that shapes its state, what the engine computes ([`probe_states`]).
     pub identity: String,
-    /// Bytes its files may take at most (`prompt_cache_disk_mib`). `None`: half of what the disk
-    /// has for them beyond [`DiskOpts::free_floor`], as things stand at each write.
-    pub budget: Option<usize>,
+    /// Bytes its files may take at most (`prompt_cache_disk_mib`), and less when the disk has less
+    /// for them beyond [`DiskOpts::free_floor`], as things stand at each write.
+    pub budget: usize,
     /// Nothing is written that would leave the disk fewer free bytes
     /// (`prompt_cache_disk_free_mib`).
     pub free_floor: u64,
-    /// Shorter snapshots get no file: reading so few positions again is quick
-    /// (`prompt_cache_disk_min_tokens`).
+    /// Shorter conversations get no file, and one that goes on is written again after as many new
+    /// positions: a crash costs no more reading than that (`prompt_cache_disk_min_tokens`).
     pub min_tokens: usize,
 }
 
@@ -59,12 +63,9 @@ impl DiskOpts {
         (!root.is_empty() && !name.is_empty()).then(|| DiskOpts {
             dir: Path::new(root).join(name),
             identity,
-            budget: extra
-                .get("prompt_cache_disk_mib")
-                .and_then(serde_json::Value::as_u64)
-                .map(|mib| (mib << 20) as usize),
+            budget: (number("prompt_cache_disk_mib", DISK_MIB) << 20) as usize,
             free_floor: number("prompt_cache_disk_free_mib", FREE_MIB) << 20,
-            min_tokens: number("prompt_cache_disk_min_tokens", 0) as usize,
+            min_tokens: number("prompt_cache_disk_min_tokens", MIN_TOKENS) as usize,
         })
     }
 }
@@ -579,6 +580,15 @@ impl Drop for Writer {
     }
 }
 
+/// Why a conversation is offered to the files.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Occasion {
+    /// Its turn ended, and it stays in memory: only a crash would cost it.
+    TurnEnded,
+    /// It is about to leave the memory.
+    Leaving,
+}
+
 /// What became of a live sequence ([`DiskTier::persist_live`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Persisted {
@@ -596,7 +606,7 @@ pub struct DiskTier {
     pub store: Store,
     pub writer: Writer,
     /// [`DiskOpts::budget`].
-    budget: Option<usize>,
+    budget: usize,
     /// [`DeviceDecode::snapshot_layout`].
     layout: Vec<SectionLayout>,
     /// [`DiskOpts::min_tokens`].
@@ -709,11 +719,10 @@ impl DiskTier {
     /// the disk has less than [`DiskOpts::free_floor`] left.
     fn room(&self, now: usize) -> usize {
         let Ok(free) = self.store.free_bytes() else {
-            return self.budget.unwrap_or(now);
+            return self.budget;
         };
         let all = (now as u64 + free).saturating_sub(self.writer.free_floor);
-        let all = usize::try_from(all).unwrap_or(usize::MAX);
-        self.budget.map_or(all / 2, |budget| budget.min(all))
+        usize::try_from(all).map_or(self.budget, |all| self.budget.min(all))
     }
 
     /// Whether `hi` positions of `sequence`, `bytes` on disk, may be written now
@@ -771,6 +780,20 @@ impl DiskTier {
         }
     }
 
+    /// Whether `hi` positions of `sequence` are worth a write: they are many, and so are those its
+    /// files lack, unless it is about to leave the memory ([`DiskOpts::min_tokens`]).
+    fn worth(
+        &self,
+        cache: &PromptCache<Key, Stored>,
+        sequence: &[Key],
+        hi: usize,
+        occasion: Occasion,
+    ) -> bool {
+        let written = || self.base_of(cache, sequence, hi).map_or(0, |base| base.hi);
+        hi >= self.min_tokens
+            && (occasion == Occasion::Leaving || hi - written() >= self.min_tokens)
+    }
+
     /// Queue `parked` for a file, unless one covers it or the disk has no room. Its snapshot holds
     /// all rows, or those after the ones the files of its conversation have. Returns the bytes
     /// that will be written.
@@ -778,12 +801,16 @@ impl DiskTier {
         &self,
         cache: &mut PromptCache<Key, Stored>,
         parked: Parked<Key, Arc<Snap>>,
+        occasion: Occasion,
     ) -> Option<usize> {
         let sequence = parked.sequence();
         let covered = cache.file_covers(&sequence, parked.prompt.len(), parked.hi);
         let bytes = crate::disk::estimate(sequence.len(), parked.snap.bytes());
         let named = (&sequence[..], parked.prompt.len());
-        if parked.hi < self.min_tokens || covered || !self.accepts(cache, named, parked.hi, bytes) {
+        if covered
+            || !self.worth(cache, &sequence, parked.hi, occasion)
+            || !self.accepts(cache, named, parked.hi, bytes)
+        {
             return None;
         }
         self.queue(cache, parked, sequence)
@@ -894,13 +921,14 @@ impl DiskTier {
                     snap,
                     hold,
                 },
+                Occasion::Leaving,
             );
         }
     }
 
     /// Queue one snapshot the cache holds in memory and no file covers; `false`: there is none
     /// that may be written.
-    pub fn persist_parked(&self, cache: &mut PromptCache<Key, Stored>) -> bool {
+    pub fn persist_parked(&self, cache: &mut PromptCache<Key, Stored>, occasion: Occasion) -> bool {
         cache.unwritten(self.min_tokens).into_iter().any(|parked| {
             let Stored::Mem(snap) = parked.snap else {
                 return false;
@@ -913,7 +941,7 @@ impl DiskTier {
                 snap,
                 hold: parked.hold,
             };
-            self.write(cache, parked).is_some()
+            self.write(cache, parked, occasion).is_some()
         })
     }
 
@@ -924,6 +952,7 @@ impl DiskTier {
         dev: &mut dyn DeviceDecode,
         keys: &mut Vec<Key>,
         pcache: &mut PromptCache<Key, Stored>,
+        occasion: Occasion,
     ) -> Persisted {
         let cur = dev.pos().min(keys.len());
         keys.truncate(cur);
@@ -943,7 +972,8 @@ impl DiskTier {
             hold: None,
         };
         let sequence = parked.sequence();
-        if hi < pcache.opts.min_tokens.max(self.min_tokens).max(1)
+        if hi < pcache.opts.min_tokens.max(1)
+            || !self.worth(pcache, &sequence, hi, occasion)
             || parked.prompt.is_empty()
             || pcache.file_covers(&sequence, parked.prompt.len(), hi)
         {

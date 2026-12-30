@@ -3,10 +3,7 @@
 //! M3 W5-07: `Stream` over a mock [`DeviceDecode`]: every draft source yields the greedy
 //! continuation, drafts are verified and counted, the device is left as `next` promises.
 
-#[path = "../../../konyok-cache/tests/it/common/dev.rs"]
-mod dev;
-
-use dev::Dev;
+use crate::dev::Dev;
 use konyok_cache::DeviceStream;
 use konyok_decode::stream::Stream;
 use konyok_graph::{DeviceDecode, DraftSrc};

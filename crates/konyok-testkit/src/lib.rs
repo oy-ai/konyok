@@ -23,6 +23,7 @@
 //!   ModernBERT+head (Laya) snapshots, so model plugins have fast, model-file-free tests.
 //! * [`fake_upstream`]: a stand-in for a llama.cpp server (health, chat, embeddings) that a test
 //!   binary re-executes as a child, for the registry's supervised-upstream tests (no model files).
+//! * [`wait`]: waiting for a named condition, without a guess how long it takes.
 //! * [`models`]: where the real models are mounted (`KONYOK_MOUNT_MODELS=1`), for tests that skip
 //!   when they are not.
 
@@ -34,6 +35,7 @@ pub mod knobs;
 pub mod l3;
 pub mod models;
 pub mod tiny;
+pub mod wait;
 
 /// The committed golden directory (`crates/konyok-testkit/golden`).
 pub fn golden_dir() -> std::path::PathBuf {

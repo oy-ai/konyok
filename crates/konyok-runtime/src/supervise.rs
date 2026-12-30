@@ -26,7 +26,7 @@
 //! side dropping its future: a mesh `cancel`, a deadline, a client gone) shuts the connection
 //! down, so the upstream sees its client go away and stops generating.
 
-use konyok_core::{Bytes, Error, MemoryUsage, Result};
+use konyok_core::{Bytes, Clock, Error, MemoryUsage, Result};
 use konyok_graph::{Model, ModelInfo, Upstream};
 use konyok_loader::arch::ModelFamily;
 use konyok_ops::NumericsProfile;
@@ -94,10 +94,16 @@ pub struct PeerSpec {
     /// its reservation anyway (with a warning).
     #[serde(default = "default_unload_timeout_s")]
     pub unload_timeout_s: u64,
+    /// How long the peer's answer that the model is loaded holds before it is asked again.
+    #[serde(default = "default_recheck_seconds")]
+    pub recheck_seconds: f64,
 }
 
 fn default_unload_timeout_s() -> u64 {
     120
+}
+fn default_recheck_seconds() -> f64 {
+    1.0
 }
 
 fn default_check() -> String {
@@ -160,10 +166,18 @@ fn only_port_vars(cmd: &str) -> bool {
 }
 
 /// Start the upstream (blocking until ready or failed). `bytes` is what the registry reserved.
-pub fn start(id: &str, spec: &UpstreamSpec, bytes: Bytes) -> Result<UpstreamModel> {
+///
+/// A peer is asked again and again on `clock`. A child process lives in real time, whatever clock
+/// the engine runs on.
+pub fn start(
+    id: &str,
+    spec: &UpstreamSpec,
+    bytes: Bytes,
+    clock: &Arc<dyn Clock>,
+) -> Result<UpstreamModel> {
     match spec {
         UpstreamSpec::Process(p) => start_process(id, p, bytes),
-        UpstreamSpec::Peer(p) => start_peer(id, p, bytes),
+        UpstreamSpec::Peer(p) => start_peer(id, p, bytes, clock),
     }
 }
 
@@ -186,9 +200,9 @@ fn is_free(port: u16) -> bool {
     TcpListener::bind(("127.0.0.1", port)).is_ok()
 }
 
-/// A free port of [`PORTS`]. This process gives none out twice until all had their turn, and two
+/// A free port of 127.0.0.1, from 20000 to 31999. This process gives none out twice until all had their turn, and two
 /// engines begin at different ones.
-fn free_port() -> Result<u16> {
+pub fn free_port() -> Result<u16> {
     static GIVEN: AtomicUsize = AtomicUsize::new(0);
     let first = std::process::id() as usize * 97;
     PORTS
@@ -307,7 +321,7 @@ fn start_on(id: &str, p: &ProcessSpec, bytes: Bytes, port: u16) -> Result<Upstre
                 p.ready_timeout_s
             )));
         }
-        std::thread::sleep(pause);
+        konyok_core::clock::pause(pause);
         pause = (pause * 2).min(Duration::from_millis(500));
     }
 }
@@ -317,11 +331,18 @@ fn start_on(id: &str, p: &ProcessSpec, bytes: Bytes, port: u16) -> Result<Upstre
 /// "already loaded" for one. After a timeout the peer may still be loading: the model is taken back
 /// out before the registry releases the reservation, or it would hold memory the engine no longer
 /// counts.
-fn start_peer(id: &str, p: &PeerSpec, bytes: Bytes) -> Result<UpstreamModel> {
+fn start_peer(
+    id: &str,
+    p: &PeerSpec,
+    bytes: Bytes,
+    clock: &Arc<dyn Clock>,
+) -> Result<UpstreamModel> {
     let base = parse_base(&p.url)?.0;
     let peer = PeerOwner {
         model: p.model.clone(),
         unload_timeout: Duration::from_secs(p.unload_timeout_s),
+        recheck: Duration::from_secs_f64(p.recheck_seconds),
+        clock: clock.clone(),
         seen: Mutex::new(None),
     };
     if peer_state(&base, &p.model).as_deref() != Some("loaded") {
@@ -339,7 +360,7 @@ fn start_peer(id: &str, p: &PeerSpec, bytes: Bytes) -> Result<UpstreamModel> {
                 "model {id:?}: peer load answered {code}"
             )));
         }
-        let deadline = Instant::now() + Duration::from_secs(p.ready_timeout_s);
+        let deadline = clock.now() + Duration::from_secs(p.ready_timeout_s);
         loop {
             match peer_state(&base, &p.model) {
                 Some(s) if s == "loaded" => break,
@@ -349,19 +370,19 @@ fn start_peer(id: &str, p: &PeerSpec, bytes: Bytes) -> Result<UpstreamModel> {
                 }
                 _ => {}
             }
-            if Instant::now() >= deadline {
+            if clock.now() >= deadline {
                 peer.unload(&base, id);
                 return Err(Error::Timeout(format!(
                     "model {id:?}: peer not loaded after {} s",
                     p.ready_timeout_s
                 )));
             }
-            std::thread::sleep(Duration::from_millis(250));
+            clock.sleep(PEER_LOOK);
         }
     }
     tracing::info!(model = %id, %base, "peer model loaded");
     if let Ok(mut s) = peer.seen.lock() {
-        *s = Some((Instant::now(), true));
+        *s = Some((clock.now(), true));
     }
     Ok(UpstreamModel {
         info: info(id, "peer"),
@@ -381,15 +402,18 @@ pub fn peer_reports_loaded(spec: &PeerSpec) -> bool {
         .is_some_and(|s| s == "loaded")
 }
 
-/// How long a peer liveness answer is reused (the registry asks under its state lock).
-const PEER_POLL: Duration = Duration::from_secs(1);
+/// Between two looks at a peer that loads or unloads a model; it sends no event.
+const PEER_LOOK: Duration = Duration::from_millis(100);
 
 /// The engine's hold on a model inside a router peer.
 struct PeerOwner {
     model: String,
     unload_timeout: Duration,
     /// Last liveness answer and when it was read.
-    seen: Mutex<Option<(Instant, bool)>>,
+    seen: Mutex<Option<(Duration, bool)>>,
+    /// How long that answer holds.
+    recheck: Duration,
+    clock: Arc<dyn Clock>,
 }
 
 impl PeerOwner {
@@ -400,14 +424,14 @@ impl PeerOwner {
     fn alive(&self, base: &str) -> bool {
         if let Ok(s) = self.seen.lock()
             && let Some((at, v)) = *s
-            && at.elapsed() < PEER_POLL
+            && self.clock.now().saturating_sub(at) < self.recheck
         {
             return v;
         }
         let v = peer_state_with(base, &self.model, Duration::from_secs(1))
             .is_some_and(|s| s == "loaded" || s == "loading");
         if let Ok(mut s) = self.seen.lock() {
-            *s = Some((Instant::now(), v));
+            *s = Some((self.clock.now(), v));
         }
         v
     }
@@ -425,13 +449,13 @@ impl PeerOwner {
         ) {
             tracing::warn!(model = %id, upstream = %base, %e, "peer unload");
         }
-        let deadline = Instant::now() + self.unload_timeout;
+        let deadline = self.clock.now() + self.unload_timeout;
         loop {
             match peer_state(base, &self.model) {
                 Some(s) if matches!(s.as_str(), "loaded" | "loading" | "unloading") => {}
                 _ => return,
             }
-            if Instant::now() >= deadline {
+            if self.clock.now() >= deadline {
                 tracing::warn!(
                     model = %id,
                     upstream = %base,
@@ -440,7 +464,7 @@ impl PeerOwner {
                 );
                 return;
             }
-            std::thread::sleep(Duration::from_millis(100));
+            self.clock.sleep(PEER_LOOK);
         }
     }
 }
@@ -590,7 +614,7 @@ impl ChildProc {
             signal_group(pid, Sig::Term);
             let until = Instant::now() + self.grace;
             while Instant::now() < until && self.exited().is_none() {
-                std::thread::sleep(Duration::from_millis(50));
+                konyok_core::clock::pause(Duration::from_millis(50));
             }
         }
         signal_group(pid, Sig::Kill);
@@ -1271,6 +1295,7 @@ fn dechunk(mut b: &[u8]) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use konyok_testkit::wait;
 
     #[test]
     fn ports_given_out_differ_and_lie_outside_the_ranges_of_the_system() {
@@ -1431,9 +1456,11 @@ mod tests {
         (listener, base)
     }
 
+    /// The server sends the next event only once the client has the one before.
     #[test]
     fn a_stream_reply_arrives_piece_by_piece() {
         let (l, base) = listen();
+        let (arrived, next) = std::sync::mpsc::channel();
         let server = std::thread::spawn(move || {
             let (mut c, _) = l.accept().unwrap();
             let mut buf = [0u8; 4096];
@@ -1444,35 +1471,33 @@ mod tests {
                 let ev = format!("data: {i}\n\n");
                 c.write_all(format!("{:x}\r\n{ev}\r\n", ev.len()).as_bytes())
                     .unwrap();
-                std::thread::sleep(Duration::from_millis(150));
+                next.recv().unwrap();
             }
             c.write_all(b"0\r\n\r\n").unwrap();
         });
-        let t = Instant::now();
-        let mut seen: Vec<(Duration, String)> = Vec::new();
+        let mut seen: Vec<String> = Vec::new();
         let mut head = None;
         http_stream(
             &base,
             "POST",
             "/v1/chat/completions",
             Some((b"{}", "application/json")),
-            Duration::from_secs(5),
+            wait::LIMIT,
             None,
             &mut |h| {
                 head = Some(h.clone());
                 true
             },
             &mut |d| {
-                seen.push((t.elapsed(), String::from_utf8_lossy(d).into_owned()));
+                seen.push(String::from_utf8_lossy(d).into_owned());
+                arrived.send(()).unwrap();
                 true
             },
         )
         .unwrap();
         server.join().unwrap();
         assert_eq!(head.unwrap().content_type, "text/event-stream");
-        let text: String = seen.iter().map(|(_, s)| s.as_str()).collect();
-        assert_eq!(text, "data: 0\n\ndata: 1\n\ndata: 2\n\n");
-        assert!(seen[0].0 < Duration::from_millis(120), "{seen:?}");
+        assert_eq!(seen, ["data: 0\n\n", "data: 1\n\n", "data: 2\n\n"]);
     }
 
     /// The server reads the request and never answers; it reports when its client goes away. An
@@ -1480,9 +1505,9 @@ mod tests {
     #[test]
     fn an_abort_closes_the_upstream_connection() {
         let (l, base) = listen();
+        let (arrived, request) = std::sync::mpsc::channel();
         let server = std::thread::spawn(move || {
             let (mut c, _) = l.accept().unwrap();
-            c.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
             let mut buf = [0u8; 4096];
             let mut got = Vec::new();
             loop {
@@ -1495,9 +1520,8 @@ mod tests {
                     break;
                 }
             }
-            let t = Instant::now();
-            let gone = matches!(c.read(&mut buf), Ok(0));
-            (got, gone && t.elapsed() < Duration::from_secs(5))
+            arrived.send(()).unwrap();
+            (got, matches!(c.read(&mut buf), Ok(0)))
         });
         let abort = HttpAbort::new();
         let req = {
@@ -1508,19 +1532,14 @@ mod tests {
                     "POST",
                     "/v1/chat/completions",
                     Some((b"{}", "application/json")),
-                    Duration::from_secs(30),
+                    wait::LIMIT,
                     Some(&abort),
                 )
             })
         };
-        std::thread::sleep(Duration::from_millis(200));
-        let t = Instant::now();
+        request.recv().unwrap();
         drop(AbortOnDrop::new(abort.clone()));
         let r = req.join().unwrap();
-        assert!(
-            t.elapsed() < Duration::from_secs(2),
-            "the blocked read returned"
-        );
         assert!(
             matches!(r, Err(Error::Timeout(ref m)) if m.contains("cancelled")),
             "{r:?}"

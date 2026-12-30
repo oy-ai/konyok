@@ -50,7 +50,7 @@ fn json(o: &Output) -> serde_json::Value {
 }
 
 fn tmp(tag: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!(
+    let d = konyok_testkit::tiny::temp_root().join(format!(
         "konyok-engine-pullcli-{tag}-{}",
         std::process::id()
     ));

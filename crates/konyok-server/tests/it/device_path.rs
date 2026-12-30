@@ -310,7 +310,7 @@ struct Dir(PathBuf);
 impl Dir {
     fn new() -> Dir {
         static SEQ: AtomicUsize = AtomicUsize::new(0);
-        let d = std::env::temp_dir().join(format!(
+        let d = konyok_testkit::tiny::temp_root().join(format!(
             "konyok-server-device-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::SeqCst)
@@ -623,7 +623,7 @@ async fn a_conversation_outlives_its_model_and_its_server() {
     let named = |more: &str| {
         let extra = format!(
             "[model.options.extra]\nprompt_cache_dir = \"{}\"\n\
-             prompt_cache_disk_free_mib = 0\n{more}\n",
+             prompt_cache_disk_free_mib = 0\nprompt_cache_disk_min_tokens = 0\n{more}\n",
             folder.0.join("cache").display()
         );
         serve(&folder, &extra, ServerOptions::default())

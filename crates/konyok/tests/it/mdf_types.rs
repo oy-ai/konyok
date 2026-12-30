@@ -45,7 +45,8 @@ fn tiny(id: &str) -> PathBuf {
         dims.iter().map(|(k, v)| (k.as_str(), v.clone())).collect();
     let yaml = std::fs::read_to_string(root().join(format!("models/{id}.mdf.yaml"))).unwrap();
     let bytes = konyok_mdf::tiny::tiny_gguf(&yaml, &dims, &|_| GgmlType::F32, 3).unwrap();
-    let dir = std::env::temp_dir().join(format!("konyok-mdf-types-{}", std::process::id()));
+    let dir =
+        konyok_testkit::tiny::temp_root().join(format!("konyok-mdf-types-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let p = dir.join(format!("{id}.gguf"));
     std::fs::write(&p, bytes).unwrap();

@@ -346,7 +346,7 @@ struct Dir(PathBuf);
 
 impl Dir {
     fn new(tag: &str) -> Dir {
-        let d = std::env::temp_dir().join(format!(
+        let d = konyok_testkit::tiny::temp_root().join(format!(
             "konyok-server-{}-{tag}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::SeqCst)

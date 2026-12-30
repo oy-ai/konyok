@@ -7,7 +7,7 @@
 use super::attach::{Attached, Part};
 use super::cx::PlanLoad;
 use super::load::Entry;
-use super::opts::Opts;
+use super::opts::{AUTO_SLOTS, Opts};
 use super::state::{Seq, Tail};
 use super::vision::PlanVision;
 use konyok_cache::kvpool::RegionPool;
@@ -138,7 +138,37 @@ impl PlanModel {
     /// dropped before anything of it is mapped or allocated; a model without a head plans no rows
     /// for drafts.
     /// The buffers hold a decode call of [`Opts::call_rows`] rows also when a prefill call has fewer.
+    /// A second draft nobody asked for is left out where its states do not fit well ([`second_fits`]).
     pub fn load(r: Resolved, src: Arc<dyn WeightSource>, o: Opts) -> Result<PlanModel> {
+        let room = guarded_room();
+        let one = Opts {
+            one_draft: true,
+            ..o.clone()
+        };
+        match Self::load_for(r.clone(), src.clone(), o) {
+            Ok(model) if model.keeps_drafts(room) => Ok(model),
+            Ok(_) | Err(Error::OutOfMemory(_)) => Self::load_for(r, src, one),
+            Err(other) => Err(other),
+        }
+    }
+    /// Whether the states of the drafts this model was planned for may stay, with `room` bytes left.
+    fn keeps_drafts(&self, room: Option<u64>) -> bool {
+        let asked = self.opts.one_draft || self.opts.draft_max.is_some();
+        if asked || self.r.spec.mode != konyok_mdf::schema::SpecMode::Off {
+            return true;
+        }
+        let kept = |state: u32, part: u8| {
+            let mut tails = self.tails.iter();
+            tails.any(|&(s, p, tail)| (s, p) == (state, part) && tail == Tail::Verify)
+        };
+        let parts = self.seqs[0].parts().iter();
+        let states: u64 = parts
+            .filter(|part| kept(part.0, part.1))
+            .map(|part| part.3)
+            .sum();
+        second_fits(states, self.seqs.len(), room)
+    }
+    fn load_for(r: Resolved, src: Arc<dyn WeightSource>, o: Opts) -> Result<PlanModel> {
         let call_rows = o.call_rows();
         let mut m = Self::header(r, src, o.ubatch.max(call_rows), o.n_ctx)?;
         m.opts = o;
@@ -247,14 +277,9 @@ impl PlanModel {
     /// admitted the weights before the load). Without a guard budget: one. A model whose single
     /// sequence takes more than the guard leaves does not load.
     fn auto_slots(&self, most: usize) -> Result<usize> {
-        let guard = konyok_memguard::MemGuard::global();
-        if !guard.config().enabled {
-            return Ok(1);
-        }
-        let Ok(budget) = guard.budget("metal:0") else {
+        let Some(room) = guarded_room() else {
             return Ok(1);
         };
-        let room = budget.room().0;
         let context = self.opts.n_ctx.next_multiple_of(POOL_ALIGN);
         slots_in(room, self.seqs[0].parts(), context, most).ok_or_else(|| {
             Error::OutOfMemory(format!(
@@ -506,6 +531,25 @@ fn pool_positions(asked: usize, slots: usize, context: usize) -> usize {
         asked.max(slots * region)
     } else {
         asked.next_multiple_of(POOL_ALIGN).max(region)
+    }
+}
+
+/// The bytes the memory guard allows a Metal allocation now; `None` without a guard budget.
+fn guarded_room() -> Option<u64> {
+    let guard = konyok_memguard::MemGuard::global();
+    if !guard.config().enabled {
+        return None;
+    }
+    guard.budget("metal:0").ok().map(|budget| budget.room().0)
+}
+
+/// Whether each of `slots` sequences may hold `states` bytes for taking back two drafts: the second
+/// draft, about half of them, serves only a request alone, so it may take an eighth of the `room`.
+/// Without a known room it may with at most [`AUTO_SLOTS`] slots.
+fn second_fits(states: u64, slots: usize, room: Option<u64>) -> bool {
+    match room {
+        Some(room) => (states / 2).saturating_mul(slots as u64) <= room / 8,
+        None => slots <= AUTO_SLOTS,
     }
 }
 
@@ -858,8 +902,8 @@ mod plugged;
 #[cfg(test)]
 mod tests {
     use super::{
-        Opts, POOL_ALIGN, PlanModel, TopsSelect, plugged, pool_positions, refuse_unused_precision,
-        slots_in,
+        AUTO_SLOTS, Opts, POOL_ALIGN, PlanModel, TopsSelect, plugged, pool_positions,
+        refuse_unused_precision, second_fits, slots_in,
     };
     use konyok_cache::kvpool::RegionPool;
     use konyok_mdf::{Limits, MdfRegistry, resolved::Sources};
@@ -909,6 +953,11 @@ mod tests {
     fn slots_by_room() {
         let parts = [(0, 0, 4, 100), (0, 1, 0, 60), (3, 0, 6, 0)];
         let sequence = 10 * 32 + 160;
+        assert!(second_fits(128 << 20, 64, Some(32 << 30)));
+        assert!(!second_fits(128 << 20, 65, Some(32 << 30)));
+        assert!(second_fits(128 << 20, AUTO_SLOTS, None));
+        assert!(!second_fits(128 << 20, AUTO_SLOTS + 1, None));
+        assert!(second_fits(0, 64, Some(0)), "no recurrent state");
         assert_eq!(slots_in(16 * sequence, &parts, 32, 8), Some(8));
         assert_eq!(slots_in(16 * sequence - 1, &parts, 32, 8), Some(7));
         assert_eq!(slots_in(u64::MAX, &parts, 32, 8), Some(8));

@@ -116,7 +116,7 @@ pub fn serve_from_env() -> bool {
         .map(Duration::from_millis)
     {
         std::thread::spawn(move || {
-            std::thread::sleep(after);
+            konyok_core::clock::pause(after);
             std::process::exit(3);
         });
     }

@@ -48,7 +48,8 @@ fn model_in(
     let yaml = konyok_mdf::MdfRegistry::require(arch).unwrap().def().yaml;
     static FILES: AtomicUsize = AtomicUsize::new(0);
     let file = FILES.fetch_add(1, Ordering::Relaxed);
-    let path = std::env::temp_dir().join(format!("fixed-{}-{file}.gguf", std::process::id()));
+    let path =
+        konyok_testkit::tiny::temp_root().join(format!("fixed-{}-{file}.gguf", std::process::id()));
     std::fs::write(
         &path,
         konyok_mdf::tiny::tiny_gguf(yaml, &dims, format, 7).unwrap(),

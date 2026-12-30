@@ -22,7 +22,8 @@ fn tune_cache(env: &[(&str, &str)], args: &[&str]) -> Vec<String> {
 }
 
 fn config(name: &str, body: &str) -> String {
-    let file = std::env::temp_dir().join(format!("konyok-tune-{name}-{}.toml", std::process::id()));
+    let file = konyok_testkit::tiny::temp_root()
+        .join(format!("konyok-tune-{name}-{}.toml", std::process::id()));
     std::fs::write(&file, body).unwrap();
     file.to_str().unwrap().to_string()
 }

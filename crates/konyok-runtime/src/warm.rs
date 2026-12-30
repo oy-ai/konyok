@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// The files a model reads at load: [`members`] — the architecture's answer (weight shards,
 /// compose members, attachment files, the `*.mdf.yaml` itself; on error the weight shards of
@@ -635,6 +635,37 @@ pub struct WarmState {
     pub last: Option<WarmReport>,
 }
 
+/// How many loads run now.
+#[derive(Debug, Default)]
+pub struct Loads {
+    running: std::sync::Mutex<usize>,
+    ended: std::sync::Condvar,
+}
+
+impl Loads {
+    fn running(&self) -> std::sync::MutexGuard<'_, usize> {
+        self.running
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    pub fn begin(&self) {
+        *self.running() += 1;
+    }
+
+    pub fn end(&self) {
+        *self.running() -= 1;
+        self.ended.notify_all();
+    }
+
+    /// Wait until no load runs.
+    pub fn wait_for_none(&self) {
+        let _none = self
+            .ended
+            .wait_while(self.running(), |running| *running > 0);
+    }
+}
+
 /// The background warmer: one worker thread reading one model's files at a time
 /// ([`warm`]), paused while a scheduled model loads (it would compete for the SSD and the memory
 /// the load needs).
@@ -644,12 +675,12 @@ pub struct Warmer {
     files: Vec<Vec<PathBuf>>,
     tx: std::sync::Mutex<Option<std::sync::mpsc::Sender<usize>>>,
     stop: std::sync::Arc<AtomicBool>,
-    /// Loads of scheduled models running now (the worker waits while > 0).
-    pub loading: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    /// Loads of scheduled models running now (the worker waits for their end).
+    pub loading: std::sync::Arc<Loads>,
     state: std::sync::Arc<std::sync::Mutex<Vec<WarmState>>>,
     habits: std::sync::Mutex<Habits>,
     habits_dirty: AtomicBool,
-    last_used: std::sync::Mutex<Vec<Option<Instant>>>,
+    last_used: std::sync::Mutex<Vec<Option<Duration>>>,
 }
 
 impl Warmer {
@@ -673,7 +704,7 @@ impl Warmer {
         ));
         let files: Vec<Vec<PathBuf>> = models.iter().map(|(_, f)| f.clone()).collect();
         let stop = Arc::new(AtomicBool::new(false));
-        let loading = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let loading = Arc::new(Loads::default());
         let n = files.len();
         let tx = if cfg.enabled {
             let (tx, rx) = std::sync::mpsc::channel::<usize>();
@@ -683,9 +714,7 @@ impl Warmer {
                 .name("konyok-warm".into())
                 .spawn(move || {
                     while let Ok(i) = rx.recv() {
-                        while ld.load(Ordering::Relaxed) > 0 {
-                            std::thread::sleep(std::time::Duration::from_millis(500));
-                        }
+                        ld.wait_for_none();
                         sp.store(false, Ordering::Relaxed);
                         if let Ok(mut g) = st.lock() {
                             g[i].queued = false;
@@ -780,11 +809,11 @@ impl Warmer {
     }
 
     /// A request for model `i` (`id`) arrived: habits and recency.
-    pub fn record_use(&self, i: usize, id: &str) {
+    pub fn record_use(&self, i: usize, id: &str, now: Duration) {
         if let Ok(mut l) = self.last_used.lock()
             && let Some(x) = l.get_mut(i)
         {
-            *x = Some(Instant::now());
+            *x = Some(now);
         }
         if self.cfg.habits
             && let Ok(mut h) = self.habits.lock()
@@ -796,14 +825,14 @@ impl Warmer {
 
     /// Models worth keeping warm now, of those not resident (`hot[i]` false): used within
     /// `keep_warm_s`, or a habit of this hour or the next.
-    pub fn due(&self, hot: &[bool]) -> Vec<usize> {
-        let keep = std::time::Duration::from_secs(self.cfg.keep_warm_s);
+    pub fn due(&self, hot: &[bool], now: Duration) -> Vec<usize> {
+        let keep = Duration::from_secs(self.cfg.keep_warm_s);
         let recent: Vec<bool> = self
             .last_used
             .lock()
             .map(|l| {
                 l.iter()
-                    .map(|t| t.is_some_and(|t| t.elapsed() <= keep))
+                    .map(|t| t.is_some_and(|t| now.saturating_sub(t) <= keep))
                     .collect()
             })
             .unwrap_or_default();
@@ -894,7 +923,7 @@ mod tests {
             if left <= kept || start.elapsed().as_secs() >= 10 {
                 return left;
             }
-            std::thread::sleep(std::time::Duration::from_millis(50));
+            konyok_core::clock::pause(std::time::Duration::from_millis(50));
         }
     }
 

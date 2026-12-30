@@ -178,7 +178,8 @@ wq = "blk.{i}.attn_q.weight"
 /// Weight maps are private and read-only.
 #[test]
 fn mapped_file_reads_back() {
-    let dir = std::env::temp_dir().join(format!("konyok-hostile-{}", std::process::id()));
+    let dir =
+        konyok_testkit::tiny::temp_root().join(format!("konyok-hostile-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let p = dir.join("m.gguf");
     let mut w = GgufWriter::new();
