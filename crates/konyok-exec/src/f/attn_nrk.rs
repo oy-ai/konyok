@@ -26,7 +26,7 @@ use crate::f::attn::{
     profile_inputs, rope_of, rope_ok, seq_positions, wbound,
 };
 use crate::f::attn_kv::view;
-use crate::f::shared::{Projection, bound_node, prepared, prologue, put_kv_version, seq_cache};
+use crate::f::shared::{Projection, bound_node, computes, prepared, prologue, put_kv_version, seq_cache};
 use crate::seams::{self, Kernel, KvQ8};
 use burn::tensor::Tensor;
 use konyok_attn::rope::{FreqConvention, RopeParams, text_pos};
@@ -61,7 +61,7 @@ struct NrkParts {
 }
 
 fn guard(_k: &K, m: &Match, cx: &SelectCx<'_>) -> bool {
-    guard_ok(m, cx.g).unwrap_or(false)
+    guard_ok(m, cx.g).unwrap_or(false) && computes(cx.g, m, "gate", "fn", "sigmoid")
 }
 
 /// The block has the plugin's shape (see the module doc): `f::nrk::pair` finds the match's own q
@@ -331,7 +331,7 @@ fn run(k: &K, m: &Match, p: &Prep, cx: &mut RunCx<'_, '_>) -> Result<Ran> {
     if !ab.gated {
         return output.write(&mut px, step.root, attn);
     }
-    if let Some(args) = output.hadamard(&px.pass, attn.dims()[0]) {
+    if let Some(args) = output.hadamard(&px.pass) {
         let fused = time(Op::Other, &dev, || {
             konyok_ops::tensor::gate_hadamard(&attn, &projected, hd, 2 * hd, hd, &args)
         })?;

@@ -1,4 +1,4 @@
-//! konyok patch (HH-PATCH.md): resource limits for templates that come from untrusted files.
+//! konyok patch (PATCHES.md): resource limits for templates that come from untrusted files.
 //!
 //! Chat templates ship inside model files, so a template is attacker-controlled input. Fuel bounds
 //! the number of instructions; this module bounds what a single instruction can produce and how much

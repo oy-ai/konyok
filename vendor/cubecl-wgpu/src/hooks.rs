@@ -1,4 +1,4 @@
-//! Extension hooks (konyok patch, `HH-PATCH.md`). The native Metal encoder ([`crate::native`])
+//! Extension hooks (konyok patch, `PATCHES.md`). The native Metal encoder ([`crate::native`])
 //! and per-dispatch timestamps ([`crate::stamps`]) reach the launch path only through these
 //! traits, installed once per process before the first device is created (their `install`).
 //! Nothing installed: upstream behaviour.

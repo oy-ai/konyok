@@ -7,8 +7,15 @@
 //! `std::alloc::System` and is counted here.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+#![allow(
+    dead_code,
+    unused_imports,
+    reason = "without a CubeCL runtime there is no device to load on, and both tests are gone"
+)]
 
+#[path = "it/common/mod.rs"]
 mod common;
+#[path = "it/m5/mod.rs"]
 mod m5;
 
 use common::*;
@@ -118,11 +125,13 @@ fn converted_matrix_bytes() -> usize {
     up.max(down)
 }
 
-/// After the load the converted model holds at most a little more than the stored one, and its
-/// peak during the load is the stored one plus the largest converted matrix.
-#[test]
-fn memory_equals_the_stored_file() {
-    common::region::on_cube(memory_equals_the_stored_file_body);
+konyok_backend::with_cube! {
+    /// After the load the converted model holds at most a little more than the stored one, and its
+    /// peak during the load is the stored one plus the largest converted matrix.
+    #[test]
+    fn memory_equals_the_stored_file() {
+        common::region::on_cube(memory_equals_the_stored_file_body);
+    }
 }
 
 fn memory_equals_the_stored_file_body() {
@@ -150,10 +159,12 @@ fn memory_equals_the_stored_file_body() {
     );
 }
 
-/// The two models give the same logits, bit for bit: 9 prompt tokens, then 4 single ones.
-#[test]
-fn scores_stay_equal() {
-    common::region::on_cube(scores_stay_equal_body);
+konyok_backend::with_cube! {
+    /// The two models give the same logits, bit for bit: 9 prompt tokens, then 4 single ones.
+    #[test]
+    fn scores_stay_equal() {
+        common::region::on_cube(scores_stay_equal_body);
+    }
 }
 
 fn scores_stay_equal_body() {

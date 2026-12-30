@@ -10,7 +10,7 @@ credit "konyok (https://github.com/oy-ai/konyok)" where your product shows its c
 Vendored and ported third-party code keeps its own license. Our modifications
 to vendored third-party code (vendor/) are licensed under that code's own
 license, not under Apache-2.0 alone; each vendored directory keeps its
-original LICENSE files and a patch log (HH-PATCH.md, METAL4.md, README.md).
+original LICENSE files and a patch log (PATCHES.md, METAL4.md, README.md).
 
 This product includes software developed by:
 
@@ -88,7 +88,7 @@ Details:
    is minijinja 3.0.5 from crates.io, MODIFIED by the konyok contributors
    (resource limits for chat templates read from untrusted model files: a work
    budget, string/container size caps, a nesting limit); every hunk is listed
-   in vendor/minijinja/HH-PATCH.md and marked "konyok patch" in the changed
+   in vendor/minijinja/PATCHES.md and marked "konyok patch" in the changed
    files. Its LICENSE file is kept in that directory, and the modifications
    are under the same Apache-2.0 terms.
 
@@ -101,7 +101,7 @@ Details:
 7. Burn - Copyright (c) 2022 Nathaniel Simard & Burn Framework Contributors -
    MIT OR Apache-2.0. vendor/burn-dispatch is burn-dispatch 0.22.1 from
    crates.io, MODIFIED by the konyok contributors (only its Cargo.toml: the
-   optional burn-tch dependency is dropped, see HH-PATCH.md there). The
+   optional burn-tch dependency is dropped, see PATCHES.md there). The
    published crate ships no license files; the two in that directory are
    Burn's own, unchanged, from the same upstream commit.
 

@@ -24,7 +24,7 @@ use cubecl_core::{
 
 #[op_interface_impl]
 impl LowerOp for Dp4aOp {
-    // konyok patch (HH-PATCH.md): NVPTX scalars stay for `ToLLVMDialect` (the hardware dp4a)
+    // konyok patch (PATCHES.md): NVPTX scalars stay for `ToLLVMDialect` (the hardware dp4a)
     fn should_lower(&self, ctx: &Context) -> bool {
         !dp4a_native(self, ctx)
     }

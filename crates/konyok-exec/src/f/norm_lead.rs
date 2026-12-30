@@ -102,7 +102,7 @@ pub(crate) fn norm_in(
     let dev = a.device();
     if let Some(lead) = lead
         && let Some(h) = lead
-            .device_hadamard_for(a.dims()[0], pass.adapters)
+            .device_hadamard()
             .filter(|_| prologue(pass))
             .map(|mut h| {
                 let keep = !konyok_ops::knobs::run::get().skip_normed;

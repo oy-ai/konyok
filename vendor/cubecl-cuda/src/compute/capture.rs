@@ -32,7 +32,7 @@ impl GraphDriver for Cuda {
     fn begin(stream: &mut Stream) -> Result<(), ServerError> {
         // SAFETY: `stream.sys` is a valid CUDA stream; the capture records every
         // launch issued on it until `cuStreamEndCapture`.
-        // HH-PATCH (R03-why): THREAD_LOCAL instead of GLOBAL. In GLOBAL mode an
+        // konyok patch (R03-why): THREAD_LOCAL instead of GLOBAL. In GLOBAL mode an
         // unsafe call (cuMemAlloc, a synchronous copy, a sync) from ANY thread of
         // the process while the capture is open invalidates it; konyok runs
         // several models on several threads, and a model load / free on another
@@ -99,7 +99,7 @@ unsafe fn instantiate_recording(
     doomed: Option<ServerError>,
 ) -> Result<Executable, ServerError> {
     unsafe {
-        // HH-PATCH (R03-why): the capture status before closing it, named in
+        // konyok patch (R03-why): the capture status before closing it, named in
         // the error when the close fails (ACTIVE / INVALIDATED / NONE).
         let mut cap_status =
             cudarc::driver::sys::CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE;

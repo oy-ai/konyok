@@ -34,7 +34,7 @@ impl GdnParts {
         let z = z.reshape([t * nv, d]);
         let fused = match self
             .ssm_out
-            .device_hadamard_for(t, pass.adapters)
+            .device_hadamard()
             .filter(|_| prologue(pass))
         {
             Some(h) => konyok_ops::profile::time(Op::Norm, &device, || {

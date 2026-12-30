@@ -41,7 +41,7 @@ impl ExclusivePools {
         Self::with_range(properties, MIN_BUCKET_SIZE, properties.max_page_size, 0)
     }
 
-    /// konyok patch (vendor/cubecl-server/HH-PATCH.md): buckets from `min_size` to `max_size`,
+    /// konyok patch (vendor/cubecl-server/PATCHES.md): buckets from `min_size` to `max_size`,
     /// addressed from pool index `base` on.
     pub fn with_range(properties: &MemoryDeviceProperties, min_size: u64, max_size: u64, base: u8) -> Self {
         let buckets = bucket_sizes(min_size, max_size, properties.alignment)

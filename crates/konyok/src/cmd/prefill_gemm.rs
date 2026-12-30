@@ -6,8 +6,9 @@
 //! - `int8` (default since 2026-12-02, perf-all: "everything that wins"): activations int8 per
 //!   token (absmax / 127) on the int8 matrix units; bonsai-27B pp512 ~1560-1730 t/s on the M5
 //!   Ultra. Lossy: next-token KL ~1.2e-4 vs f32 (research/quake-tricks/bit-hacks).
-//! - `half`: activations rounded to half, one matmul per tile. The same precision class as
-//!   llama.cpp's Metal `kernel_mul_mm`; pp512 ~1400 t/s.
+//! - `half`: activations scaled per token by a power of two and rounded to half, one matmul per
+//!   tile. The precision class of llama.cpp's Metal `kernel_mul_mm`, without its overflow above
+//!   65504; pp512 ~1400 t/s before the scale was added.
 //! - `hilo`: f32-accurate (activations as hi + lo halves, two matmuls, f32 accumulation): the
 //!   11-09 bring-up numerics with no drift; pp512 ~916 t/s.
 //! - `half-big` (half only for weights with a side >= 16384) and `off` (the simdgroup f32 GEMM):

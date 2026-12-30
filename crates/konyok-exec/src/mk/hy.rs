@@ -202,9 +202,6 @@ impl Hp {
     pub fn kv_row(&self) -> usize {
         self.kv_lora + self.n_rot
     }
-    pub fn is_moe(&self, il: usize) -> bool {
-        il >= self.n_dense_lead
-    }
 }
 
 /// The engine's knobs (`KONYOK_HY4_*`; `hy:metal.rs` `Engine` fields, read in `Engine::new`).

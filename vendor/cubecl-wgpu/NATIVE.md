@@ -4,7 +4,7 @@ Feature `native` of this crate (via konyok-wgpu-ext `native`: konyok-backend / k
 `CUBECL_WGPU_NATIVE=0` keeps the upstream wgpu encoding path (A/B in one binary). Code:
 `src/native.rs`, installed by `native::install()` into the hooks
 (`src/hooks.rs`, called from `src/compute/{stream,storage,server}.rs`; every
-hunk is listed in `HH-PATCH.md`).
+hunk is listed in `PATCHES.md`).
 
 Why: a `sample` of a bonsai-27B decode (tg128) put the device-server thread, which every launch and
 allocation round-trips through, at ~50 % in wgpu encoding: `create_bind_group` per launch,

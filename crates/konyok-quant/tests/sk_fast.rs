@@ -8,7 +8,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 konyok_backend::with_cube! {
-    #[path = "sk_common/mod.rs"]
+    #[path = "it/sk_common/mod.rs"]
     mod sk_common;
 
     use konyok_quant::sk::gemv::SkArgs;

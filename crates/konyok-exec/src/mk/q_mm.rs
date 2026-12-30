@@ -22,7 +22,7 @@ use konyok_core::Result;
 use konyok_quant::cube::kq::KqFmt;
 use konyok_quant::cube::tensor_ops::TopsTile;
 
-/// The smallest weight (bytes) a decode call of several sequences reads once for all its rows.
+/// The smallest weight (bytes) a decode call reads once for all its rows.
 const ROWS_MIN_BYTES: usize = 16 << 20;
 
 /// `Engine::mm`: `out = w · x` over `nt` rows of stride `xs` floats.
@@ -57,7 +57,7 @@ pub(crate) fn mm_act<W>(
         let product = Product { weight: w, out };
         return eight_bit_rows::launch(e, &product, None, x, xs, nt, act);
     }
-    if in_groups(c, e, &[w], xs, nt)? {
+    if in_groups(c, &[w], xs, nt)? {
         for (first, count) in q::row_groups(nt, GEMV_T) {
             let (input, output) = (from_row(x, first, xs * 4), from_row(out, first, rows * 4));
             mm_act(c, e, w, &input, xs, &output, count, act)?;
@@ -227,7 +227,6 @@ fn product_kernel<W>(c: &Cx<W>, e: &mut QEnc<'_>, entry: &str, source: &str) -> 
 /// ([`q::row_groups`]): there are more, and no kernel reads a weight once for all of them.
 pub(crate) fn in_groups<W>(
     c: &Cx<W>,
-    e: &QEnc<'_>,
     weights: &[&Wt],
     stride: usize,
     nt: usize,
@@ -238,8 +237,8 @@ pub(crate) fn in_groups<W>(
     let bytes = weights.iter().map(|w| w.rows * w.n_expert * w.rb).sum();
     for w in weights {
         let eight_bit = tmulti(GEMV_T) && w.ty == Q8_0 && w.k.is_multiple_of(32);
-        let grouped = rows_entry(e, w, bytes, stride, GEMV_T)?.is_some()
-            && rows_entry(e, w, bytes, stride, nt)?.is_none();
+        let grouped = rows_entry(w, bytes, stride, GEMV_T)?.is_some()
+            && rows_entry(w, bytes, stride, nt)?.is_none();
         if !eight_bit && !grouped {
             return Ok(false);
         }
@@ -281,17 +280,16 @@ fn multi_row_q8(
     Ok(())
 }
 
-/// The kernel that reads `weight` once for the `nt` rows of a decode call of several sequences
-/// ([`gemv_rows`]; `None`: the rows run one by one), when the weights read together hold `bytes`. One
-/// sequence keeps the launches of its call.
+/// The kernel that reads `weight` once for the `nt` rows of a decode call, those of several sequences
+/// or the drafts of one ([`gemv_rows`]; `None`: the rows run one by one), when the weights read
+/// together hold `bytes`.
 pub(crate) fn rows_entry(
-    e: &QEnc<'_>,
     weight: &Wt,
     bytes: usize,
     stride: usize,
     nt: usize,
 ) -> Result<Option<&'static str>> {
-    if e.e.seqs().len() <= 1 || nt < 2 || bytes < ROWS_MIN_BYTES || !stride.is_multiple_of(4) {
+    if nt < 2 || bytes < ROWS_MIN_BYTES || !stride.is_multiple_of(4) {
         return Ok(None);
     }
     Ok(gemv_rows::entry(weight.fmt()?, nt))
@@ -345,7 +343,7 @@ fn gemv(
     rows: usize,
     act: (u64, f32),
 ) -> Result<()> {
-    if let Some(entry) = rows_entry(e, w, rows * w.rb, xs, nt)? {
+    if let Some(entry) = rows_entry(w, rows * w.rb, xs, nt)? {
         return gemv_once(e, entry, w, x, xs, out, nt, act);
     }
     let pipeline = e.pso(&format!("q_gemv_{}", f.tag()))?;

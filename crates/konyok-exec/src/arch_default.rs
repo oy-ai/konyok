@@ -8,7 +8,7 @@
 //! TOML spec carried); resolution, estimate and load are [`GraphArch`]'s, so the model runs as a
 //! [`crate::GraphModel`] (attachments, `extra["mdf"]` patches, vision included).
 //!
-//! Ids switched so far: `qwen35`, `qwen3`, `toyllama`, `dory`, `qwen35moe`, `gemma4`.
+//! Ids switched so far: `qwen35`, `qwen3`, `toyllama`, `dory`, `dory2`, `qwen35moe`, `gemma4`.
 //!
 //! The served models are data: `arch/served.list` (one line per model: id, executor, resolve,
 //! replay), read by `build.rs` into `$OUT_DIR/served.rs` — `TOML` (the TOML specs the old

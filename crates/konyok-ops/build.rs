@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! konyok M4-C1: finds the files of the task directories (`src/<dir>/*.rs`) and writes one `mod`
-//! line per file to `$OUT_DIR/<name>.rs`: a task adds a launcher, decoder or keep-or-kill case by
+//! line per file to `$OUT_DIR/<name>.rs`: a launcher is added by
 //! adding a file ( §6.0).
 
 use std::fmt::Write as _;

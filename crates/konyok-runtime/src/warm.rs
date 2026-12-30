@@ -94,54 +94,42 @@ const WINDOW: usize = 1 << 30;
 
 #[cfg(unix)]
 fn page_size() -> usize {
-    // SAFETY: plain query.
-    let p = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
-    if p > 0 { p as usize } else { 16384 }
+    rustix::param::page_size()
 }
 
 /// A read-only mapping of one window of a file (unmapped on drop).
 #[cfg(unix)]
 struct Map {
-    ptr: *mut libc::c_void,
-    len: usize,
+    mapping: memmap2::Mmap,
 }
 
 #[cfg(unix)]
 impl Map {
     fn new(f: &std::fs::File, off: usize, len: usize) -> Option<Map> {
-        use std::os::fd::AsRawFd;
-        // SAFETY: a fresh shared read-only mapping of an open file; checked for MAP_FAILED.
-        let ptr = unsafe {
-            libc::mmap(
-                std::ptr::null_mut(),
-                len,
-                libc::PROT_READ,
-                libc::MAP_SHARED,
-                f.as_raw_fd(),
-                off as libc::off_t,
-            )
-        };
-        (ptr != libc::MAP_FAILED).then_some(Map { ptr, len })
+        let mut options = memmap2::MmapOptions::new();
+        options.offset(off as u64);
+        options.len(len);
+        // SAFETY: read-only map of an open file window; nothing truncates it while mapped.
+        let mapping = unsafe { options.map(f) }.ok()?;
+        Some(Map { mapping })
     }
 
     /// Residency of every page (bit 0 = in core).
     fn incore(&self) -> Vec<u8> {
         let pg = page_size();
-        let mut v = vec![0u8; self.len.div_ceil(pg)];
+        let mut v = vec![0u8; self.mapping.len().div_ceil(pg)];
         // SAFETY: `v` has one byte per page of the mapping.
-        let r = unsafe { libc::mincore(self.ptr, self.len, v.as_mut_ptr().cast()) };
+        let r = unsafe {
+            libc::mincore(
+                self.mapping.as_ptr().cast_mut().cast::<libc::c_void>(),
+                self.mapping.len(),
+                v.as_mut_ptr().cast(),
+            )
+        };
         if r != 0 {
             v.fill(0);
         }
         v
-    }
-}
-
-#[cfg(unix)]
-impl Drop for Map {
-    fn drop(&mut self) {
-        // SAFETY: our own mapping.
-        unsafe { libc::munmap(self.ptr, self.len) };
     }
 }
 
@@ -211,7 +199,13 @@ pub fn evict(files: &[PathBuf]) -> u64 {
             let w = (len - off).min(WINDOW);
             if let Some(m) = Map::new(&f, off, w) {
                 // SAFETY: our own mapping; MS_INVALIDATE discards its clean cached pages.
-                unsafe { libc::msync(m.ptr, m.len, libc::MS_INVALIDATE | libc::MS_SYNC) };
+                unsafe {
+                    libc::msync(
+                        m.mapping.as_ptr().cast_mut().cast::<libc::c_void>(),
+                        m.mapping.len(),
+                        libc::MS_INVALIDATE | libc::MS_SYNC,
+                    )
+                };
                 done += w as u64;
             }
             off += w;

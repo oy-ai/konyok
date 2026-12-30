@@ -24,7 +24,8 @@ use super::state::StatesOf;
 use konyok_cache::kvpool::RegionPool;
 use konyok_core::{Bytes, Error, ErrorKind, Result};
 use konyok_graph::{
-    DeviceDecode, DeviceSampling, DraftSrc, ResumeCounters, Snap, Verified, VerifyCall,
+    DeviceDecode, DeviceSampling, DraftSrc, ResumeCounters, SectionLayout, Snap, Verified,
+    VerifyCall,
 };
 use konyok_ir::kernel::{BufId, BufRef, Encoder, HostIo, Io, RowChains, StepCx};
 use konyok_ir::ty::{Dim, SeqRows};
@@ -61,6 +62,10 @@ pub trait CallDev: Send + std::fmt::Debug {
         hist: &[u32],
         emit: &mut dyn FnMut(&mut dyn Encoder) -> Result<()>,
     ) -> Result<()>;
+    /// [`DeviceDecode::fixed_kernels`]. Default: a tuner picks them.
+    fn fixed_kernels(&self) -> Option<String> {
+        None
+    }
     /// The memory the device holds for the model. Default: none.
     fn memory(&self) -> konyok_plan::plan::Bytes {
         konyok_plan::plan::Bytes::default()
@@ -1514,6 +1519,24 @@ impl DeviceDecode for PlanModel {
         usize::try_from(self.seq().snapshot_bytes(lo, hi) + verify)
             .ok()
             .and_then(|bytes| bytes.checked_add(4 * hi))
+    }
+    /// Nothing is known when a request may resume after decoded rows: what it runs again gives
+    /// other bits than the rows that were there.
+    fn snapshot_layout(&self) -> Vec<SectionLayout> {
+        if self.opts.resume_after_decode {
+            return Vec::new();
+        }
+        let tokens = SectionLayout {
+            ratio: 1,
+            pooled: 4,
+            ..SectionLayout::default()
+        };
+        let mut sections = self.seq().layout();
+        sections.push(tokens);
+        sections
+    }
+    fn fixed_kernels(&self) -> Option<String> {
+        self.dev.dev.as_ref()?.fixed_kernels()
     }
     fn set_idle(&mut self, slot: usize, idle: bool) {
         if idle {

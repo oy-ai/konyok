@@ -22,6 +22,7 @@
 
 use crate::memory::MemoryReservation;
 use crate::paged::{PageRun, PagedKvStore};
+use crate::persist::DiskOpts;
 use crate::seq::{PagedSequenceCache, StateCheckpoint};
 use crate::snap::CacheOpts;
 use konyok_core::{Bytes, Error, ErrorKind, Plugin, Result, declare_registry, register};
@@ -93,6 +94,9 @@ pub struct PromptCacheConfig {
     /// ([`crate::snap::PromptCache`]); from the model's load options, not from here.
     #[serde(skip)]
     pub device: CacheOpts,
+    /// The files behind those snapshots (`None`: none); from the model's load options too.
+    #[serde(skip)]
+    pub disk: Option<DiskOpts>,
 }
 
 impl Default for PromptCacheConfig {
@@ -104,6 +108,7 @@ impl Default for PromptCacheConfig {
             max_checkpoint_bytes: Bytes::gib(2),
             checkpoint_every: 4096,
             device: CacheOpts::default(),
+            disk: None,
         }
     }
 }
@@ -125,6 +130,23 @@ pub struct PromptCacheStats {
     /// Snapshots of device sequences that were not taken or not restored, by reason.
     #[serde(default)]
     pub refused: BTreeMap<String, u64>,
+    /// Hits that were read from a file.
+    #[serde(default)]
+    pub disk_hits: u64,
+    /// Snapshot files and their bytes now.
+    #[serde(default)]
+    pub disk_entries: usize,
+    #[serde(default)]
+    pub disk_bytes: Bytes,
+    /// Bytes written to snapshot files since the model was loaded.
+    #[serde(default)]
+    pub disk_written: Bytes,
+    /// ... and today (UTC), whether or not the server was restarted.
+    #[serde(default)]
+    pub disk_written_today: Bytes,
+    /// Snapshot files that could not be written.
+    #[serde(default)]
+    pub disk_write_errors: u64,
 }
 
 /// A successful lookup.

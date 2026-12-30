@@ -41,7 +41,7 @@
 
 pub mod reference;
 
-use burn::tensor::{Device, Int, Tensor};
+use burn::tensor::{Device, Int, Tensor, TensorData};
 use konyok_core::{Error, Result, declare_registry, register};
 use konyok_ops::NumericsProfile;
 use konyok_ops::kernel::{KernelCtx, KernelPlugin, PRIORITY_REFERENCE};
@@ -151,24 +151,83 @@ pub trait GdpKernel: KernelPlugin {
     ) -> Result<(Tensor<4>, Tensor<4>)>;
 
     /// MTP verify: [`forward`](Self::forward) that also returns the state after every token,
-    /// `[b, t, hv, d_v, d_k]` (the last one is the new state).
+    /// `[b, t, hv, d_v, d_k]` (the last one is the new state). The default runs
+    /// [`forward`](Self::forward) once per token, carrying the state from token to token; a kernel
+    /// may bring a faster one. Zero tokens is [`Error::InvalidInput`].
     fn verify(
         &self,
         shape: &GdpShape,
         inputs: GdpInputs,
         ctx: &KernelCtx,
-    ) -> Result<(Tensor<4>, Tensor<5>)>;
+    ) -> Result<(Tensor<4>, Tensor<5>)> {
+        let dims = validate_gdp(shape, &inputs)?;
+        if dims.seq == 0 {
+            return Err(Error::InvalidInput("gdp: zero tokens".into()));
+        }
+        let t = dims.seq;
+        let mut outs = Vec::with_capacity(t);
+        let mut snaps = Vec::with_capacity(t);
+        let mut state = inputs.state.clone();
+        for token in 0..t {
+            let gates = match &inputs.gates {
+                GdpGates::Activated { g, beta } => GdpGates::Activated {
+                    g: g.clone().narrow(1, token, 1),
+                    beta: beta.clone().narrow(1, token, 1),
+                },
+                GdpGates::Raw {
+                    alpha,
+                    beta,
+                    dt_bias,
+                    a,
+                } => GdpGates::Raw {
+                    alpha: alpha.clone().narrow(1, token, 1),
+                    beta: beta.clone().narrow(1, token, 1),
+                    dt_bias: dt_bias.clone(),
+                    a: a.clone(),
+                },
+            };
+            let one = GdpInputs {
+                q: inputs.q.clone().narrow(1, token, 1),
+                k: inputs.k.clone().narrow(1, token, 1),
+                v: inputs.v.clone().narrow(1, token, 1),
+                gates,
+                state: state.clone(),
+                l2_eps: inputs.l2_eps,
+            };
+            let (out, next) = self.forward(shape, one, ctx)?;
+            state = next;
+            outs.push(out);
+            snaps.push(state.clone().unsqueeze_dim::<5>(1));
+        }
+        Ok((Tensor::cat(outs, 1), Tensor::cat(snaps, 1)))
+    }
 
     /// The state after `keep[b]` accepted tokens of a verify (`0`: `state0`, the state before the
-    /// verify; `1..=t`: snapshot `keep − 1`). `keep` `[b]` lives on the device (u32 / i32).
+    /// verify; `1..=t`: snapshot `keep − 1`). `keep` `[b]` lives on the device (u32 / i32) and the
+    /// default does not check it against `t`; a kernel may bring a faster one (and may check it).
     fn rollback(
         &self,
         shape: &GdpShape,
         initial_state: Tensor<4>,
         snaps: Tensor<5>,
         keep: Tensor<1, Int>,
-        ctx: &KernelCtx,
-    ) -> Result<Tensor<4>>;
+        _ctx: &KernelCtx,
+    ) -> Result<Tensor<4>> {
+        let (b, t) = validate_rollback(shape, &initial_state, &snaps, &keep)?;
+        let device = initial_state.device();
+        let all = Tensor::cat(vec![initial_state.unsqueeze_dim::<5>(1), snaps], 1).reshape([
+            b * (t + 1),
+            shape.value_heads,
+            shape.value_dim,
+            shape.key_dim,
+        ]);
+        let rows: Vec<i32> = (0..b as i32).collect();
+        let first: Tensor<1, Int> = Tensor::from_data(TensorData::new(rows, [b]), &device);
+        Ok(all.select(
+            0,
+            first.cast(keep.dtype()).mul_scalar((t + 1) as i64) + keep,
+        ))
+    }
 }
 
 declare_registry!(
@@ -507,7 +566,10 @@ pub fn keep_to_host(keep: Tensor<1, Int>) -> Result<Vec<u32>> {
 }
 
 /// `gdp_reference`: the host algorithms as a plugin (the oracle; slow on GPUs). `forward` runs
-/// the step form up to [`GDP_CHUNK`] tokens and the chunked form beyond.
+/// the step form up to [`GDP_CHUNK`] tokens and the chunked form beyond; under
+/// [`NumericsProfile::GgmlCpu`] always the step form, so that a prompt and its tokens one by one
+/// round alike. The step form equals ggml's op order on the expanded call
+/// ([`reference::expand_to_gdn`]) within the family's tolerance, not bit for bit.
 #[derive(Debug, Clone, Copy)]
 pub struct GdpReference;
 
@@ -525,7 +587,10 @@ impl KernelPlugin for GdpReference {
         Some(PRIORITY_REFERENCE)
     }
     fn reproduces(&self, profile: NumericsProfile) -> bool {
-        matches!(profile, NumericsProfile::F32 | NumericsProfile::GgmlCuda)
+        matches!(
+            profile,
+            NumericsProfile::F32 | NumericsProfile::GgmlCpu | NumericsProfile::GgmlCuda
+        )
     }
 }
 
@@ -534,11 +599,11 @@ impl GdpKernel for GdpReference {
         &self,
         shape: &GdpShape,
         inputs: GdpInputs,
-        _ctx: &KernelCtx,
+        ctx: &KernelCtx,
     ) -> Result<(Tensor<4>, Tensor<4>)> {
         let (h, dev) = GdpHostInputs::read(shape, inputs)?;
         let p = h.view();
-        let r = if h.seq <= GDP_CHUNK {
+        let r = if h.seq <= GDP_CHUNK || ctx.numerics == NumericsProfile::GgmlCpu {
             reference::step(&p, false)?
         } else {
             reference::chunked(&p, GDP_CHUNK)?

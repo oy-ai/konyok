@@ -32,9 +32,9 @@ use crate::draft_share::{Ask, DraftShare, DraftShares, Sureness};
 use crate::dstep::{self, SlotView};
 use crate::fair_reading::FairReading;
 use crate::keys::Key;
-use crate::memory::MemoryReservation;
+use crate::memory::{Hold, MemoryReservation};
 use crate::paged::{PagedConfig, PagedKvStore, StoreUsage};
-use crate::persist::Stored;
+use crate::persist::{DiskOpts, DiskRef, DiskTier, Fetched, Persisted, Stored, probe_states};
 use crate::prompt::{PromptCache, PromptCacheConfig, PromptCacheStats};
 use crate::seq::{PagedSequenceCache, StateCheckpoint};
 use crate::slots::{SlotConfig, SlotId, SlotState};
@@ -47,7 +47,7 @@ use konyok_graph::adapter::AdapterHook;
 use konyok_graph::cache::{CacheLayout, SequenceCache};
 use konyok_graph::model::{
     CausalLm, DeviceDecode, DraftSrc, ForwardBatch, ForwardCtx, MediaSpan, ResumeCounters,
-    SeqChunk, VerifyCall,
+    SectionLayout, SeqChunk, VerifyCall,
 };
 use konyok_graph::schedule::LayerSchedule;
 use konyok_tokenizer::TokenId;
@@ -56,8 +56,8 @@ use serde::{Deserialize, Serialize};
 use std::any::Any;
 use std::collections::{BTreeMap, VecDeque};
 use std::fmt;
-use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::sync::{Arc, Mutex, mpsc};
+use std::time::{Duration, Instant};
 
 mod pause;
 use pause::{Place, catch_up};
@@ -369,6 +369,70 @@ pub struct StepReport {
     /// A request's panic took the model's device with it (its message): every request of the
     /// scheduler has failed, and the model must be loaded again before it can serve.
     pub device_lost: Option<String>,
+}
+
+/// A state read from the files for a request that waits for it.
+struct Fetch {
+    request: u64,
+    file: Arc<DiskRef>,
+    /// `None`: it has arrived, or the read failed.
+    from: Option<mpsc::Receiver<Fetched>>,
+}
+
+impl Fetch {
+    /// `None` when there is no thread for it.
+    fn start(
+        request: u64,
+        file: Arc<DiskRef>,
+        hold: Option<Arc<Hold>>,
+        layout: Vec<SectionLayout>,
+    ) -> Option<Fetch> {
+        let (to, from) = mpsc::channel();
+        let source = file.clone();
+        let read = move || {
+            let start = Instant::now();
+            let snap = guard::catch("prompt cache read", || source.read(&layout));
+            if let Ok(snap) = &snap {
+                tracing::info!(
+                    positions = snap.hi,
+                    bytes = snap.bytes(),
+                    seconds = start.elapsed().as_secs_f64(),
+                    "prompt cache: read a snapshot"
+                );
+            }
+            let _ = to.send(Fetched {
+                snap: snap.map(Arc::new).map_err(Arc::new),
+                hold,
+            });
+        };
+        std::thread::Builder::new()
+            .name("konyok-pcache-read".into())
+            .spawn(read)
+            .ok()?;
+        Some(Fetch {
+            request,
+            file,
+            from: Some(from),
+        })
+    }
+
+    /// Whether the state is there; `wait`: until it is.
+    fn arrived(&mut self, wait: bool) -> bool {
+        let Some(from) = &self.from else {
+            return true;
+        };
+        let fetched = if wait {
+            from.recv().ok()
+        } else {
+            match from.try_recv() {
+                Err(mpsc::TryRecvError::Empty) => return false,
+                fetched => fetched.ok(),
+            }
+        };
+        self.file.keep(fetched);
+        self.from = None;
+        true
+    }
 }
 
 /// Scheduler settings of a model entry.
@@ -787,6 +851,25 @@ fn lock_device(
     })
 }
 
+/// Queue the sequence `live` of device slot `slot` for its file ([`DiskTier::persist_live`]);
+/// `parked`: the snapshots all slots share.
+fn persist_slot(
+    tier: &DiskTier,
+    dev: &Mutex<Box<dyn DeviceDecode>>,
+    slot: usize,
+    live: &mut Live,
+    parked: &mut DeviceCache,
+) -> Persisted {
+    live.cache.swap_store(parked);
+    let result = guard::catch("prompt cache copy", || {
+        let mut device = lock_device(dev)?;
+        device.select(slot)?;
+        Ok(tier.persist_live(device.as_mut(), &mut live.keys, &mut live.cache))
+    });
+    live.cache.swap_store(parked);
+    result.unwrap_or(Persisted::Failed)
+}
+
 /// Empties device slot `slot` after its request's call failed: how far the call got is unknown
 /// (a recurrent state may hold some of its rows), so no later request may resume from it. A call
 /// refused for its input never ran: its slot keeps its sequence.
@@ -850,6 +933,14 @@ pub struct Scheduler {
     /// The snapshots of the device slots' sequences, shared by the slots: a conversation comes
     /// back on any of them.
     parked: DeviceCache,
+    /// The files behind `parked`.
+    disk: Option<DiskTier>,
+    /// The state the next request goes on from, on its way from the files.
+    fetch: Option<Fetch>,
+    /// Device slots whose request ended and whose sequence has not been offered to the files.
+    due: VecDeque<usize>,
+    /// Whether a turn ended since [`Scheduler::persist_due`] last found nothing to write.
+    turn_ended: bool,
     /// What the device could not keep, as it last said ([`DeviceDecode::resume_counters`]).
     resume: ResumeCounters,
     /// The step each device slot last ended a request at.
@@ -1027,6 +1118,10 @@ impl Scheduler {
             no_verify: false,
             device: Vec::new(),
             parked,
+            disk: None,
+            fetch: None,
+            due: VecDeque::new(),
+            turn_ended: false,
             resume: ResumeCounters::default(),
             ended: Vec::new(),
             dslots: Vec::new(),
@@ -1129,7 +1224,18 @@ impl Scheduler {
         if self.resume.refused > 0 {
             refused.insert("checkpoint".into(), self.resume.refused);
         }
+        let written = self
+            .disk
+            .as_ref()
+            .map(|tier| tier.writer.stats())
+            .unwrap_or_default();
         PromptCacheStats {
+            disk_hits: stats.disk_hits,
+            disk_entries: self.parked.disk_len(),
+            disk_bytes: Bytes(self.parked.disk_bytes() as u64),
+            disk_written: Bytes(written.bytes),
+            disk_written_today: Bytes(written.today),
+            disk_write_errors: written.errors,
             lookups: stats.lookups,
             hits: stats.hits,
             tokens_saved: stats.tokens_saved,
@@ -1143,9 +1249,198 @@ impl Scheduler {
         }
     }
 
+    /// The disk tier of a device model's prompt cache, when its options ask for one. Without it
+    /// (another process has the directory, the disk does not answer) the model runs all the same.
+    fn open_disk(&mut self, dev: &Mutex<Box<dyn DeviceDecode>>) {
+        let Some(opts) = &self.cfg.prompt_cache.disk else {
+            return;
+        };
+        let Ok((kernels, layout)) = dev
+            .lock()
+            .map(|device| (device.fixed_kernels(), device.snapshot_layout()))
+        else {
+            return;
+        };
+        let Some(device) = kernels else {
+            tracing::warn!("a tuner picks this device's kernels: no prompt cache on disk");
+            return;
+        };
+        let probe = guard::catch("prompt cache probe", || {
+            probe_states(lock_device(dev)?.as_mut())
+        });
+        let probe = match probe {
+            Ok(probe) => probe,
+            Err(error) => {
+                tracing::error!(%error, "the prompt cache stays off the disk");
+                return;
+            }
+        };
+        let opts = DiskOpts {
+            identity: format!("{}; kernels for {device}; states {probe}", opts.identity),
+            ..opts.clone()
+        };
+        match DiskTier::open(&opts, &mut self.parked, layout) {
+            Ok(tier) => self.disk = Some(tier),
+            Err(error) => tracing::error!(%error, "the prompt cache stays off the disk"),
+        }
+    }
+
+    fn follow_files(&mut self) {
+        if let Some(tier) = &self.disk {
+            tier.settle(&mut self.parked);
+        }
+        let head = self.queue.front().map(|request| request.id);
+        self.drop_fetch(|fetch| Some(fetch.request) != head);
+    }
+
+    /// Give up the state read ahead when `is` holds for it, and its memory.
+    fn drop_fetch(&mut self, is: impl Fn(&Fetch) -> bool) {
+        if let Some(fetch) = self.fetch.take_if(|fetch| is(fetch)) {
+            fetch.file.keep(None);
+        }
+    }
+
+    /// `request` has its slot: the files of dropped conversations go, evicted ones get theirs, and
+    /// the state read for it is on the device.
+    fn files_after_start(&mut self, request: u64) {
+        if let Some(tier) = &self.disk {
+            tier.drain(&mut self.parked, None);
+            tier.spill(&mut self.parked);
+        }
+        self.drop_fetch(|fetch| fetch.request == request);
+    }
+
+    /// Whether the queue's head waits for the files it goes on from. They are read on a thread of
+    /// their own while the other slots go on; what is left for the request's start is the copy to
+    /// the device. `slot`: where it will run.
+    fn fetches_for_next(&mut self, dev: &Mutex<Box<dyn DeviceDecode>>, slot: usize) -> bool {
+        if let Some(fetch) = &mut self.fetch {
+            let busy = self.dslots.iter().any(Option::is_some);
+            return !fetch.arrived(!busy);
+        }
+        let Some(request) = self.queue.front() else {
+            return false;
+        };
+        if self.disk.is_none() || !request.use_prompt_cache || request.max_tokens == 0 {
+            return false;
+        }
+        let keys: Vec<Key> = request
+            .prompt
+            .iter()
+            .map(|&token| Key::Tok(token))
+            .collect();
+        let live = &self.device[slot];
+        let Ok((whole, places, kept, layout)) = guard::catch("prompt cache lookup", || {
+            let mut device = lock_device(dev)?;
+            device.select(slot)?;
+            Ok((
+                device.snapshot_point().is_some(),
+                (device.align().max(1), device.window()),
+                DeviceCache::live_start(device.as_ref(), &live.keys, &keys),
+                device.snapshot_layout(),
+            ))
+        }) else {
+            return false;
+        };
+        let ahead = self.parked.file_ahead(&keys, whole, places, kept);
+        let Some((Stored::Disk(file), bytes)) = ahead else {
+            return false;
+        };
+        let (file, request) = (file.clone(), request.id);
+        let Ok(hold) = self.parked.charge(bytes) else {
+            return false;
+        };
+        self.fetch = Fetch::start(request, file, hold, layout);
+        let busy = self.dslots.iter().any(Option::is_some);
+        self.fetch
+            .as_mut()
+            .is_some_and(|fetch| !fetch.arrived(!busy))
+    }
+
+    /// Queue one sequence of the device or one snapshot in memory that no file covers for its
+    /// file; `false`: nothing is left to write, or it cannot be written now. The copy out of the
+    /// device is made here, the file is another thread's work.
+    fn persist_next(&mut self, dev: &Mutex<Box<dyn DeviceDecode>>) -> bool {
+        let Some(tier) = &self.disk else {
+            return false;
+        };
+        tier.settle(&mut self.parked);
+        let mut failed = false;
+        for (index, live) in self.device.iter_mut().enumerate() {
+            match persist_slot(tier, dev, index, live, &mut self.parked) {
+                Persisted::Queued => return true,
+                Persisted::Nothing => {}
+                Persisted::Failed => failed = true,
+            }
+        }
+        let queued = tier.persist_parked(&mut self.parked);
+        if failed && !queued {
+            tier.pause();
+        }
+        queued
+    }
+
+    /// A turn that ended goes to its file at once, also while other requests run: the copy out of the
+    /// device of one sequence per call, and only while nothing else is being written, so that the
+    /// copies never pile up. `false`: there was none, or it has to wait.
+    pub fn persist_ended(&mut self, lm: &dyn CausalLm) -> bool {
+        lm.device().is_some_and(|dev| self.persist_due(dev))
+    }
+
+    fn persist_due(&mut self, dev: &Mutex<Box<dyn DeviceDecode>>) -> bool {
+        let Some(tier) = &self.disk else {
+            self.due.clear();
+            return false;
+        };
+        if !self.turn_ended || !tier.ready() {
+            return false;
+        }
+        tier.settle(&mut self.parked);
+        while let Some(slot) = self.due.pop_front() {
+            let Some(live) = self
+                .device
+                .get_mut(slot)
+                .filter(|_| self.dslots[slot].is_none())
+            else {
+                continue;
+            };
+            match persist_slot(tier, dev, slot, live, &mut self.parked) {
+                Persisted::Queued => return true,
+                Persisted::Nothing => {}
+                Persisted::Failed => {
+                    self.due.push_back(slot);
+                    tier.pause();
+                    return false;
+                }
+            }
+        }
+        self.turn_ended = tier.persist_parked(&mut self.parked);
+        self.turn_ended
+    }
+
+    /// The model goes away: write every conversation no file covers, one after the other, and
+    /// start no new one after `limit`. Returns when the files are written; how many there were.
+    pub fn persist_all(&mut self, lm: &dyn CausalLm, limit: Duration) -> usize {
+        let start = Instant::now();
+        let mut count = 0;
+        let (Some(tier), Some(dev)) = (&self.disk, lm.device()) else {
+            return count;
+        };
+        tier.writer.wait();
+        tier.resume();
+        while start.elapsed() < limit && self.persist_next(dev) {
+            count += 1;
+            if let Some(tier) = &self.disk {
+                tier.writer.wait();
+            }
+        }
+        count
+    }
+
     /// Drop every cached prefix (the OS is short of memory); how many there were. The sequences
-    /// on the device's own slots stay.
+    /// on the device's own slots stay, and so do the files.
     pub fn drop_prompt_cache(&mut self) -> usize {
+        self.drop_fetch(|_| true);
         let count = self.prompt.len() + self.parked.drop_snapshots();
         self.prompt.clear();
         count
@@ -1179,6 +1474,7 @@ impl Scheduler {
     pub fn cancel(&mut self, request: u64) -> bool {
         if let Some(i) = self.queue.iter().position(|r| r.id == request) {
             self.queue.remove(i);
+            self.drop_fetch(|fetch| fetch.request == request);
             return true;
         }
         for s in &mut self.slots {
@@ -1386,6 +1682,7 @@ impl Scheduler {
             self.dslots = (0..n).map(|_| None).collect();
             self.ended = vec![0; n];
             self.parked.opts.share_prefix &= n == 1;
+            self.open_disk(dev);
             self.dchunk = chunk;
         }
         while self.device.len() < self.dslots.len() {
@@ -1405,6 +1702,8 @@ impl Scheduler {
                 self.release(dev, i);
             }
         }
+        self.persist_due(dev);
+        self.follow_files();
         self.resume_paused(dev, &mut events);
         self.make_room(dev, &mut events);
         while self.may_start()
@@ -1471,6 +1770,7 @@ impl Scheduler {
                 Ok(run)
             });
             live.cache.swap_store(&mut self.parked);
+            self.files_after_start(req.id);
             match r {
                 Ok(run) => {
                     self.turns += 1;
@@ -1533,7 +1833,8 @@ impl Scheduler {
             };
             let slot = SlotId(i as u32);
             d.steps += 1;
-            let reading = matches!(d.phase(), dstep::Phase::Prefill { .. }).then(Instant::now);
+            let reading = matches!(d.phase(), dstep::Phase::Prefill { .. });
+            let start = Instant::now();
             planned.push(match d.phase() {
                 dstep::Phase::Prefill { left } => Planned {
                     slot,
@@ -1553,8 +1854,10 @@ impl Scheduler {
             } else {
                 dev_round(dev, i, &mut d, live, &mut events, false)
             };
-            if let Some(start) = reading {
+            if reading {
                 self.fair.read(start.elapsed());
+            } else {
+                self.fair.wrote(start.elapsed());
             }
             let end = match r {
                 Ok(None) => {
@@ -1672,8 +1975,11 @@ impl Scheduler {
 
     /// Whether device slot `slot` has room for the prompt of the queue's head and its first token
     /// ([`DeviceDecode::claim`]); the slot is then the request's. `false`: it waits until a running
-    /// request ends.
+    /// request ends, or for its state from the files.
     fn room_for_next(&mut self, dev: &Mutex<Box<dyn DeviceDecode>>, slot: usize) -> Result<bool> {
+        if self.fetches_for_next(dev, slot) {
+            return Ok(false);
+        }
         let Some(request) = self.queue.front().filter(|r| r.max_tokens > 0) else {
             return Ok(true);
         };
@@ -1694,6 +2000,13 @@ impl Scheduler {
     fn release(&mut self, dev: &Mutex<Box<dyn DeviceDecode>>, slot: usize) {
         self.ended[slot] = self.steps;
         self.freed = true;
+        self.turn_ended = true;
+        if let Some(tier) = &self.disk {
+            tier.resume();
+        }
+        if !self.due.contains(&slot) {
+            self.due.push_back(slot);
+        }
         if let Ok(mut device) = dev.lock() {
             device.set_idle(slot, true);
         }
@@ -1724,6 +2037,7 @@ impl Scheduler {
             });
         }
         self.device.clear();
+        self.due.clear();
         self.last_prefill = None;
         report.device_lost = Some(cause);
     }

@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 - `konyok serve` serves the Qwen3 models whose chat template writes tool calls as `tool_call` tags with a JSON line (`{"name": ..., "arguments": {...}}`): the `json_calls` parser is picked from the template, so `tools` and `tool_choice` work for them.
 
+### Changed
+
+- Metal: models with routed experts on the general executor, such as Qwen3.6-35B-A3B and Gemma 4 26B-A4B, read a prompt in steps of 2,048 tokens instead of 512, which is faster. While a step runs, other requests wait for it. `step_tokens` and `prefill_chunk` in `[server.scheduler]` set another size; it needs up to 2 GB more memory than before.
+
 ## [0.1.0] - 2026-12-27
 
 This is the first public release. It is for Macs with Apple silicon and macOS 15 or newer. You can install a ready-made build or build it yourself. Vulkan, CUDA and Windows are still work in progress.

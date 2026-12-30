@@ -19,15 +19,17 @@
 
 use crate::config::ServerOptions;
 use crate::toolcall::{ToolCallParser, parser_for_template};
+use konyok_cache::persist::DiskOpts;
 use konyok_cache::{FinishReason, Scheduler, SchedulerStatus, SeqRequest, SeqStats, TokenSelector};
 use konyok_core::{Error, ErrorKind, Result, guard};
 use konyok_decode::{GrammarEnv, SamplingParams, TokenLogprob};
 use konyok_graph::adapter::AdapterHook;
-use konyok_graph::{Model, ScheduleRegistry, ServiceCtx};
-use konyok_runtime::{Lease, ModelRegistry};
+use konyok_graph::{LoadOptions, Model, ScheduleRegistry, ServiceCtx};
+use konyok_runtime::{Lease, ModelEntry, ModelRegistry};
 use konyok_tokenizer::TokenId;
 use konyok_tokenizer::chat::ChatTemplate;
 use std::collections::{BTreeMap, HashMap};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
@@ -331,6 +333,9 @@ impl Engine {
         self.shutting_down.load(Ordering::Relaxed)
     }
 
+    /// Returns when the worker holds nothing of the model any more, its conversations written: the
+    /// memory counts as free from then on. The worker never waits for the registry meanwhile
+    /// ([`konyok_cache::MemoryReservation::reserve_free`]).
     fn model_unloading(&self, id: &str) {
         if let Ok(mut c) = self.ctxs.lock() {
             c.remove(id);
@@ -341,10 +346,11 @@ impl Engine {
         let worker = self.workers.lock().ok().and_then(|w| w.get(id).cloned());
         if let Some(w) = worker {
             let (ack_tx, ack_rx) = mpsc::channel();
-            if w.tx.send(Msg::Unloaded(ack_tx)).is_ok()
-                && ack_rx.recv_timeout(Duration::from_secs(10)).is_err()
-            {
-                tracing::warn!(model = id, "worker did not release its scheduler in 10 s");
+            if w.tx.send(Msg::Unloaded(ack_tx)).is_ok() && ack_rx.recv().is_err() {
+                tracing::warn!(
+                    model = id,
+                    "the worker ended before it released its scheduler"
+                );
             }
         }
     }
@@ -454,8 +460,10 @@ impl Engine {
             device,
             speculative: self.options.spec.clone(),
             sizes,
+            options: self.options.clone(),
             registry: self.registry.clone(),
             status: status.clone(),
+            save: Duration::from_secs(self.options.shutdown_save_seconds),
         };
         let thread = std::thread::Builder::new()
             .name(format!("konyok-worker-{id}"))
@@ -580,8 +588,11 @@ struct WorkerCtx {
     speculative: konyok_cache::SpecConfig,
     /// Scheduler configs, tried in turn while the memory for one is refused.
     sizes: Vec<konyok_cache::SchedulerConfig>,
+    options: ServerOptions,
     registry: Arc<ModelRegistry>,
     status: Arc<Mutex<Option<SchedulerStatus>>>,
+    /// [`ServerOptions::shutdown_save_seconds`].
+    save: Duration,
 }
 
 struct Bound {
@@ -597,7 +608,88 @@ struct Bound {
 /// that a conversation's next turn does not pay for mapping them again.
 const KV_TRIM_AFTER: u32 = 20;
 
+/// Everything outside the engine that shapes a model's sequence states: its files, its device, the
+/// system and its load options, but not those of the prompt cache's own size and place, and only
+/// what differs from the defaults, so that an option a new version adds changes nothing. What the
+/// engine and its settings make of them shows in the states themselves
+/// ([`konyok_cache::persist::probe_states`]).
+fn state_identity(entry: &ModelEntry) -> Result<String> {
+    let value = |options: &LoadOptions| {
+        serde_json::to_value(options)
+            .map_err(|e| Error::Internal(format!("options of {}: {e}", entry.id)))
+    };
+    let mut options = value(&entry.load_options()?)?;
+    let usual = value(&LoadOptions::default())?;
+    if let Some(options) = options.as_object_mut() {
+        options.retain(|key, value| usual.get(key) != Some(value));
+    }
+    if let Some(extra) = options
+        .get_mut("extra")
+        .and_then(serde_json::Value::as_object_mut)
+    {
+        extra.retain(|key, _| !key.starts_with("prompt_cache_") || key == "prompt_cache_exact");
+    }
+    let extra = &entry.options.extra;
+    let file = |key: &str| extra.get(key).and_then(|v| v.as_str()).map(Path::new);
+    let vision = entry
+        .mmproj
+        .as_ref()
+        .and_then(|v| v.as_str())
+        .map(Path::new);
+    let files = konyok_cache::persist::model_ident(
+        &entry.path,
+        &[("mtp", file("mtp")), ("mmproj", vision.or(file("mmproj")))],
+    );
+    Ok(format!(
+        "{files}; device {}; options {options}; system {}",
+        entry.runs_on(),
+        konyok_cache::persist::system()
+    ))
+}
+
 impl WorkerCtx {
+    /// The files of the model's prompt cache, when its entry names a directory for them. Made
+    /// for every load: the model's own files may have changed since the last one.
+    fn disk_opts(&self) -> Result<Option<DiskOpts>> {
+        let (entry, _) = self.registry.resolve(&self.id)?;
+        let extra = &entry.options.extra;
+        let Some(opts) = DiskOpts::from_extra(extra, &entry.id, String::new()) else {
+            if extra.get("prompt_cache_dir").is_some() {
+                tracing::info!(
+                    model = %entry.id,
+                    "prompt_cache_dir without prompt_cache_disk = true: no prompt cache on disk"
+                );
+            }
+            return Ok(None);
+        };
+        Ok(Some(DiskOpts {
+            identity: state_identity(entry)?,
+            ..opts
+        }))
+    }
+
+    /// Write a turn that just ended to disk.
+    fn persist_ended(&self, bound: Option<&mut Bound>) -> bool {
+        let model = bound.as_ref().and_then(|bound| bound.model.upgrade());
+        let lm = model.as_ref().and_then(|model| model.as_causal_lm());
+        bound
+            .zip(lm)
+            .is_some_and(|(bound, lm)| bound.sched.persist_ended(lm))
+    }
+
+    /// The scheduler is about to go: what no file covers is written first.
+    fn persist_all(&self, bound: Option<&mut Bound>, limit: Duration) {
+        if let Some(bound) = bound
+            && let Some(model) = bound.model.upgrade()
+            && let Some(lm) = model.as_causal_lm()
+        {
+            let files = bound.sched.persist_all(lm, limit);
+            if files > 0 {
+                tracing::info!(model = %self.id, files, "prompt cache written to disk");
+            }
+        }
+    }
+
     /// Asks the worker's device to release its cached memory; a device that does not parse or
     /// open is skipped.
     fn device_memory_cleanup(&self) {
@@ -697,7 +789,10 @@ impl WorkerCtx {
                 while let Ok(m) = rx.try_recv() {
                     msgs.push(m);
                 }
-            } else {
+            } else if let Ok(first) = rx.try_recv() {
+                msgs.push(first);
+                msgs.extend(rx.try_iter());
+            } else if !self.persist_ended(bound.as_mut()) {
                 match rx.recv_timeout(Duration::from_millis(250)) {
                     Ok(m) => {
                         msgs.push(m);
@@ -724,6 +819,7 @@ impl WorkerCtx {
                     Msg::Trim => self.trim(&mut bound),
                     Msg::Unloaded(ack) => {
                         if bound.as_ref().is_none_or(|b| b.sched.is_idle()) {
+                            self.persist_all(bound.as_mut(), Duration::MAX);
                             bound = None;
                             current = None;
                         }
@@ -735,6 +831,7 @@ impl WorkerCtx {
                                 "the server is shutting down".into(),
                             )));
                         }
+                        self.persist_all(bound.as_mut(), self.save);
                         return;
                     }
                 }
@@ -909,8 +1006,15 @@ impl WorkerCtx {
         let device = konyok_backend::open(&spec)?;
         let schedule = ScheduleRegistry::require("sequential")?;
         let reserver = Arc::new(self.registry.reserver(&self.id)?);
+        let mut sizes = self.sizes.clone();
+        if let Some(tokens) = lm.prompt_step() {
+            self.options.suit_prompt_step(&self.id, tokens, &mut sizes);
+        }
+        let disk = self.disk_opts()?;
         let mut refused = None;
-        for (step, size) in self.sizes.iter().enumerate() {
+        for (step, size) in sizes.iter().enumerate() {
+            let mut size = size.clone();
+            size.prompt_cache.disk.clone_from(&disk);
             let sched = guard::catch("scheduler init", || {
                 Scheduler::new(lm, schedule, size.clone(), &device, reserver.clone())
             });

@@ -299,7 +299,7 @@ pub fn render_prompt_cache(schedulers: &BTreeMap<String, konyok_cache::Scheduler
     }
     let label = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
     type Read = fn(&konyok_cache::PromptCacheStats) -> u64;
-    let rows: [(&str, &str, &str, Read); 7] = [
+    let rows: [(&str, &str, &str, Read); 13] = [
         ("lookups_total", "prompts looked up", "counter", |s| {
             s.lookups
         }),
@@ -333,6 +333,36 @@ pub fn render_prompt_cache(schedulers: &BTreeMap<String, konyok_cache::Scheduler
         ("snapshot_bytes", "bytes of the kept states", "gauge", |s| {
             s.checkpoint_bytes.0
         }),
+        (
+            "disk_hits_total",
+            "hits that were read from a file",
+            "counter",
+            |s| s.disk_hits,
+        ),
+        ("disk_entries", "snapshot files now", "gauge", |s| {
+            s.disk_entries as u64
+        }),
+        ("disk_bytes", "bytes of the snapshot files", "gauge", |s| {
+            s.disk_bytes.0
+        }),
+        (
+            "disk_written_bytes_total",
+            "bytes written to snapshot files",
+            "counter",
+            |s| s.disk_written.0,
+        ),
+        (
+            "disk_written_today_bytes",
+            "bytes written to snapshot files since midnight UTC",
+            "gauge",
+            |s| s.disk_written_today.0,
+        ),
+        (
+            "disk_write_errors_total",
+            "snapshot files that could not be written",
+            "counter",
+            |s| s.disk_write_errors,
+        ),
     ];
     for (name, help, kind, read) in rows {
         let _ = writeln!(
@@ -679,6 +709,9 @@ mod metrics_tests {
             lookups: 50,
             checkpoints_refused: 9,
             refused: [("export".to_string(), 7), ("memory".to_string(), 2)].into(),
+            disk_hits: 3,
+            disk_write_errors: 1,
+            disk_written_today: konyok_core::Bytes(5),
             ..Default::default()
         };
         let all = [
@@ -693,6 +726,9 @@ mod metrics_tests {
             "konyok_prompt_cache_refused_total{model=\"m2\",reason=\"checkpoint\"} 0",
             "konyok_prompt_cache_lookups_total{model=\"m1\"} 50",
             "konyok_prompt_cache_hits_total{model=\"m1\"} 0",
+            "konyok_prompt_cache_disk_hits_total{model=\"m1\"} 3",
+            "konyok_prompt_cache_disk_write_errors_total{model=\"m1\"} 1",
+            "konyok_prompt_cache_disk_written_today_bytes{model=\"m1\"} 5",
         ] {
             assert!(out.lines().any(|l| l == line), "{line}\n{out}");
         }

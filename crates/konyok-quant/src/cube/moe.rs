@@ -25,7 +25,7 @@
 use super::kq::{KqFmt, gemm_tile, gemv_nsg};
 use super::moe_cube::{self as mc, BankRef};
 use super::tensor_ops::{self, MslKernel, PreparedX, TopsMode, TopsTile};
-use super::{to_cube, to_cube_f, u32_of, upload_weight_words};
+use super::{grid, to_cube, to_cube_f, u32_of, upload_weight_words};
 use crate::{QuantFormat, row_bytes};
 use burn::tensor::{DType, Int, Tensor, TensorData};
 use burn_cubecl::CubeBackend;
@@ -1479,10 +1479,10 @@ using namespace metal;
     device const float4* u [[buffer(1)]],
     device half4* xa [[buffer(2)]],
     device const ulong* info [[buffer(3)]],
-    uint3 tg [[threadgroup_position_in_grid]],
+    uint3 tg [[threadgroup_position_in_grid]], uint3 ng [[threadgroups_per_grid]],
     ushort tid [[thread_index_in_threadgroup]]) {
     const ulong n4 = info[0] / 4;
-    const ulong i = (ulong)tg.x * 256 + tid;
+    const ulong i = ((ulong)tg.y * ng.x + tg.x) * 256 + tid;
     if (i >= n4) { return; }
     const float4 gv = g[i];
     xa[i] = half4(gv / (1.0f + exp(-gv)) * u[i]);
@@ -2218,7 +2218,7 @@ pub(crate) fn gather_half_into(
     Ok(())
 }
 /// M4-S7g, `q.moe_swiglu_half`, a = `[n]` (`n = z·f`; grid `n / 4 / 256`; info `n`); moved from
-/// [`gemm_id_swiglu_dev`] `:1306–1343` (`MslKernel` `:1330`, launch `:1331–1339`). `ins = [gate,
+/// [`gemm_id_swiglu_dev`] `:1306–1343` (`MslKernel` `:1330`, launch `:1331–1339`; [`grid`] splits what one dimension cannot hold). `ins = [gate,
 /// up]` contiguous f32 `[z, f]`, `xa` `2·n` bytes (`client.empty` `:1329` stays in the wrapper).
 pub(crate) fn swiglu_half_into(
     ins: [&CubeTensor; 2],
@@ -2237,7 +2237,7 @@ pub(crate) fn swiglu_half_into(
     };
     client.launch(
         Box::new(kernel),
-        CubeCount::Static(u32_of((n / 4).div_ceil(256), "elements")?, 1, 1),
+        grid((n / 4).div_ceil(256))?,
         KernelArguments::new()
             .with_buffer(gt.handle.clone().binding())
             .with_buffer(ut.handle.clone().binding())
@@ -2269,11 +2269,11 @@ using namespace metal;
     device const float* gu [[buffer(0)]],
     device half* xa [[buffer(1)]],
     device const ulong* info [[buffer(2)]],
-    uint3 tg [[threadgroup_position_in_grid]],
+    uint3 tg [[threadgroup_position_in_grid]], uint3 ng [[threadgroups_per_grid]],
     ushort tid [[thread_index_in_threadgroup]]) {{
     const ulong f = info[0];
     const ulong n = info[1];
-    const ulong i = (ulong)tg.x * 256 + tid;
+    const ulong i = ((ulong)tg.y * ng.x + tg.x) * 256 + tid;
     if (i >= n) {{ return; }}
     const ulong row = i / f;
     const ulong c = i - row * f;
@@ -2291,7 +2291,7 @@ using namespace metal;
     };
     client.launch(
         Box::new(kernel),
-        CubeCount::Static(u32_of(n.div_ceil(256), "elements")?, 1, 1),
+        grid(n.div_ceil(256))?,
         KernelArguments::new()
             .with_buffer(gu.handle.clone().binding())
             .with_buffer(xa.clone().binding())

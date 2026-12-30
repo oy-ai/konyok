@@ -41,10 +41,6 @@ konyok_backend::with_cube! {
     mod dev {
         include!(concat!(env!("OUT_DIR"), "/dev.rs"));
     }
-    /// Keep-or-kill cases (konyok M4 template T-KK), one file each, found by `build.rs`.
-    mod kk {
-        include!(concat!(env!("OUT_DIR"), "/kk.rs"));
-    }
 }
 pub mod cuda_emu;
 pub mod dense;

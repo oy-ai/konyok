@@ -33,7 +33,6 @@ tracing.workspace = true
 workspace-hack.workspace = true
 
 [dev-dependencies]
-# konyok M4 tests/kk.rs (fixtures/kk/shapes.json)
 serde_json.workspace = true
 konyok-backend-cuda.workspace = true
 konyok-bench.workspace = true

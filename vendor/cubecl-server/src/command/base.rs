@@ -567,7 +567,7 @@ impl<'a, D: Driver> Command<'a, D> {
 
         // A fenced flush during capture would abort it; defer until the capture
         // ends, when the deferred staging buffers are reclaimed.
-        // HH-PATCH (R03-pool): deferred while PREPARED too, so the warm-up runs reuse
+        // konyok patch (R03-pool): deferred while PREPARED too, so the warm-up runs reuse
         // memory exactly as the recording will (no mid-run flush returning pages the
         // recording cannot get back); konyok flushes explicitly right before the window.
         if !stream.capturing().is_active() && stream.drop_queue().should_flush() {

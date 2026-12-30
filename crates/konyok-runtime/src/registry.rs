@@ -957,6 +957,11 @@ impl konyok_cache::MemoryReservation for PoolReserver {
             .reserve_with_policy(&self.pool, owner, bytes, self.index)?;
         Ok(konyok_cache::Hold::new(bytes, r))
     }
+
+    fn reserve_free(&self, owner: &str, bytes: Bytes) -> Result<konyok_cache::Hold> {
+        let granted = self.shared.memory.reserve(&self.pool, owner, bytes)?;
+        Ok(konyok_cache::Hold::new(bytes, granted))
+    }
 }
 
 /// One model on `/status`.
@@ -2766,6 +2771,7 @@ impl Shared {
             Bytes::ZERO => estimate,
             m => m,
         };
+        reservation.settle();
         let corrected = if measured <= reservation.bytes() {
             reservation.resize(measured)
         } else {

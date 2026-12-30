@@ -155,6 +155,7 @@ impl Launcher for L {
             TopsMode::HiLo => (4 * n, 4 * g.tokens as u64),
             TopsMode::Half if g.f32x => (4 * n, 4),
             TopsMode::Half => (2 * n, 4),
+            TopsMode::HalfScaled => (2 * n, 4 * g.tokens as u64),
             TopsMode::Int8 => (n.next_multiple_of(4), 4 * g.tokens as u64),
         };
         let planes = if g.split { g.splits as u64 } else { 1 };

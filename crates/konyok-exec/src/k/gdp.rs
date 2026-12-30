@@ -4,16 +4,30 @@
 //! steps) and `q`, each key head is repeated `Hv/Hk` times next to itself, and the best registered
 //! GDP kernel for the device runs with the raw gates and `l2_eps: Some(eps)` (it L2-normalises q
 //! and k itself); the state is written back in the dims it was read. Output `A2 [T, Hv·dv]`.
+//!
+//! The `concat` kernel of the same block: the two or more inputs of a `concat` node joined along
+//! their last axis, in input order (the `concat` brick's eval); the kernel reads them as
+//! two-dimensional tensors.
 
 use crate::eager::cx::cache_slot;
 use crate::eager::prelude::*;
 use crate::f::kv_q8::cat_rows;
 use crate::f::shared::prepared;
 use konyok_gdn::gdp::{select_gdp, GdpGates, GdpInputs, GdpKernel, GdpShape};
+use konyok_ir::Pat;
 
 eager_kernels! {
     GDP_KERNEL = "k_gdp", single("gdp", 3), 0, false, None;
+    CONCATENATE_KERNEL = "k_concat", PAT_CONCATENATE, 0, false, None;
 }
+
+/// `concat` with two or more inputs (the brick's contract), joined along the last axis.
+const PAT_CONCATENATE: Pat = Pat::Op {
+    brick: "concat",
+    args: &[Pat::Any("in0"), Pat::Any("in1"), Pat::Rest],
+    bind: "concat",
+    export: false,
+};
 
 /// The geometry of one `gdp` node: the value and key streams' heads and head dims, and the number
 /// of delta-rule steps per token.
@@ -44,12 +58,17 @@ struct Pre {
     a: Tensor<1>,
 }
 
-fn guard(_k: &K, _m: &Match, _ctx: &SelectCx<'_>) -> bool {
-    true
+/// The `gdp` kernel takes every match; the `concat` kernel takes a match only where no device
+/// profile is consulted (`SelectCx::caps`, the eager tiling), so a plan that reads the profile
+/// leaves the `concat` node uncovered.
+fn guard(kernel: &K, _matched: &Match, select: &SelectCx<'_>) -> bool {
+    kernel.id != CONCATENATE_KERNEL.id || select.caps.is_none()
 }
 
 fn prepare(k: &K, m: &Match, load: &mut LoadCx<'_>) -> Result<Prep> {
-    let _ = k;
+    if k.id == CONCATENATE_KERNEL.id {
+        return Ok(Prep(Box::new(())));
+    }
     let n = node(load.g, m.root)?;
     let spec = Spec::read(&n.attrs)?;
     let l = loader(load)?;
@@ -64,7 +83,9 @@ fn prepare(k: &K, m: &Match, load: &mut LoadCx<'_>) -> Result<Prep> {
 }
 
 fn run(k: &K, m: &Match, p: &Prep, ctx: &mut RunCx<'_, '_>) -> Result<Ran> {
-    let _ = k;
+    if k.id == CONCATENATE_KERNEL.id {
+        return join(ctx, m);
+    }
     let prep: &Pre = prepared(p, "k_gdp")?;
     let n = node(ctx.g, m.root)?;
     let Spec {
@@ -151,5 +172,19 @@ fn run(k: &K, m: &Match, p: &Prep, ctx: &mut RunCx<'_, '_>) -> Result<Ran> {
         outs.push(o.reshape([len, value_heads * value_dim]));
     }
     px.output(n, 0, Dyn::A2(cat_rows(outs)?))?;
+    Ok(Ran::Done)
+}
+
+/// The inputs of the `concat` node joined along their last axis, in input order; every input is
+/// read as a two-dimensional tensor and the join is along axis one.
+fn join(ctx: &mut RunCx<'_, '_>, m: &Match) -> Result<Ran> {
+    let mut px = parts(ctx)?;
+    let n = node(px.g, m.root)?;
+    let mut columns = Vec::with_capacity(n.ins.len());
+    for index in 0..n.ins.len() {
+        columns.push(px.input(n, index)?.a2()?);
+    }
+    let joined = Tensor::cat(columns, 1);
+    px.output(n, 0, Dyn::A2(joined))?;
     Ok(Ran::Done)
 }

@@ -2768,6 +2768,7 @@ pub(crate) fn kq_gemm_into(
         TopsMode::HiLo => 0,
         TopsMode::Half => 1,
         TopsMode::Int8 => 2,
+        TopsMode::HalfScaled => 3,
     };
     let mut a: Vec<u32> = vec![
         tile.ra as u32,

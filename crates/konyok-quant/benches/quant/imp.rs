@@ -310,7 +310,7 @@ fn gemm(c: &mut Criterion, g: &Gpu) {
             tops(TopsMode::HiLo);
             want = Some(read_f32(&g.client, &out));
             for (name, mode) in [
-                ("konyok-tops-half", TopsMode::Half),
+                ("konyok-tops-half", TopsMode::HalfScaled),
                 ("konyok-tops-hilo", TopsMode::HiLo),
                 ("konyok-tops-int8", TopsMode::Int8),
             ] {

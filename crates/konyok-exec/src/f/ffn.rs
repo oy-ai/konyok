@@ -98,7 +98,7 @@ fn ffn(
     .try_into()
     .map_err(|_| Error::Internal("ffn: forward_many arity".into()))?;
     let fused = match down
-        .device_hadamard_for(gate.dims()[0], pass.adapters)
+        .device_hadamard()
         .filter(|_| prologue(pass))
     {
         Some(h) => konyok_ops::profile::time(Op::Other, &gate.device(), || {

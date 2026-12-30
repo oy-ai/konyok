@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! konyok's configuration of the wgpu runtime's extensions, which live in the vendored
-//! cubecl-wgpu (`vendor/cubecl-wgpu/HH-PATCH.md`):
+//! cubecl-wgpu (`vendor/cubecl-wgpu/PATCHES.md`):
 //!
 //! - [`stamps`]: per-dispatch GPU timestamps (`vendor/cubecl-wgpu/STAMPS.md`), Metal and Vulkan;
 //! - `native` (feature `native`, macOS): the native Metal encoder (`vendor/cubecl-wgpu/NATIVE.md`);

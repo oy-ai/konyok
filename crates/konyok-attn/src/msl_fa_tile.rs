@@ -839,6 +839,9 @@ mod tests {
             (16usize, 4usize, 256usize, 16usize),
             (32, 8, 128, 256),
             (24, 4, 256, 32),
+            (32, 2, 256, 256),
+            (32, 4, 256, 32),
+            (32, 2, 128, 64),
         ] {
             let pages = 8;
             let len = pages * pt - 5;
@@ -932,6 +935,7 @@ mod tests {
             ("qwen3-8b", 32usize, 8usize, 128usize),
             ("16 heads of 256", 16, 4, 256),
             ("qwen3.6-27b", 24, 4, 256),
+            ("qwen3.6-35b-a3b", 32, 2, 256),
         ] {
             let params = AttnParams {
                 n_head: nh,
@@ -939,7 +943,7 @@ mod tests {
                 head_dim: d,
                 scale: 1.0 / (d as f32).sqrt(),
             };
-            for s in [4096usize, 16384, 32768] {
+            for s in [4096usize, 16384, 32768, 131_072] {
                 let pages = s / pt;
                 let rnd = |dims: [usize; 4]| {
                     Tensor::<4>::random(dims, Distribution::Uniform(-1.0, 1.0), &dev)

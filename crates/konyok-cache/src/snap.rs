@@ -8,6 +8,7 @@ use crate::memory::{Hold, MemoryReservation};
 use konyok_core::{Bytes, ErrorKind, Result};
 use konyok_graph::{DeviceDecode, Snap};
 use std::collections::BTreeMap;
+use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 /// A restore must beat the live sequence by this many positions.
@@ -22,6 +23,10 @@ pub trait Held: Sized {
     fn new(s: Snap) -> Self;
     /// Host bytes held (0 for a file).
     fn bytes(&self) -> usize;
+    /// Whether its bytes are in memory, and charged to it.
+    fn in_memory(&self) -> bool {
+        true
+    }
     /// Resume `dev` from it at `p`.
     fn load(&self, dev: &mut dyn DeviceDecode, p: usize) -> Result<()>;
 }
@@ -106,8 +111,120 @@ struct Entry<K, S> {
     /// When it was last used; 0 for the copy of a conversation that runs on the device again and
     /// that no other one may use: the first to go.
     used: u64,
-    /// The memory a slot's bytes are charged to, given back with the entry.
-    _hold: Option<Hold>,
+    /// The memory a slot's bytes are charged to, given back with the entry and with a copy that
+    /// still waits for its file.
+    hold: Option<Arc<Hold>>,
+    /// Its request asked not to be kept: it gets no file.
+    private: bool,
+}
+
+/// A conversation that got no file, because others were in use and there is no room for all.
+struct Declined {
+    /// Its last prompt: how long, and a hash.
+    prompt: (usize, u64),
+    /// The tick it last asked at.
+    asked: u64,
+    /// ... and at its turn before that.
+    before: Option<u64>,
+}
+
+/// The hash of all of `keys`, and which of `starts` (a length and a hash) they start with: the
+/// longest, in one pass.
+fn known_start<K: Hash>(keys: &[K], starts: &[Declined]) -> (u64, Option<usize>) {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    let mut ends: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for (at, of) in starts.iter().enumerate() {
+        ends.entry(of.prompt.0).or_default().push(at);
+    }
+    let mut found = None;
+    for (at, key) in keys.iter().enumerate() {
+        key.hash(&mut hasher);
+        for &known in ends.get(&(at + 1)).into_iter().flatten() {
+            if starts[known].prompt.1 == hasher.finish() {
+                found = Some(known);
+            }
+        }
+    }
+    (hasher.finish(), found)
+}
+
+/// Declined conversations remembered at most.
+const DECLINED: usize = 256;
+
+impl<K: PartialEq, S> Entry<K, S> {
+    /// Whether a later state of its conversation, `hi` positions of `sequence`, replaces it on
+    /// disk.
+    fn superseded_by(&self, share: bool, sequence: &[K], hi: usize) -> bool {
+        if share {
+            let named = self.prompt.len().saturating_sub(SUPERSEDE_SLACK).max(1);
+            lcp(self.named(), sequence) >= named
+        } else {
+            hi >= self.hi && sequence.starts_with(&self.prompt)
+        }
+    }
+}
+
+impl<K, S> Entry<K, S> {
+    /// The longer of its keys and its last prompt.
+    fn named(&self) -> &[K] {
+        if self.prompt.len() > self.keys.len() {
+            &self.prompt
+        } else {
+            &self.keys
+        }
+    }
+}
+
+impl<K: Clone, S: Clone> Entry<K, S> {
+    fn parked(&self) -> Parked<K, S> {
+        Parked {
+            keys: self.keys.clone(),
+            prompt: self.prompt.clone(),
+            lo: self.lo,
+            hi: self.hi,
+            snap: self.snap.clone(),
+            hold: self.hold.clone(),
+        }
+    }
+}
+
+/// A host snapshot on its way to a file.
+#[derive(Debug)]
+pub struct Parked<K, S> {
+    /// What the sequence held, at least the `hi` positions of the snapshot.
+    pub keys: Vec<K>,
+    /// The last prompt of the sequence, whole.
+    pub prompt: Vec<K>,
+    pub lo: usize,
+    pub hi: usize,
+    pub snap: S,
+    /// The memory the snapshot is charged to.
+    pub hold: Option<Arc<Hold>>,
+}
+
+impl<K: Clone, S> Parked<K, S> {
+    /// What its file names: the whole last prompt, at least the positions of the snapshot.
+    pub fn sequence(&self) -> Vec<K> {
+        let longer = if self.prompt.len() >= self.hi {
+            &self.prompt
+        } else {
+            &self.keys[..self.hi.min(self.keys.len())]
+        };
+        longer.to_vec()
+    }
+}
+
+/// A snapshot file as the cache lists it.
+#[derive(Debug)]
+pub struct FileState<K, S> {
+    /// [`Parked::sequence`].
+    pub sequence: Vec<K>,
+    pub prompt_len: usize,
+    pub lo: usize,
+    pub hi: usize,
+    pub snap: S,
+    /// Bytes of the file.
+    pub bytes: usize,
 }
 
 /// Why a snapshot was not taken or not restored ([`SnapStats::refused`]).
@@ -121,6 +238,10 @@ pub enum Refusal {
     Memory,
     /// The device refused to resume from it.
     Restore,
+    /// Its file did not fit on the disk or could not be written.
+    Disk,
+    /// Too many snapshots waited for their files.
+    Backlog,
 }
 
 impl Refusal {
@@ -131,6 +252,8 @@ impl Refusal {
             Refusal::Budget => "budget",
             Refusal::Memory => "memory",
             Refusal::Restore => "restore",
+            Refusal::Disk => "disk",
+            Refusal::Backlog => "disk_backlog",
         }
     }
 }
@@ -142,6 +265,8 @@ pub struct SnapStats {
     pub lookups: u64,
     /// ... and started past position 0.
     pub hits: u64,
+    /// ... from a file.
+    pub disk_hits: u64,
     /// Prompt positions not run again.
     pub tokens_saved: u64,
     pub saved: u64,
@@ -154,7 +279,7 @@ pub struct SnapStats {
 pub struct Aside {
     snap: Snap,
     bytes: usize,
-    _hold: Option<Hold>,
+    _hold: Option<Arc<Hold>>,
 }
 
 impl Aside {
@@ -202,9 +327,16 @@ pub struct PromptCache<K, S = Snap> {
     /// Disk snapshots removed (superseded, over budget, failed to load): the caller deletes
     /// their files ([`PromptCache::take_dropped`]).
     dropped: Vec<S>,
+    /// Keep the snapshots evicted for room until [`PromptCache::take_evicted`]: a disk tier
+    /// writes them.
+    pub keep_evicted: bool,
+    evicted: Vec<Entry<K, S>>,
     tick: u64,
     /// The prompt of the request the live sequence last ran.
     live_prompt: Vec<K>,
+    /// That request asked not to be kept.
+    live_private: bool,
+    declined: Vec<Declined>,
     stats: SnapStats,
     /// Who grants the snapshots' memory, and the owner it is granted to (`None`: nobody asks).
     memory: Option<(Arc<dyn MemoryReservation>, String)>,
@@ -222,8 +354,12 @@ impl<K: PartialEq + Clone, S: Held> PromptCache<K, S> {
             disk: Vec::new(),
             disk_budget: 0,
             dropped: Vec::new(),
+            keep_evicted: false,
+            evicted: Vec::new(),
             tick: 0,
             live_prompt: Vec::new(),
+            live_private: false,
+            declined: Vec::new(),
             stats: SnapStats::default(),
             memory: None,
         }
@@ -247,6 +383,7 @@ impl<K: PartialEq + Clone, S: Held> PromptCache<K, S> {
     pub fn swap_store(&mut self, other: &mut Self) {
         std::mem::swap(self, other);
         std::mem::swap(&mut self.live_prompt, &mut other.live_prompt);
+        std::mem::swap(&mut self.live_private, &mut other.live_private);
         std::mem::swap(&mut self.opts, &mut other.opts);
     }
 
@@ -303,7 +440,7 @@ impl<K: PartialEq + Clone, S: Held> PromptCache<K, S> {
         lent
     }
 
-    fn refuse(&mut self, why: Refusal) {
+    pub(crate) fn refuse(&mut self, why: Refusal) {
         *self.stats.refused.entry(why).or_default() += 1;
     }
 
@@ -316,10 +453,29 @@ impl<K: PartialEq + Clone, S: Held> PromptCache<K, S> {
             .min_by_key(|(_, e)| e.used)
             .map(|(i, _)| i);
         if let Some(i) = oldest {
-            self.entries.swap_remove(i);
+            let entry = self.entries.swap_remove(i);
             self.stats.evicted += 1;
+            if self.keep_evicted && entry.used > 0 && !entry.private {
+                self.evicted.push(entry);
+            }
         }
         oldest.is_some()
+    }
+
+    /// The snapshots evicted for room since the last call, except copies of conversations that
+    /// run on the device again.
+    pub fn take_evicted(&mut self) -> Vec<Parked<K, S>> {
+        std::mem::take(&mut self.evicted)
+            .into_iter()
+            .map(|entry| Parked {
+                keys: entry.keys,
+                prompt: entry.prompt,
+                lo: entry.lo,
+                hi: entry.hi,
+                snap: entry.snap,
+                hold: entry.hold,
+            })
+            .collect()
     }
 
     /// The snapshots a sequence `keys` replaces: older states of the same conversation.
@@ -334,16 +490,38 @@ impl<K: PartialEq + Clone, S: Held> PromptCache<K, S> {
         });
     }
 
-    /// Memory for a snapshot of `bytes` (`None`: nobody asks for it).
-    fn charge(&mut self, bytes: usize) -> Result<Option<Hold>> {
-        let Some((memory, owner)) = self.memory.clone() else {
-            return Ok(None);
-        };
+    /// Memory for `bytes` that is free as things stand (`None`: nobody asks for it).
+    pub(crate) fn grant_free(&self, bytes: usize) -> Result<Option<Arc<Hold>>> {
+        match &self.memory {
+            Some((memory, owner)) => memory
+                .reserve_free(owner, Bytes(bytes as u64))
+                .map(|hold| Some(Arc::new(hold))),
+            None => Ok(None),
+        }
+    }
+
+    /// Memory for `bytes` (`None`: nobody asks for it).
+    fn grant(&self, bytes: usize) -> Result<Option<Arc<Hold>>> {
+        match &self.memory {
+            Some((memory, owner)) => memory
+                .reserve(owner, Bytes(bytes as u64))
+                .map(|hold| Some(Arc::new(hold))),
+            None => Ok(None),
+        }
+    }
+
+    /// Memory for `bytes`, taken from the held snapshots when there is no other: those go without
+    /// a file, which would hold the memory until it is written.
+    pub(crate) fn charge(&mut self, bytes: usize) -> Result<Option<Arc<Hold>>> {
         loop {
-            match memory.reserve(&owner, Bytes(bytes as u64)) {
-                Ok(hold) => return Ok(Some(hold)),
-                Err(e) if e.kind() == ErrorKind::OutOfMemory && self.evict() => {}
-                Err(e) => return Err(e),
+            match self.grant(bytes) {
+                Err(e) if e.kind() == ErrorKind::OutOfMemory => {
+                    if self.evicted.is_empty() && !self.evict() {
+                        return Err(e);
+                    }
+                    self.evicted.clear();
+                }
+                granted => return granted,
             }
         }
     }
@@ -417,7 +595,8 @@ impl<K: PartialEq + Clone, S: Held> PromptCache<K, S> {
             snap,
             bytes,
             used: 0,
-            _hold: hold,
+            hold,
+            private: self.live_private,
         };
         Some((entry, start.elapsed().as_secs_f64()))
     }
@@ -598,16 +777,27 @@ impl<K: PartialEq + Clone, S: Held> PromptCache<K, S> {
         let mut restored = false;
         if let Some((d, mut e, p)) = chosen.take() {
             let t0 = std::time::Instant::now();
-            match e.snap.load(dev, p) {
-                Ok(()) => {
+            let room = if e.snap.in_memory() {
+                Ok(None)
+            } else {
+                self.charge(e.bytes)
+            };
+            match room.as_ref().map(|_| e.snap.load(dev, p)) {
+                Err(refused) => {
+                    out.load_error = Some(refused.to_string());
+                    self.refuse(Refusal::Memory);
+                    self.disk.push(e);
+                }
+                Ok(Ok(())) => {
                     keys.clear();
                     keys.extend_from_slice(&e.keys[..p]);
                     let moved = e.used == 0 || pk.starts_with(&e.prompt);
-                    e.used = if self.opts.share_prefix || !moved {
+                    e.used = if d || self.opts.share_prefix || !moved {
                         self.tick
                     } else {
                         0
                     };
+                    self.stats.disk_hits += u64::from(d);
                     out.keep = p;
                     out.restored = Some((p, t0.elapsed().as_secs_f64()));
                     out.from_disk = d;
@@ -615,11 +805,13 @@ impl<K: PartialEq + Clone, S: Held> PromptCache<K, S> {
                     let list = if d { &mut self.disk } else { &mut self.entries };
                     list.push(e);
                 }
-                Err(err) => {
+                Ok(Err(err)) => {
                     out.load_error = Some(err.to_string());
                     self.refuse(Refusal::Restore);
-                    if d {
-                        self.dropped.push(e.snap);
+                    match err.kind() {
+                        ErrorKind::Io if d => self.disk.push(e),
+                        _ if d => self.dropped.push(e.snap),
+                        _ => {}
                     }
                 }
             }
@@ -649,20 +841,26 @@ impl<K: PartialEq + Clone, S: Held> PromptCache<K, S> {
             self.stats.tokens_saved += out.keep as u64;
         }
         self.live_prompt = pk.to_vec();
+        self.live_private = !use_cache;
         out.slots = self.entries.len();
         out.bytes = self.bytes();
         Ok(out)
-    }
-
-    /// The live sequence is gone (a failed forward reset the device).
-    pub fn live_lost(&mut self) {
-        self.live_prompt.clear();
     }
 
     /// Raw-key start and prompt length of a snapshot of the live sequence (`cur` positions).
     pub fn live_range(&self, cur: usize) -> (usize, usize) {
         let prompt = self.live_prompt.len();
         (self.lo_for(cur, prompt), prompt)
+    }
+
+    /// The live sequence's last prompt, whole (empty: none).
+    pub fn live_prompt(&self) -> &[K] {
+        &self.live_prompt
+    }
+
+    /// Whether the live sequence's request asked not to be kept: it gets no file.
+    pub fn live_private(&self) -> bool {
+        self.live_private
     }
 
     /// Disk snapshots and their file bytes.
@@ -677,16 +875,66 @@ impl<K: PartialEq + Clone, S: Held> PromptCache<K, S> {
     /// A disk snapshot holds exactly these positions, or a later state of the same conversation
     /// (one that would supersede a snapshot of them): writing them would add nothing.
     pub fn disk_covers(&self, keys: &[K], prompt_len: usize) -> bool {
-        self.disk.iter().any(|o| {
-            (o.keys.len() == keys.len() && o.keys == keys)
-                || (o.keys.len() > keys.len()
-                    && lcp(&o.keys, keys) >= prompt_len.saturating_sub(SUPERSEDE_SLACK).max(1))
+        self.file_covers(keys, prompt_len, keys.len())
+    }
+
+    /// [`PromptCache::disk_covers`] for a snapshot of `hi` positions of `sequence`
+    /// ([`Parked::sequence`]).
+    pub fn file_covers(&self, sequence: &[K], prompt_len: usize, hi: usize) -> bool {
+        let prompt = &sequence[..prompt_len.min(sequence.len())];
+        self.disk.iter().any(|file| {
+            let named = file.named();
+            if file.hi == hi && named == sequence {
+                return true;
+            }
+            if self.opts.share_prefix {
+                file.hi > hi
+                    && lcp(named, sequence) >= prompt_len.saturating_sub(SUPERSEDE_SLACK).max(1)
+            } else {
+                file.hi >= hi && file.prompt.starts_with(prompt)
+            }
         })
     }
 
-    /// Add a disk snapshot (`bytes`: its file). It supersedes the older disk snapshots of its
-    /// conversation, then the least recently used go until `disk_budget` holds. Returns false
-    /// (and keeps nothing) when it alone exceeds the budget. Removed snapshots: [`Self::take_dropped`].
+    /// The disk snapshot that `hi` positions of `sequence` go on from and replace: the same
+    /// conversation, and every position it holds is one of theirs.
+    pub fn file_to_extend(&self, sequence: &[K], hi: usize) -> Option<&S> {
+        let share = self.opts.share_prefix;
+        self.disk
+            .iter()
+            .filter(|file| file.hi <= hi && sequence.starts_with(&file.keys))
+            .filter(|file| file.superseded_by(share, sequence, hi))
+            .max_by_key(|file| file.hi)
+            .map(|file| &file.snap)
+    }
+
+    /// The disk snapshot [`PromptCache::prepare`] would restore for the prompt `pk`, and its bytes,
+    /// when it reaches further than `beat` positions and every snapshot in memory. `whole` and
+    /// `(align, window)`: whether the device has a [`DeviceDecode::snapshot_point`], and its
+    /// [`DeviceDecode::align`] and [`DeviceDecode::window`].
+    pub fn file_ahead(
+        &self,
+        pk: &[K],
+        whole: bool,
+        device: (usize, usize),
+        beat: usize,
+    ) -> Option<(&S, usize)> {
+        self.best_for(pk, pk.len().saturating_sub(1), whole, device)
+            .filter(|&(disk, _, reached)| disk && reached > beat + MIN_GAIN)
+            .map(|(_, at, _)| (&self.disk[at].snap, self.disk[at].bytes))
+    }
+
+    /// Whether `is` holds for a disk snapshot.
+    pub fn any_file(&self, is: impl Fn(&S) -> bool) -> bool {
+        self.disk.iter().any(|file| is(&file.snap))
+    }
+
+    /// Forget the disk snapshots `is` holds for; their files are the caller's.
+    pub fn forget_files(&mut self, is: impl Fn(&S) -> bool) {
+        self.disk.retain(|file| !is(&file.snap));
+    }
+
+    /// Add a disk snapshot (`bytes`: its file) of all of `keys`: [`PromptCache::add_file`].
     pub fn add_disk(
         &mut self,
         keys: Vec<K>,
@@ -695,42 +943,59 @@ impl<K: PartialEq + Clone, S: Held> PromptCache<K, S> {
         snap: S,
         bytes: usize,
     ) -> bool {
-        if bytes > self.disk_budget {
-            return false;
-        }
-        let mut i = 0;
-        while i < self.disk.len() {
-            let o = &self.disk[i];
-            if lcp(&o.keys, &keys) >= o.prompt.len().saturating_sub(SUPERSEDE_SLACK).max(1) {
-                let e = self.disk.swap_remove(i);
-                self.dropped.push(e.snap);
-            } else {
-                i += 1;
-            }
-        }
-        self.tick += 1;
-        self.disk.push(Entry {
+        self.add_file(FileState {
             hi: keys.len(),
-            prompt: keys[..prompt_len.min(keys.len())].to_vec(),
-            keys,
+            prompt_len: prompt_len.min(keys.len()),
+            sequence: keys,
             lo,
             snap,
             bytes,
+        })
+    }
+
+    /// Add a disk snapshot. It supersedes the older disk snapshots of its conversation, then the
+    /// least recently used go until `disk_budget` holds. Returns false (and keeps nothing) when it
+    /// alone exceeds the budget, or when it does not say which prompt it belongs to and nothing
+    /// may be shared. Removed snapshots: [`Self::take_dropped`].
+    pub fn add_file(&mut self, file: FileState<K, S>) -> bool {
+        let FileState {
+            sequence,
+            prompt_len,
+            lo,
+            hi,
+            snap,
+            bytes,
+        } = file;
+        let share = self.opts.share_prefix;
+        if bytes > self.disk_budget
+            || hi > sequence.len()
+            || prompt_len > sequence.len()
+            || (!share && prompt_len == 0)
+        {
+            return false;
+        }
+        let older = |entry: &mut Entry<K, S>| entry.superseded_by(share, &sequence, hi);
+        self.dropped
+            .extend(self.disk.extract_if(.., older).map(|entry| entry.snap));
+        self.tick += 1;
+        self.disk.push(Entry {
+            keys: sequence[..hi].to_vec(),
+            prompt: sequence[..prompt_len].to_vec(),
+            lo,
+            hi,
+            snap,
+            bytes,
             used: self.tick,
-            _hold: None,
+            hold: None,
+            private: false,
         });
         while self.disk_bytes() > self.disk_budget {
-            let Some(i) = self
-                .disk
-                .iter()
-                .enumerate()
-                .min_by_key(|(_, e)| e.used)
-                .map(|(i, _)| i)
-            else {
+            let oldest = (0..self.disk.len()).min_by_key(|&at| self.disk[at].used);
+            let Some(at) = oldest else {
                 break;
             };
-            let e = self.disk.swap_remove(i);
-            self.dropped.push(e.snap);
+            let entry = self.disk.swap_remove(at);
+            self.dropped.push(entry.snap);
         }
         true
     }
@@ -740,15 +1005,61 @@ impl<K: PartialEq + Clone, S: Held> PromptCache<K, S> {
         std::mem::take(&mut self.dropped)
     }
 
-    /// The slots no disk snapshot covers: (keys, prompt length, raw-key start, snapshot).
-    pub fn unpersisted(&self) -> Vec<(Vec<K>, usize, usize, S)>
+    /// The host snapshots of at least `least` positions no disk snapshot covers.
+    pub fn unwritten(&self, least: usize) -> Vec<Parked<K, S>>
     where
         S: Clone,
     {
         self.entries
             .iter()
-            .filter(|e| !self.disk_covers(&e.keys, e.prompt.len()))
-            .map(|e| (e.keys.clone(), e.prompt.len(), e.lo, e.snap.clone()))
+            .filter(|entry| entry.hi >= least && !entry.prompt.is_empty() && !entry.private)
+            .map(Entry::parked)
+            .filter(|parked| !self.file_covers(&parked.sequence(), parked.prompt.len(), parked.hi))
             .collect()
+    }
+}
+
+impl<K: PartialEq + Clone + Hash, S: Held> PromptCache<K, S> {
+    /// Whether the conversation `sequence`, `hi` positions of `bytes` on disk, may have its file
+    /// now. One that has a file goes on with it. A new one takes free room, or that of files nobody
+    /// used since its own turn before: so conversations that do not all fit never push each other out
+    /// in turn and are written whole again and again. Asked again for the same turn, the answer is
+    /// the same.
+    pub fn admits(&mut self, sequence: &[K], prompt_len: usize, hi: usize, bytes: usize) -> bool {
+        if bytes > self.disk_budget {
+            return false;
+        }
+        let share = self.opts.share_prefix;
+        let replaced = |file: &&Entry<K, S>| file.superseded_by(share, sequence, hi);
+        if self.disk.iter().any(|file| replaced(&file)) {
+            return true;
+        }
+        let over = (self.disk_bytes() + bytes).saturating_sub(self.disk_budget);
+        if over == 0 {
+            return true;
+        }
+        let prompt = &sequence[..prompt_len.min(sequence.len())];
+        let (hash, turn_before) = known_start(prompt, &self.declined);
+        self.tick += 1;
+        let before = match turn_before {
+            Some(at) if self.declined[at].prompt.0 == prompt.len() => self.declined[at].before,
+            found => {
+                let before = found.map(|at| self.declined.remove(at).asked);
+                if self.declined.len() >= DECLINED {
+                    self.declined.remove(0);
+                }
+                self.declined.push(Declined {
+                    prompt: (prompt.len(), hash),
+                    asked: self.tick,
+                    before,
+                });
+                before
+            }
+        };
+        let unused = self
+            .disk
+            .iter()
+            .filter(|file| before.is_some_and(|before| file.used < before));
+        unused.map(|file| file.bytes).sum::<usize>() >= over
     }
 }

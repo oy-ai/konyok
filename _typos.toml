@@ -7,6 +7,7 @@ extend-exclude = [
   "*.lock",
   "fixtures/",
   "golden/",
+  "tools/llamacpp-ref/prompts/*.jsonl",
   "docs/glossary.md",
   "README.??.md",
   "tools/lint/words.txt",

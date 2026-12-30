@@ -29,7 +29,6 @@ pub mod gemm_cmma;
 pub mod gemm_x;
 pub mod gemv;
 pub mod gemv_rounds;
-pub(crate) mod kk_prelude;
 pub mod moe_aux;
 pub mod order;
 pub mod rows;

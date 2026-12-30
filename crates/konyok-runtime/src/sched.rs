@@ -18,7 +18,7 @@
 //!   while others wait, or when it has had nothing to do for `idle_grace_s`;
 //! * a model that just got the GPU keeps it for at least `min_hold_s` (or its own load time,
 //!   whichever is longer) unless it runs out of work: hysteresis, no thrash;
-//! * priority classes from the request (`x-hh-priority: interactive | agent | background`, default
+//! * priority classes from the request (`x-konyok-priority: interactive | agent | background`, default
 //!   interactive): the waiting time counts with weight 1 / 0.5 / 0.25 (`weight_*`), so background
 //!   work ages more slowly but never starves.
 //!
@@ -74,7 +74,7 @@ impl Class {
 }
 
 tokio::task_local! {
-    /// The class of the request being handled (the server sets it from `x-hh-priority`).
+    /// The class of the request being handled (the server sets it from `x-konyok-priority`).
     pub static REQUEST_CLASS: Class;
 }
 
@@ -528,10 +528,6 @@ impl Policy {
     /// the scheduler does not see).
     pub fn set_hot(&mut self, i: usize, hot: bool) {
         self.m[i].hot = hot;
-    }
-
-    pub fn is_hot(&self, i: usize) -> bool {
-        self.m[i].hot
     }
 
     /// A measured load of model `i` (seconds): the switch-in cost becomes an EWMA of the loads.

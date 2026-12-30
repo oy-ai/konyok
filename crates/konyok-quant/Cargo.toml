@@ -33,6 +33,9 @@ serde.workspace = true
 rayon.workspace = true
 tracing.workspace = true
 bytemuck.workspace = true
+# upload buffers outside the heap (cube::upload)
+bytes.workspace = true
+memmap2.workspace = true
 workspace-hack.workspace = true
 
 # madvise on uploaded weight pages (cube::release_host_pages)
@@ -40,8 +43,6 @@ workspace-hack.workspace = true
 libc.workspace = true
 
 [dev-dependencies]
-# konyok M4 tests/kk.rs (fixtures/kk/shapes.json)
-serde_json.workspace = true
 # without its `cuda` feature the plugin is CUDA-free (no cudarc, no CubeCL CUDA runtime)
 konyok-backend-cuda.workspace = true
 konyok-bench.workspace = true
@@ -55,10 +56,6 @@ criterion.workspace = true
 # these open the CubeCL CPU device: without its runtime (the Metal lane) they are not built
 [[test]]
 name = "dq16"
-required-features = ["konyok-backend/cube-cpu"]
-
-[[test]]
-name = "kk"
 required-features = ["konyok-backend/cube-cpu"]
 
 [[test]]

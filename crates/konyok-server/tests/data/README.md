@@ -14,7 +14,6 @@ Test data of konyok-server's end-to-end tests (no model files):
   (`api-key`). Generated with openssl for these tests (100-year validity); the CA keys were
   discarded. Names stay neutral: `openssl x509 -noout -subject -issuer` over `tls/*.crt`, piped
   into the release leak-gate pattern, must not match. Never used outside tests.
-* `llamaswap-vectors.json` — a verbatim copy of konyok
-  `hh/contracts/hh.upstream.llamaswap@1/conformance/vectors/http.json` (the llama-swap residency
-  wire the harness depends on). `e2e.rs::llamaswap_vectors` runs every vector (read and write) in
-  file order; when the harness file changes, copy it again.
+* `llamaswap-vectors.json` — conformance vectors of the llama-swap residency wire (llama-swap v257),
+  shared with a client that depends on it. `e2e.rs::llamaswap_vectors` runs every vector (read and write) in
+  file order; when the client's file changes, copy it again.

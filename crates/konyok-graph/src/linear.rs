@@ -444,25 +444,6 @@ impl Linear {
         }
     }
 
-    /// [`device_hadamard`](Self::device_hadamard) for an input of `tokens` rows, with `half` set
-    /// where this linear's kernel takes that input as f16 (`QMatmulKernel::half_input`: a
-    /// half-activation prefill GEMM), so the fused producer writes the transformed input as f16
-    /// and the GEMM skips its conversion. Only for linears with no bias and no adapter rows
-    /// (`adapters` empty), whose output is exactly the kernel's: the input passed to
-    /// [`forward`](Self::forward) is then only checked for its shape, and the producer may leave
-    /// its values unwritten (`HadamardArgs::half`).
-    pub fn device_hadamard_for(
-        &self,
-        tokens: usize,
-        adapters: &[AdapterSegment],
-    ) -> Option<konyok_ops::tensor::HadamardArgs> {
-        let mut h = self.device_hadamard()?;
-        h.half = adapters.is_empty()
-            && self.bias.is_none()
-            && self.kernel.half_input(&self.weight, tokens, &self.kctx);
-        Some(h)
-    }
-
     /// Record `xt`, this linear's input transform applied to the activation `key` names (`[tokens,
     /// in_features]`, computed by a fused producer from [`Linear::device_hadamard`]), so that every
     /// linear with the same key and transform skips the transform this forward.

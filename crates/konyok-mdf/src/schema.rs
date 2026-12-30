@@ -45,6 +45,7 @@ pub const OPSET1: &[&str] = &[
     "gdp",
     "select_rows",
     "argmax",
+    "accept",
     "sample",
     "hadamard",
     "hc_mix",

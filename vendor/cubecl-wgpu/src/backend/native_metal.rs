@@ -1,4 +1,4 @@
-//! Raw Metal objects behind wgpu ones (konyok patch, `HH-PATCH.md`): buffers allocated natively
+//! Raw Metal objects behind wgpu ones (konyok patch, `PATCHES.md`): buffers allocated natively
 //! and handed to wgpu, and residency sets that keep a buffer set resident for every command
 //! buffer a queue runs.
 

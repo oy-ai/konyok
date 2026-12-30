@@ -4,7 +4,7 @@
 //! Host helpers several lifts of this directory share: reading a match's nodes, attributes and
 //! weights at load time, and the prepared state, tap and cache plumbing of a forward call.
 
-use crate::eager::cx::{Parts, Pass, bound, float, node, weight};
+use crate::eager::cx::{Parts, Pass, bound, float, node, text, weight};
 use crate::eager::lightops::OpsMode;
 use crate::eager::vals::Dyn;
 use crate::seams;
@@ -32,6 +32,22 @@ pub(crate) fn prepared<'p, State: 'static>(prep: &'p Prep, lift: &str) -> Result
 /// The node the match binds as `bind`.
 pub(crate) fn bound_node<'g>(graph: &'g Graph, found: &Match, bind: &str) -> Result<&'g Node> {
     node(graph, bound(found, bind)?)
+}
+
+/// Whether the node bound as `bind` names the function `function` in its attribute `name`: a lift
+/// computes one function, so its guard declines a graph that asks for another one. A pattern
+/// without that node passes.
+pub(crate) fn computes(
+    graph: &Graph,
+    found: &Match,
+    bind: &str,
+    name: &str,
+    function: &str,
+) -> bool {
+    bound(found, bind).is_err()
+        || bound_node(graph, found, bind)
+            .and_then(|step| text(&step.attrs, name))
+            .is_ok_and(|named| named == function)
 }
 
 /// The weight index of `slot` of the node `lift`'s match binds as `bind`.
@@ -181,11 +197,11 @@ impl Projection<'_> {
         self.write(px, root, rows)
     }
 
-    /// The device Hadamard a fused producer of `rows` rows applies for this linear, where the
+    /// The device Hadamard a fused producer applies for this linear, where the
     /// fused kernels may run.
-    pub(crate) fn hadamard(&self, pass: &Pass<'_, '_>, rows: usize) -> Option<HadamardArgs> {
+    pub(crate) fn hadamard(&self, pass: &Pass<'_, '_>) -> Option<HadamardArgs> {
         self.linear
-            .device_hadamard_for(rows, self.adapters)
+            .device_hadamard()
             .filter(|_| prologue(pass))
     }
 }

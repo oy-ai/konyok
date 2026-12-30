@@ -104,6 +104,7 @@ impl Launcher for L {
         let (xa, inv) = match mode {
             TopsMode::HiLo => ((4 * nn * kn) as u64, (4 * nn) as u64),
             TopsMode::Half => ((2 * nn * kn) as u64, 4),
+            TopsMode::HalfScaled => ((2 * nn * kn) as u64, (4 * nn) as u64),
             TopsMode::Int8 => ((nn * kn).next_multiple_of(4) as u64, (4 * nn) as u64),
         };
         let out = (4 * nn * rowsn) as u64;

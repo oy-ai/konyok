@@ -4171,6 +4171,7 @@ dependencies = [
  "konyok-tokenizer",
  "proptest",
  "rayon",
+ "rustix 1.1.6",
  "serde",
  "serde_json",
  "tracing",
@@ -4564,6 +4565,7 @@ version = "0.1.0"
 dependencies = [
  "burn",
  "bytemuck",
+ "bytes",
  "criterion",
  "half",
  "konyok-attn",
@@ -4578,10 +4580,10 @@ dependencies = [
  "konyok-memguard",
  "konyok-ops",
  "libc",
+ "memmap2",
  "rayon",
  "rustix 1.1.6",
  "serde",
- "serde_json",
  "tracing",
  "workspace-hack",
 ]

@@ -1,82 +1,49 @@
 // SPDX-License-Identifier: Apache-2.0
 
-//! The context a model runs at when its options leave it unset or mark it `auto`: the engine's
-//! plan for the model's bytes on the machine's room, an explicit number always winning.
+//! The context a model runs at when its options leave it unset: the largest context whose KV
+//! reservation fits the machine's room, as a pure function the model loader calls.
 
+use konyok_cache::{PagedConfig, SchedulerConfig};
 use konyok_core::Bytes;
-use konyok_memguard::{DeviceRoom, ExpertPolicy, ModelBytes, plan_run_defaults};
+use konyok_memguard::FLOOR_CTX;
 
-/// The context length a model runs at.
+/// The context length a model runs at, for the byte split it was trained at.
 ///
-/// An explicit `n_ctx` above zero — from the model's load options or a scheduler override — wins;
-/// `None`, or zero, reads as unset and plans the run: the largest power of two at or below
-/// `max_ctx` whose KV state fits the model's bytes on the device and host room, from
-/// [`plan_run_defaults`], which refuses a plan that fits nowhere with its byte numbers.
-pub fn resolve_ctx(
-    explicit: Option<usize>,
-    model: ModelBytes,
-    kv_per_token: u64,
-    scratch: Bytes,
-    max_ctx: usize,
-    dev: DeviceRoom,
-    policy: ExpertPolicy,
-) -> Result<usize, String> {
-    match explicit {
-        Some(ctx) if ctx > 0 => return Ok(ctx),
-        _ => {}
+/// `most` is `trained`, or [`FLOOR_CTX`] when it is `None` or `Some(0)`. With `cfg.kv_pages`
+/// set the pool is fixed: the smaller of `most` and `pages × cfg.page_tokens` is returned.
+/// Otherwise a length fits when [`PagedConfig::for_sequences`] accepts
+/// `cfg.page_tokens`, `cfg.slots.n_slots`, the length and `cfg.prompt_cache_pages`, and
+/// its `n_pages × page_bytes` is at most three quarters of `room` (the rest is for scratch memory
+/// and checkpoints). `most` is returned when it fits, else the largest power of two below `most`
+/// that fits, but never less than the smaller of `most` and [`FLOOR_CTX`]; a length that fits
+/// nowhere is returned anyway, and the KV reservation refuses it with its byte numbers.
+pub fn fit_context(
+    cfg: &SchedulerConfig,
+    page_bytes: u64,
+    room: Bytes,
+    trained: Option<usize>,
+) -> usize {
+    let most = trained.filter(|&trained| trained > 0).unwrap_or(FLOOR_CTX);
+    if let Some(pages) = cfg.kv_pages {
+        return most.min(pages.saturating_mul(cfg.page_tokens));
     }
-    Ok(plan_run_defaults(model, kv_per_token, scratch, max_ctx, dev, policy)?.ctx)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A small-card split of a 35B-class mixture: 1 GiB dense, a 20 GiB bank, top-8.
-    fn card() -> (ModelBytes, DeviceRoom, ExpertPolicy) {
-        (
-            ModelBytes {
-                dense: Bytes::gib(1),
-                experts_per_layer: vec![[262_144, 131_072, 131_072]; 32],
-                expert_count: 1280,
-                used_experts: 8,
-                host_only: Bytes::ZERO,
-            },
-            DeviceRoom {
-                device_free: Bytes::gib(6),
-                unified: false,
-                host_free: Bytes::gib(32),
-                wire_room: Bytes::gib(1024),
-            },
-            ExpertPolicy::for_system(Bytes::gib(32)),
+    let budget = room.0.saturating_mul(3) / 4;
+    let fits = |length: usize| {
+        PagedConfig::for_sequences(
+            cfg.page_tokens,
+            cfg.slots.n_slots,
+            length,
+            cfg.prompt_cache_pages,
         )
+        .is_ok_and(|paged| (paged.n_pages as u64).saturating_mul(page_bytes) <= budget)
+    };
+    if fits(most) {
+        return most;
     }
-
-    /// The context the small card plans, with `explicit` as the options carry it.
-    fn planned(explicit: Option<usize>, max_ctx: usize) -> usize {
-        let (model, dev, policy) = card();
-        resolve_ctx(
-            explicit,
-            model,
-            32_768,
-            Bytes::mib(256),
-            max_ctx,
-            dev,
-            policy,
-        )
-        .unwrap()
+    let floor = most.min(FLOOR_CTX);
+    let mut candidate = most.next_power_of_two() / 2;
+    while candidate > floor && !fits(candidate) {
+        candidate /= 2;
     }
-
-    /// Unset options (or zero) run the planned context: 8192 on a 6 GiB card with 32 GiB of RAM.
-    #[test]
-    fn turns_on_ctx_auto_when_the_options_leave_it_unset() {
-        assert_eq!(planned(None, 10_240), 8192);
-        assert_eq!(planned(Some(0), 10_240), 8192);
-    }
-
-    /// An explicit context wins over the plan: 16384 where the card would plan 32768.
-    #[test]
-    fn an_explicit_context_still_wins_over_the_plan() {
-        assert_eq!(planned(Some(16_384), 32_768), 16_384);
-    }
+    candidate.max(floor)
 }

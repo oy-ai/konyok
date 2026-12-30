@@ -184,6 +184,14 @@ impl Reservation {
         }
     }
 
+    /// The allocation behind this reservation should be in memory: the system memory guard counts
+    /// only what the machine does not show yet ([`konyok_memguard::Ticket::settle`]).
+    pub fn settle(&mut self) {
+        if let Some(t) = self.ticket.as_mut() {
+            t.settle();
+        }
+    }
+
     /// Merge `other` (same pool and owner) into this reservation.
     /// The bytes stay held under the same owner: `other` no longer releases them.
     pub fn absorb(&mut self, mut other: Reservation) -> Result<()> {

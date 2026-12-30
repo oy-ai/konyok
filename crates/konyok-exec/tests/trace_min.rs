@@ -6,7 +6,7 @@
 #![cfg(target_vendor = "apple")]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-#[path = "common/m3.rs"]
+#[path = "it/common/m3.rs"]
 mod m3;
 
 use konyok_core::{Error, Plugin, Result};

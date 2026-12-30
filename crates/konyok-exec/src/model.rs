@@ -721,6 +721,9 @@ impl LinearSites for GraphModel {
     }
 }
 
+/// Prompt tokens per step of a model with routed experts on Metal.
+const ROUTED_PROMPT_STEP: usize = 2048;
+
 impl CausalLm for GraphModel {
     /// [`GraphModel::layout`] for the sequential schedule. Another schedule maps its slots to
     /// layers, so it is refused when a layer has more than one state.
@@ -748,6 +751,14 @@ impl CausalLm for GraphModel {
 
     fn lost_work(&self) -> u64 {
         konyok_backend::lost_work()
+    }
+
+    /// On Metal a model with routed experts reads [`ROUTED_PROMPT_STEP`] tokens at once: an expert
+    /// gets only a few rows of a short step, too few to fill the tiles of its matrix products.
+    fn prompt_step(&self) -> Option<usize> {
+        let metal = self.kctx.caps.kind == konyok_backend::DeviceKind::Metal;
+        let routed = self.g.nodes.iter().any(|node| node.op == "linear_id");
+        (metal && routed).then_some(ROUTED_PROMPT_STEP)
     }
 
     /// [`crate::replay::forward`] first (decode replay), else `release` and [`GraphModel::run`].

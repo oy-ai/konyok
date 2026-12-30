@@ -204,32 +204,6 @@ impl Rng {
     }
 }
 
-/// `SplitMix64`: the seeded input generator of the keep-or-kill rows (`src/kk/<pair>.rs`).
-#[derive(Debug, Clone)]
-pub struct SplitMix(pub u64);
-
-impl SplitMix {
-    #[allow(clippy::should_implement_trait)]
-    pub fn next(&mut self) -> u64 {
-        const GAMMA: u64 = 0x9E37_79B9_7F4A_7C15;
-        const M1: u64 = 0xBF58_476D_1CE4_E5B9;
-        const M2: u64 = 0x94D0_49BB_1331_11EB;
-        self.0 = self.0.wrapping_add(GAMMA);
-        let z = (self.0 ^ (self.0 >> 30)).wrapping_mul(M1);
-        let z = (z ^ (z >> 27)).wrapping_mul(M2);
-        z ^ (z >> 31)
-    }
-    /// A value in [0, 1): the top 24 bits of [`SplitMix::next`].
-    pub fn pos(&mut self) -> f32 {
-        (self.next() >> 40) as f32 / (1u64 << 24) as f32
-    }
-    /// A value in [-1, 1): [`SplitMix::pos`] scaled.
-    pub fn unit(&mut self) -> f32 {
-        self.pos() * 2.0 - 1.0
-    }
-}
-
-pub mod kk;
 pub mod knobs;
 konyok_backend::with_cube! {
     mod cube;

@@ -1,0 +1,54 @@
+{
+  "reference": "llama.cpp-hh@v1.2.0",
+  "model_sha256": "8f31eeb43d0a986798d9b7e9c0900230a148924b6de1abdf0f19ccba00cf1f2d",
+  "build": {
+    "engine": "llama.cpp",
+    "tag": "v1.2.0",
+    "revision": "7b923e60af99239b876f33c192b736623ab573cf",
+    "variant": "cpu-arm64",
+    "backend": "cpu",
+    "numerics_profile": "F32",
+    "march": "native arm64 (Apple silicon)",
+    "llamafile": true,
+    "tool": "tools/llamacpp-ref/konyok-dump.cpp",
+    "flash_attn": true,
+    "type_k": "f16",
+    "type_v": "f16",
+    "threads": 4,
+    "n_batch": 2048,
+    "n_ubatch": 512,
+    "n_gpu_layers": 0,
+    "cpu_repack_runtime": true,
+    "n_ctx": 256
+  },
+  "n_vocab": 277,
+  "cases": [
+    {
+      "id": "one",
+      "n_prompt": 1,
+      "files": [
+        "one.logits_tail",
+        "one.greedy"
+      ],
+      "taps_skipped": []
+    },
+    {
+      "id": "short",
+      "n_prompt": 11,
+      "files": [
+        "short.logits_tail",
+        "short.greedy"
+      ],
+      "taps_skipped": []
+    },
+    {
+      "id": "long",
+      "n_prompt": 78,
+      "files": [
+        "long.logits_tail",
+        "long.greedy"
+      ],
+      "taps_skipped": []
+    }
+  ]
+}

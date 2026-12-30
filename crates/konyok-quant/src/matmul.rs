@@ -80,14 +80,6 @@ pub trait QMatmulKernel: KernelPlugin {
         self.matmul(w, x, ctx)
     }
 
-    /// Whether this kernel takes `tokens` rows of input for `w` as f16 without changing its
-    /// result (a half-activation GEMM that rounds the f32 input to half anyway): a producer may
-    /// then hand it the input already rounded (f16 tensor) and the kernel skips the conversion.
-    /// Default: no.
-    fn half_input(&self, _w: &QWeight, _tokens: usize, _ctx: &KernelCtx) -> bool {
-        false
-    }
-
     /// Several weights applied to the SAME input `x` (`[tokens, cols]`, every weight `cols` wide):
     /// one `[tokens, rows_i]` output per weight, each equal to what
     /// [`matmul_prepared`](Self::matmul_prepared) returns for it. A kernel may compute them in one

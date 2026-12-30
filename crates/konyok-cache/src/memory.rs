@@ -28,6 +28,12 @@ pub trait MemoryReservation: Send + Sync + fmt::Debug {
     /// Reserve `bytes` for `owner`; `Err` with kind `OutOfMemory` when it does not fit. The
     /// returned [`Hold`] releases the amount when dropped.
     fn reserve(&self, owner: &str, bytes: Bytes) -> Result<Hold>;
+
+    /// [`MemoryReservation::reserve`] of memory that is free as things stand: nothing is unloaded
+    /// for it. Default: the same.
+    fn reserve_free(&self, owner: &str, bytes: Bytes) -> Result<Hold> {
+        self.reserve(owner, bytes)
+    }
 }
 
 /// A reserved amount; released when dropped (the guard of the implementation is dropped).

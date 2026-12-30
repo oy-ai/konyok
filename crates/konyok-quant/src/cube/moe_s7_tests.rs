@@ -348,6 +348,52 @@ fn s7_g_gather_swiglu_glu_half() {
     });
 }
 
+/// More rows than one grid dimension holds (65,535 groups of 256 values, or of 256 vectors of four): the
+/// last rows have the bits of a launch of their own.
+#[test]
+fn activations_of_a_long_step_fill_a_second_grid_row() {
+    let Some(dev) = device() else { return };
+    let last = 3usize;
+    let tail = |out: &CubeTensor, from: usize| words(&out.client, &out.handle)[from..].to_vec();
+    let glu = |rows: usize| (rows * COLS).div_ceil(256);
+    let rows = 65_535 + 2 * last;
+    assert!(glu(rows) > 65_535);
+    let input = data(2 * COLS * last, 5);
+    let mut long = vec![0.5; 2 * COLS * (rows - last)];
+    long.extend_from_slice(&input);
+    let (long, short) = (
+        t2(long, [rows, 2 * COLS], &dev),
+        t2(input, [last, 2 * COLS], &dev),
+    );
+    for act in [GluAct::Silu, GluAct::GeluTanh] {
+        let (whole, own) = (
+            nan2([rows * COLS / 2, 1], &dev),
+            nan2([last * COLS / 2, 1], &dev),
+        );
+        glu_half_into(&cube2(&long), act, [COLS, rows * COLS], &whole.handle).unwrap();
+        glu_half_into(&cube2(&short), act, [COLS, last * COLS], &own.handle).unwrap();
+        assert!(
+            tail(&whole, (rows - last) * COLS / 2) == tail(&own, 0),
+            "{act:?}"
+        );
+    }
+    let rows = 4 * 65_535 + 2 * last;
+    let gate = data(COLS * last, 3);
+    let mut long = vec![0.5; COLS * (rows - last)];
+    long.extend_from_slice(&gate);
+    let (long, short) = (
+        cube2(&t2(long, [rows, COLS], &dev)),
+        cube2(&t2(gate, [last, COLS], &dev)),
+    );
+    let (whole, own) = (
+        nan2([rows * COLS / 2, 1], &dev),
+        nan2([last * COLS / 2, 1], &dev),
+    );
+    swiglu_half_into([&long, &long], rows * COLS, &whole.handle).unwrap();
+    swiglu_half_into([&short, &short], last * COLS, &own.handle).unwrap();
+    assert!(tail(&whole, (rows - last) * COLS / 2) == tail(&own, 0));
+}
+
 #[test]
 fn s7_h_glu_merged() {
     let Some(dev) = device() else { return };

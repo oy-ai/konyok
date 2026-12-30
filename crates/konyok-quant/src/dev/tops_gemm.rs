@@ -32,12 +32,14 @@ struct Args {
     ws: Vec<Weight>,
 }
 
-/// `TopsMode` from the id the wrapper's `a` carries (`HiLo` 0, `Half` 1, `Int8` 2).
+/// `TopsMode` from the id the wrapper's `a` carries (`HiLo` 0, `Half` 1, `Int8` 2,
+/// `HalfScaled` 3).
 fn mode_of(v: u32) -> Option<TopsMode> {
     match v {
         0 => Some(TopsMode::HiLo),
         1 => Some(TopsMode::Half),
         2 => Some(TopsMode::Int8),
+        3 => Some(TopsMode::HalfScaled),
         _ => None,
     }
 }
@@ -95,7 +97,7 @@ impl Launcher for L {
     /// bindings w0.., xa, inv, out0.. (a weight is `upload_words`' buffer — row bytes rounded up
     /// to words plus two pad words; `xa`/`inv` as `prepare_x` allocates them; f32 outputs), and
     /// the info words `[k, tokens, rows, rb, row tiles]` per weight. Off Metal (`caps.msl`) the
-    /// hand MSL cannot launch; `Half` is a mode no fixture exercises (`v1` is refused in `parse`).
+    /// hand MSL cannot launch; `Half` is refused by the body (`v1` in `parse`).
     fn describe(&self, a: &[u32], caps: &DevCaps) -> Option<Vec<Disp>> {
         if !caps.msl {
             return None;
@@ -132,6 +134,7 @@ impl Launcher for L {
         let (xa, inv) = match g.mode {
             TopsMode::HiLo => (4 * n, 4 * g.tokens as u64),
             TopsMode::Half => (2 * n, 4),
+            TopsMode::HalfScaled => (2 * n, 4 * g.tokens as u64),
             TopsMode::Int8 => (n.next_multiple_of(4), 4 * g.tokens as u64),
         };
         let mut sizes = Vec::with_capacity(2 * g.ws.len() + 2);

@@ -1,4 +1,4 @@
-//! konyok patch (HH-PATCH.md, "Elastic buffers"): buffers whose address range is reserved once and
+//! konyok patch (PATCHES.md, "Elastic buffers"): buffers whose address range is reserved once and
 //! whose memory is committed and returned by byte range.
 //!
 //! The address never changes, so a captured graph that uses the buffer stays valid. A part with

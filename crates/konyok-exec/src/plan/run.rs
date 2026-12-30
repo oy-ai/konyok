@@ -6,14 +6,15 @@
 
 use super::attach::{Attached, Part};
 use super::cx::PlanLoad;
+use super::load::Entry;
 use super::opts::Opts;
 use super::state::{Seq, Tail};
 use super::vision::PlanVision;
 use konyok_cache::kvpool::RegionPool;
 use konyok_core::{DType, Error, MemoryUsage, Result};
 use konyok_graph::{
-    CacheLayout, CausalLm, DeviceDecode, ForwardBatch, ForwardCtx, ForwardOutput, LayerSchedule,
-    LoadRequest, Model, ModelInfo, SequenceCache, VerifyOutput,
+    CacheLayout, CausalLm, DeviceDecode, EstimateRequest, ForwardBatch, ForwardCtx, ForwardOutput,
+    LayerSchedule, LoadRequest, Model, ModelInfo, SequenceCache, VerifyOutput,
 };
 use konyok_ir::kernel::{Backend, BufId, Encoder, Launch, LoadCx, Numerics, SelectCx};
 use konyok_ir::ty::Dim;
@@ -25,7 +26,7 @@ use konyok_mdf::resolved::Val;
 use konyok_plan::plan::{Bytes, Decls, Plan};
 use konyok_quant::cube::tensor_ops::{self, TopsSelect};
 use konyok_tokenizer::{TokenId, Tokenizer};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 
 /// Pool regions start at multiples of this (the index pool's `kpool` block,
@@ -269,6 +270,44 @@ impl PlanModel {
     /// ([`Seq::buffers`]), or one sequence's `n_ctx` positions and its tail.
     pub fn state_buffers(&self) -> Vec<(u32, u8, u64)> {
         self.seqs[0].buffers(self.seqs.len())
+    }
+    /// The device bytes of the plans built so far: the weights, the states of every slot, the
+    /// largest arena and the scratch. Rows that only the host reads stay in the file.
+    pub(crate) fn planned_bytes(&self) -> Result<u64> {
+        let attached = self.att.parts.iter().map(|part| (&part.ld, &part.plans));
+        let parts = std::iter::once((&self.ld, &self.plans)).chain(attached);
+        let (mut weights, mut scratch) = (BTreeMap::new(), BTreeMap::new());
+        let mut arena = 0;
+        for (load, plans) in parts {
+            for (entry, _) in &load.0.table {
+                let (from, name, wide) = match entry {
+                    Entry::File { src, name } => (src, name, false),
+                    Entry::F32 { src, name } => (src, name, true),
+                    Entry::Rows { .. } | Entry::Made { .. } => continue,
+                };
+                let source = load.source(from).ok_or_else(|| {
+                    Error::Internal(format!("weight source {from:?} is not open"))
+                })?;
+                let tensor = source.tensor(name)?;
+                let bytes = if wide {
+                    4 * tensor.shape.iter().product::<usize>()
+                } else {
+                    tensor.bytes.len()
+                };
+                weights.insert((from.clone(), name.clone(), wide), bytes as u64);
+            }
+            for &(name, bytes) in &load.decls().scratch {
+                let most: &mut u64 = scratch.entry(name).or_default();
+                *most = bytes.max(*most);
+            }
+            arena = plans
+                .iter()
+                .map(|plan| plan.bytes.arena)
+                .fold(arena, u64::max);
+        }
+        let states = self.state_buffers().into_iter().map(|part| part.2);
+        let sizes = weights.into_values().chain(scratch.into_values());
+        Ok(sizes.chain(states).fold(arena, u64::saturating_add))
     }
     /// BAT-04. Keep `n` sequences (slots) over one pool of `cap` positions whose regions are
     /// aligned to `align` ( §4); each slot's state parts are its view of
@@ -625,20 +664,39 @@ pub(crate) enum Tried {
     OtherDevice,
 }
 
+/// The compiled-in definition `id` with the weights of `source`.
+fn resolved(id: &str, source: &dyn WeightSource) -> Result<Resolved> {
+    let definition = konyok_mdf::MdfRegistry::require(id)?.def();
+    let limits = konyok_mdf::Limits::DEFAULT;
+    let document = konyok_mdf::yaml::parse(definition.yaml, &limits)?;
+    let sources = konyok_mdf::resolved::Sources::main(
+        source.metadata().clone(),
+        konyok_mdf::tensors::index(source)?,
+    );
+    konyok_mdf::resolve::resolve(document, &sources, &[], &limits)
+}
+
+/// What a load of `request` takes on the device, from the file's header alone. `None` with automatic
+/// slots: the load picks as many as fit in the memory that is free then ([`PlanModel::load`]). Nor with
+/// `mem_budget` or `elastic`: such a load holds less than its plans.
+pub(crate) fn planned_size(request: &EstimateRequest<'_>) -> Result<Option<u64>> {
+    let options = Opts::of(request.options)?;
+    if options.auto_slots || options.elastic || options.mem_budget.is_some() {
+        return Ok(None);
+    }
+    std::hint::black_box(konyok_models::__konyok_plugin_anchor());
+    let resolved = resolved(&request.resolved.id, request.source)?;
+    let model = PlanModel::load(resolved, crate::arch::reopen(request.source)?, options)?;
+    model.planned_bytes().map(Some)
+}
+
 /// W2-15. The plan executor's model when the Metal kernels cover the graph.
 pub(crate) fn try_load(request: &LoadRequest<'_>) -> Result<Tried> {
     if request.caps.kind != konyok_backend::DeviceKind::Metal {
         return Ok(Tried::OtherDevice);
     }
     std::hint::black_box(konyok_models::__konyok_plugin_anchor());
-    let def = konyok_mdf::MdfRegistry::require(&request.resolved.id)?.def();
-    let lim = konyok_mdf::Limits::DEFAULT;
-    let doc = konyok_mdf::yaml::parse(def.yaml, &lim)?;
-    let srcs = konyok_mdf::resolved::Sources::main(
-        request.source.metadata().clone(),
-        konyok_mdf::tensors::index(request.source.as_ref())?,
-    );
-    let r = konyok_mdf::resolve::resolve(doc, &srcs, &[], &lim)?;
+    let r = resolved(&request.resolved.id, request.source.as_ref())?;
     let g = graph(&r)?;
     let ks = metal_kernels();
     for t in [TBucket::One, TBucket::Many] {
@@ -794,13 +852,13 @@ impl CausalLm for PlanLm {
 }
 
 #[cfg(test)]
-#[path = "../../tests/common/plugged.rs"]
+#[path = "../../tests/it/common/plugged.rs"]
 mod plugged;
 
 #[cfg(test)]
 mod tests {
     use super::{
-        POOL_ALIGN, PlanModel, TopsSelect, plugged, pool_positions, refuse_unused_precision,
+        Opts, POOL_ALIGN, PlanModel, TopsSelect, plugged, pool_positions, refuse_unused_precision,
         slots_in,
     };
     use konyok_cache::kvpool::RegionPool;
@@ -866,6 +924,100 @@ mod tests {
         );
         assert_eq!(slots_in(0, &[], 32, 3), Some(3), "no state");
         assert_eq!(slots_in(u64::MAX, &[(0, 0, u64::MAX, 1)], 32, 8), Some(1));
+    }
+
+    fn planned(context: usize, slots: usize) -> PlanModel {
+        std::hint::black_box(konyok_models::__konyok_plugin_anchor());
+        let source = plugged::header();
+        let options = Opts {
+            n_ctx: context,
+            slots,
+            pool_ctx: slots * context,
+            ..Opts::default()
+        };
+        let architecture = source.metadata().str("general.architecture").unwrap();
+        let resolved = super::resolved(architecture, source.as_ref()).unwrap();
+        PlanModel::load(resolved, source, options).unwrap()
+    }
+
+    /// The planned size grows with the context and the slots by the states they add.
+    #[test]
+    fn the_planned_size_holds_the_states() {
+        let states =
+            |model: &PlanModel| model.state_buffers().iter().map(|part| part.2).sum::<u64>();
+        let small = planned(4096, 1);
+        let rest = small.planned_bytes().unwrap() - states(&small);
+        assert!(rest > 0);
+        for (context, slots) in [(65_536, 1), (262_144, 1), (65_536, 3)] {
+            let model = planned(context, slots);
+            assert!(states(&model) >= (context * slots) as u64);
+            let other = model.planned_bytes().unwrap() - states(&model);
+            assert!(other >= rest, "{context} x {slots}: {other}, {rest}");
+        }
+    }
+
+    /// Loads that choose their own size keep the estimate of the file. The size of fixed slots is
+    /// planned, which needs the file itself: the header alone is an error, not `None`.
+    #[test]
+    fn only_fixed_slots_are_planned() {
+        std::hint::black_box(konyok_models::__konyok_plugin_anchor());
+        let source = plugged::header();
+        let resolved = konyok_loader::arch::ResolvedArch {
+            id: source
+                .metadata()
+                .str("general.architecture")
+                .unwrap()
+                .into(),
+            family: konyok_loader::arch::ModelFamily::CausalLm,
+            hparams: Default::default(),
+            tensors: Default::default(),
+            layers: Vec::new(),
+        };
+        let planned = |extra: serde_json::Value| {
+            let options = konyok_graph::LoadOptions {
+                n_ctx: 65_536,
+                extra,
+                ..Default::default()
+            };
+            super::planned_size(&konyok_graph::EstimateRequest {
+                path: source.path(),
+                source: source.as_ref(),
+                resolved: &resolved,
+                options: &options,
+            })
+        };
+        for extra in [
+            serde_json::Value::Null,
+            serde_json::json!({"slots": "auto"}),
+            serde_json::json!({"mem_budget": "24G"}),
+            serde_json::json!({"slots": 1, "elastic": true}),
+        ] {
+            assert!(matches!(planned(extra.clone()), Ok(None)), "{extra}");
+        }
+        assert!(!matches!(
+            planned(serde_json::json!({"slots": 1})),
+            Ok(None)
+        ));
+    }
+
+    /// Automatic slots on a Mac of 48 or 64 GB, with the sizes of Qwen4-35B-A3B: the load reserves the
+    /// file's size, at least one slot fits in what that leaves, and all that was chosen fits together.
+    #[test]
+    fn automatic_slots_fit_a_small_mac() {
+        const GIB: u64 = 1 << 30;
+        let (file, in_memory, scratch) = (34 * GIB, 24 * GIB, 4 * GIB);
+        let one = planned(65_536, 1);
+        for (memory, free) in [(48, 44), (64, 46), (64, 56)] {
+            let allowed = (free - memory / 8).min(memory * 3 / 4) * GIB;
+            let slots = slots_in(allowed - file, one.seqs[0].parts(), 65_536, 8).unwrap();
+            assert!(slots >= 1);
+            let parts = planned(65_536, slots).state_buffers();
+            let states: u64 = parts.iter().map(|part| part.2).sum();
+            assert!(
+                in_memory + scratch + states <= allowed,
+                "{memory} GB, {slots} slots"
+            );
+        }
     }
 
     /// Every slot of a default pool grows to its context, and one slot does in the smallest pool.

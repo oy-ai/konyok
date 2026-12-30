@@ -415,6 +415,53 @@ pub struct StoreUsage {
     pub backed_bytes: Bytes,
 }
 
+/// Bytes of one page index across every KV and rows slot of `layout`: each KV slot holds its K
+/// and V pools (`n_head_kv × head_dim` values per token, f32, or half the bytes where the device
+/// takes f16 pools and the dtype is F16); each rows slot holds `width` values per token (f32, or
+/// f16 where the device takes f16 pools and the rows sit on the device).
+pub fn pool_page_bytes(layout: &CacheLayout, page_tokens: usize, device: &Device) -> Result<u64> {
+    let overflow = || Error::InvalidInput("paged KV pool size overflows".into());
+    let half = konyok_ops::tensor::half_kv_pool(device);
+    let mut page_bytes: u64 = 0;
+    for kind in &layout.layers {
+        if let LayerCacheKind::Kv {
+            n_head_kv,
+            head_dim,
+            dtype,
+            ..
+        } = kind
+        {
+            check_kv_dtype(*dtype)?;
+            if *n_head_kv == 0 || *head_dim == 0 {
+                return Err(Error::InvalidInput(format!(
+                    "paged KV: layer geometry {n_head_kv} heads × {head_dim}"
+                )));
+            }
+            let element_bytes = if half && *dtype == DType::F16 { 4 } else { 8 };
+            let slot_bytes = n_head_kv
+                .checked_mul(*head_dim)
+                .and_then(|values| values.checked_mul(page_tokens))
+                .and_then(|values| values.checked_mul(element_bytes))
+                .ok_or_else(overflow)?;
+            page_bytes = page_bytes
+                .checked_add(slot_bytes as u64)
+                .ok_or_else(overflow)?;
+        }
+        if let LayerCacheKind::Rows { width, elem, place } = kind {
+            kind.check_rows()?;
+            let narrow = half && *elem == DType::F16 && *place == RowsPlace::Device;
+            let slot_bytes = width
+                .checked_mul(page_tokens)
+                .and_then(|values| values.checked_mul(if narrow { 2 } else { 4 }))
+                .ok_or_else(overflow)?;
+            page_bytes = page_bytes
+                .checked_add(slot_bytes as u64)
+                .ok_or_else(overflow)?;
+        }
+    }
+    Ok(page_bytes)
+}
+
 impl PagedKvStore {
     /// Reserve (through `mem`, as `owner`) and allocate the pools for every KV and rows slot of
     /// `layout` (host rows count in the same reservation).
@@ -448,41 +495,9 @@ impl PagedKvStore {
                 cfg.n_pages
             )));
         }
-        let overflow = || Error::InvalidInput("paged KV pool size overflows".into());
+        let page_bytes = pool_page_bytes(layout, cfg.page_tokens, device)?;
         let half = konyok_ops::tensor::half_kv_pool(device);
-        let mut page_bytes: u64 = 0;
-        for kind in &layout.layers {
-            if let LayerCacheKind::Kv {
-                n_head_kv,
-                head_dim,
-                dtype,
-                ..
-            } = kind
-            {
-                check_kv_dtype(*dtype)?;
-                if *n_head_kv == 0 || *head_dim == 0 {
-                    return Err(Error::InvalidInput(format!(
-                        "paged KV: layer geometry {n_head_kv} heads × {head_dim}"
-                    )));
-                }
-                let eb = if half && *dtype == DType::F16 { 4 } else { 8 };
-                let b = n_head_kv
-                    .checked_mul(*head_dim)
-                    .and_then(|x| x.checked_mul(cfg.page_tokens))
-                    .and_then(|x| x.checked_mul(eb))
-                    .ok_or_else(overflow)?;
-                page_bytes = page_bytes.checked_add(b as u64).ok_or_else(overflow)?;
-            }
-            if let LayerCacheKind::Rows { width, elem, place } = kind {
-                kind.check_rows()?;
-                let narrow = half && *elem == DType::F16 && *place == RowsPlace::Device;
-                let b = width
-                    .checked_mul(cfg.page_tokens)
-                    .and_then(|values| values.checked_mul(if narrow { 2 } else { 4 }))
-                    .ok_or_else(overflow)?;
-                page_bytes = page_bytes.checked_add(b as u64).ok_or_else(overflow)?;
-            }
-        }
+        let overflow = || Error::InvalidInput("paged KV pool size overflows".into());
         let bytes = page_bytes
             .checked_mul(cfg.n_pages as u64)
             .ok_or_else(overflow)?;

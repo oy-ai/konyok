@@ -16,15 +16,6 @@
 
 use konyok_kernel::launch::prelude::*;
 
-/// Simdgroups per threadgroup of the generated kernel (`KONYOK_FA_DEC_NSG`, default 4;
-/// `msl_fa_dec::nsg` — private there, copied).
-fn nsg() -> usize {
-    crate::knobs::fa::get()
-        .dec_nsg
-        .filter(|v| matches!(*v, 1 | 2 | 4 | 8))
-        .unwrap_or(4)
-}
-
 /// `attn.fa_dec`.
 #[derive(Debug)]
 pub(crate) struct L;
@@ -51,14 +42,13 @@ impl Launcher for L {
             head_dim,
         ] = dims;
         let batch = chunk[10] as usize;
-        let (r, d) = ((group * seq_q) as usize, head_dim as usize);
+        let d = head_dim as usize;
+        let parts = crate::msl_fa_dec::parts(group as usize, seq_q as usize, d)? as u32;
+        let group = group / parts;
         if !caps.msl || crate::knobs::fa::get().dec == Some(false) {
             return None;
         }
-        if seq_q >= 16 || !matches!(head_dim, 128 | 256) || !(1..=8).contains(&r) {
-            return None;
-        }
-        if 4 * r * (d + nsg() * (d + 2)) > 32768 {
+        if seq_q >= 16 || !matches!(head_dim, 128 | 256) {
             return None;
         }
         let (splits, split_len) = crate::msl_fa_dec::splits(dims, batch);
@@ -66,7 +56,7 @@ impl Launcher for L {
         let pool = batch * max_pages as usize * n_head_kv as usize * page_tokens as usize * d * 2;
         Some(vec![Disp {
             name: "konyok_fa_dec".into(),
-            grid: [n_head_kv, splits as u32, batch as u32],
+            grid: [n_head_kv * parts, splits as u32, batch as u32],
             sizes: vec![
                 (rows * d * 4) as u64,
                 pool as u64,

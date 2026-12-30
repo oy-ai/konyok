@@ -1223,6 +1223,34 @@ fn a_load_bigger_than_the_system_headroom_fails_cleanly() {
     assert_eq!(ok.planned(), Bytes::ZERO);
 }
 
+/// After a load only the bytes past the estimate are asked for again, whether the machine shows the
+/// mapped weights as less available memory already or not yet.
+#[test]
+fn a_loaded_model_is_not_counted_as_still_loading() {
+    let _g = konyok_memguard::pressure::test_lock();
+    let d = Dir::new("guard-correct");
+    let a = d.model("a", 700, Some(600), 0, false);
+    let load = |available: u64, shown: bool| {
+        let machine = Arc::new(Machine {
+            avail_mib: AtomicU64::new(available),
+            files: if shown { vec![a.clone()] } else { Vec::new() },
+        });
+        let guard = konyok_memguard::MemGuard::new(guard_cfg("100M"), machine);
+        let reg = guarded(&format!("{HOST}{}", entry("a", &a, "")), guard.clone());
+        let loaded = reg.acquire_blocking("a").map(|_| ());
+        (loaded, guard.planned())
+    };
+    for (shown, too_little) in [(true, 850), (false, 750)] {
+        let (loaded, planned) = load(1000, shown);
+        loaded.unwrap();
+        assert_eq!(planned, Bytes::mib(700));
+        let (refused, planned) = load(too_little, shown);
+        let refused = refused.unwrap_err().to_string();
+        assert!(refused.contains("measured 700 MiB"), "{refused}");
+        assert_eq!(planned, Bytes::ZERO);
+    }
+}
+
 #[test]
 fn a_system_shortage_evicts_idle_models_then_refuses() {
     let _g = konyok_memguard::pressure::test_lock();

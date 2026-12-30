@@ -8,12 +8,13 @@
 //! page deallocations in cubecl-cuda's `GpuStorage`, which frees on `flush`, and only an explicit
 //! cleanup flushed: ~2.6 KiB of device memory per decode step stayed allocated (the R03-why soak:
 //! ~1.45 GB/min, the pool's own report flat) until the device was full; then captures were refused.
-//! Fixed in `vendor/cubecl-server` (`HH-PATCH.md`, R03-pool). The driver's used bytes are
+//! Fixed in `vendor/cubecl-server` (`PATCHES.md`, R03-pool). The driver's used bytes are
 //! device-wide: run it beside a resident model whose memory does not change.
 //!
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+#[path = "it/common/mod.rs"]
 mod common;
 use common::*;
 use konyok_graph::{CausalLm, LoadOptions, Model};

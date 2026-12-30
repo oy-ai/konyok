@@ -16,7 +16,7 @@
 
 use konyok_cache::kvpool::{Move, Region, RegionPool};
 use konyok_core::{Error, Result};
-use konyok_graph::Snap;
+use konyok_graph::{SectionLayout, Snap};
 use konyok_ir::kernel::{BufId, BufRef, HostIo};
 use konyok_plan::plan::Decls;
 
@@ -474,6 +474,24 @@ impl Seq {
     /// Bytes of the states [`Seq::save_states`] copies.
     pub fn state_bytes(&self) -> u64 {
         self.states().map(|i| self.parts[i].3).sum()
+    }
+    /// How the sections of [`Seq::export`] grow, one per part.
+    pub fn layout(&self) -> Vec<SectionLayout> {
+        self.parts
+            .iter()
+            .zip(&self.tails)
+            .map(|(&(_, _, per_position, _), tail)| {
+                let (ratio, pooled) = match *tail {
+                    Tail::Pooled { ratio, row } => (ratio.max(1), row as usize),
+                    Tail::State | Tail::Unused | Tail::Verify => (1, 0),
+                };
+                SectionLayout {
+                    row: per_position as usize,
+                    ratio,
+                    pooled,
+                }
+            })
+            .collect()
     }
     /// Bytes of a snapshot of positions `[0, hi)` with raw rows from `lo`.
     pub fn snapshot_bytes(&self, lo: usize, hi: usize) -> u64 {

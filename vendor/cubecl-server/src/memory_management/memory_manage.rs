@@ -243,7 +243,7 @@ impl<Storage: ComputeStorage> MemoryManagement<Storage> {
 
         // The pools only queue their page deallocations in the storage; push
         // them to the driver now, on every cleanup.
-        // HH-PATCH (R03-pool): upstream flushed only on `Cleanup::Explicit`, so the
+        // konyok patch (R03-pool): upstream flushed only on `Cleanup::Explicit`, so the
         // pages a `Periodic` cleanup released stayed allocated in a storage that
         // defers its frees until a flush (cubecl-cuda's `GpuStorage`): on konyok's
         // decode the device memory grew ~1.45 GB/min with the pool's own report flat,
@@ -429,7 +429,7 @@ impl<Storage: ComputeStorage> MemoryManagement<Storage> {
             }
             PageUpdate::AddOnly => self.reserve_adding(size, failures),
             PageUpdate::Forbidden => self.reserve_held(size, failures).ok_or_else(|| {
-                // HH-PATCH (R03-pool, diagnostic): `KONYOK_POOL_TRACE=1` names who asked
+                // konyok patch (R03-pool, diagnostic): `KONYOK_POOL_TRACE=1` names who asked
                 #[cfg(feature = "std")]
                 {
                     static TRACE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();

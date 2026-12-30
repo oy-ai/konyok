@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! konyok M4-C1: finds the files of the task directories (`src/<dir>/*.rs`) and writes one `mod`
-//! line per file to `$OUT_DIR/<name>.rs`: a task adds a launcher, decoder or keep-or-kill case by
+//! line per file to `$OUT_DIR/<name>.rs`: a launcher or decoder is added by
 //! adding a file ( §6.0).
 
 use std::fmt::Write as _;
@@ -10,7 +10,7 @@ use std::path::PathBuf;
 fn main() {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default());
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap_or_default());
-    for (dir, name) in [("dev", "dev"), ("sk/dq", "sk_dq"), ("kk", "kk")] {
+    for (dir, name) in [("dev", "dev"), ("sk/dq", "sk_dq")] {
         let src = manifest.join("src").join(dir);
         println!("cargo:rerun-if-changed={}", src.display());
         let mut files: Vec<PathBuf> = std::fs::read_dir(&src)

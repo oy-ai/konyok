@@ -237,10 +237,10 @@ enum Cmd {
         /// A config file instead of models (TOML, see konyok_runtime::RegistryConfig).
         #[arg(long = "config", value_name = "FILE")]
         file: Option<PathBuf>,
-        /// Address to listen on. One that is not on this machine needs a key: see
-        /// `[[listener]]` in the config file.
-        #[arg(long, default_value = "127.0.0.1:8080")]
-        bind: String,
+        /// Address to listen on (default 127.0.0.1:8080). One that is not on this machine needs
+        /// a key: see `[[listener]]` in the config file.
+        #[arg(long)]
+        bind: Option<String>,
     },
     /// Score a model against a `llama-perplexity --kl-divergence-base` file: perplexity,
     /// KL divergence and same-top on the file's own tokens (see `cmd::perplexity`).

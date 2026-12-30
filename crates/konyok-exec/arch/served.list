@@ -5,6 +5,7 @@ qwen35 graph mdf replay
 qwen3 graph mdf replay
 toyllama graph mdf replay
 dory graph toml replay
+dory2 graph mdf eager
 qwen35moe graph mdf replay
 gemma4 graph toml replay
 qwen4exp plan mdf eager

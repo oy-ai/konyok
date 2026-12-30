@@ -13,7 +13,7 @@ description = "marker text a server test looks for, not a key"
 targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "secret"
-paths = ['''^crates/konyok-server/tests/facade\.rs$''']
+paths = ['''^crates/konyok-server/tests/(it/)?facade\.rs$''']
 regexes = ['''^PROMPT-MARKER-7f3a$''']
 
 [[allowlists]]

@@ -40,11 +40,17 @@ fn s6_e_tops_x() {
     let (tokens, k) = (37usize, 512usize);
     let x = f32h(&client, &rng.activations(tokens * k));
     let n = tokens * k;
-    for mode in [TopsMode::HiLo, TopsMode::Half, TopsMode::Int8] {
+    for mode in [
+        TopsMode::HiLo,
+        TopsMode::Half,
+        TopsMode::Int8,
+        TopsMode::HalfScaled,
+    ] {
         let want = prepare_x(&client, mode, &x, tokens, k).unwrap();
         let (na, ni) = match mode {
             TopsMode::HiLo => (4 * n, 4 * tokens),
             TopsMode::Half => (2 * n, 4),
+            TopsMode::HalfScaled => (2 * n, 4 * tokens),
             TopsMode::Int8 => (n.next_multiple_of(4), 4 * tokens),
         };
         let (xa, inv) = (junk(&client, na), junk(&client, ni));
@@ -96,7 +102,7 @@ fn s6_f_tops_gemm() {
     let rows = [96usize, 160];
     let ws: Vec<Handle> = rows.iter().map(|&r| weight(&mut rng, r)).collect();
     let x = f32h(&client, &rng.activations(tokens * k));
-    for mode in [TopsMode::Half, TopsMode::HiLo] {
+    for mode in [TopsMode::HalfScaled, TopsMode::HiLo] {
         let xp = prepare_x(&client, mode, &x, tokens, k).unwrap();
         let tile = TopsTile::for_shape(rows[0], k);
         for nw in [1usize, 2] {

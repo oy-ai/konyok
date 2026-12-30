@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-//! Tiny F32 checkpoints of the MDF-described qwen3 and qwen35moe (D4's `konyok_mdf::tiny` generator on
+//! Tiny F32 checkpoints of the MDF-described qwen3, dory2 and qwen35moe (D4's `konyok_mdf::tiny` generator on
 //! `models/<arch>.mdf.yaml`, with konyok-testkit's tiny BPE vocabulary and chat template), used by
 //! the conformance suites.
 
@@ -9,10 +9,11 @@ use konyok_core::{Error, GgmlType, Result};
 use konyok_loader::MetaValue;
 use std::path::{Path, PathBuf};
 
-/// Write `dir/tiny-<arch>.gguf` (`arch` = `qwen3` or `qwen35moe`) and return its path.
+/// Write `dir/tiny-<arch>.gguf` (`arch` = `qwen3`, `dory2` or `qwen35moe`) and return its path.
 pub fn write(arch: &str, dir: &Path, seed: u64) -> Result<PathBuf> {
     let doc = match arch {
         "qwen3" => include_str!("../../../../models/qwen3.mdf.yaml"),
+        "dory2" => include_str!("../../../../models/dory2.mdf.yaml"),
         _ => include_str!("../../../../models/qwen35moe.mdf.yaml"),
     };
     write_doc(arch, doc, dir, seed)

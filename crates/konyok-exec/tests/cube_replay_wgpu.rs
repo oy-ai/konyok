@@ -18,6 +18,7 @@
 #![cfg(target_vendor = "apple")]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+#[path = "it/common/mod.rs"]
 mod common;
 use burn::tensor::{Tensor, TensorData};
 use common::*;

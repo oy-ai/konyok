@@ -430,6 +430,19 @@ fn guarded_listeners(
         .collect()
 }
 
+/// The address `--bind` names: `127.0.0.1:8080` when the flag is not given, the given address
+/// when the config names no `[[listener]]`, and an error when it names one (the two exclude
+/// each other).
+fn bind_address(bind: Option<String>, settings: &ServeConfig) -> Result<String> {
+    match bind {
+        None => Ok("127.0.0.1:8080".to_string()),
+        Some(bind) if settings.listeners.is_empty() => Ok(bind),
+        Some(_) => Err(Error::InvalidInput(
+            "--bind and [[listener]] in the config file exclude each other: use one of them".into(),
+        )),
+    }
+}
+
 /// One INFO line per engine value that a layer above the defaults sets.
 fn log_engine_values() {
     for field in konyok_config::get().report() {
@@ -442,13 +455,13 @@ fn log_engine_values() {
 
 /// Runs the server of `source`; the process's engine config is installed from it already
 /// ([`layers`]). `device` is for models of the command line.
-pub async fn serve(source: Source, bind: String, device: Option<String>) -> Result<()> {
+pub async fn serve(source: Source, bind: Option<String>, device: Option<String>) -> Result<()> {
     eprintln!("{}", konyok_core::ident::banner(Some(crate::GIT_SHA)));
     let (text, mesh) = split_mesh(&source.text)?;
     let (text, pull) = split_pull(&text)?;
     let mut cfg = ServeConfig::from_toml(&text)?;
     cfg.server.spec = konyok_server::config::spec_config(konyok_config::section());
-    let listeners = guarded_listeners(&cfg, bind)?;
+    let listeners = guarded_listeners(&cfg, bind_address(bind, &cfg)?)?;
     log_engine_values();
     if source.from_models {
         let device = device_or_fastest(device)?;
@@ -503,6 +516,7 @@ pub async fn serve(source: Source, bind: String, device: Option<String>) -> Resu
         Duration::from_secs(10),
     )?;
     let grace = Duration::from_secs(cfg.server.shutdown_grace_s);
+    let save = Duration::from_secs(cfg.server.shutdown_save_seconds);
     let limits = cfg.server.limits.clone().fitted(listeners.len());
     let preload = cfg.server.preload;
     let state = konyok_server::AppState::with_options(registry.clone(), cfg.server.clone())?;
@@ -567,7 +581,7 @@ pub async fn serve(source: Source, bind: String, device: Option<String>) -> Resu
         }
     }
     konyok_backend::trials::TRIALS.stop();
-    shutdown_watchdog(grace, registry.clone());
+    shutdown_watchdog(grace + save, registry.clone());
     tokio::spawn(async {
         shutdown_signal().await;
         eprintln!("konyok: second signal: exiting now");

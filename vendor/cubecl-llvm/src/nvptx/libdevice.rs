@@ -45,7 +45,7 @@ fn cuda_root() -> Option<PathBuf> {
     if let Ok(path) = std::env::var("CUDA_PATH") {
         return Some(PathBuf::from(path));
     }
-    // A packaged install ships `nvvm/libdevice/` next to the executable (HH-PATCH.md).
+    // A packaged install ships `nvvm/libdevice/` next to the executable (PATCHES.md).
     if let Some(dir) = std::env::current_exe()
         .ok()
         .and_then(|exe| exe.canonicalize().ok())

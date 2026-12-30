@@ -40,7 +40,7 @@ fn tiny_checkpoint(arch: &str) -> Option<PathBuf> {
     let dir = konyok_testkit::tiny::scratch_dir(&format!("conf-{arch}"));
     match arch {
         "qwen35" => Some(konyok_testkit::tiny::qwen35::write(&dir, 3).expect("tiny qwen35")),
-        "qwen3" | "qwen35moe" => {
+        "qwen3" | "qwen35moe" | "dory2" => {
             Some(konyok_testkit::tiny::mdf::write(arch, &dir, 3).expect("tiny mdf"))
         }
         _ if METAL_ONLY.contains(&arch) => {
@@ -92,12 +92,27 @@ fn causal_archs() -> Vec<&'static str> {
         .collect()
 }
 
+/// The architectures whose [`prefill_equals_incremental_and_chunked`] runs on an F32 cache under
+/// the `F32` profile. dory2's two paths differ by f32 rounding alone, which moves
+/// single keys or values over an F16 rounding boundary, and its loops amplify that beyond the bar.
+/// Its F16 cache is checked against the f64 reference (`dory2_reference` in `konyok-exec`).
+const PREFILL_ON_F32_CACHE: [&str; 1] = ["dory2"];
+
 fn load(arch: &str, numerics: NumericsProfile) -> Box<dyn Model> {
+    load_with_cache(arch, numerics, LoadOptions::default().kv_dtype)
+}
+
+fn load_with_cache(
+    arch: &str,
+    numerics: NumericsProfile,
+    kv_dtype: konyok_core::DType,
+) -> Box<dyn Model> {
     let path = tiny_checkpoint(arch).unwrap_or_else(|| panic!("{arch}: no tiny checkpoint"));
     let (dev, caps) = konyok_backend::open_with_caps(&"flex".parse().unwrap()).unwrap();
     let opts = LoadOptions {
         n_ctx: 256,
         numerics,
+        kv_dtype,
         ..LoadOptions::default()
     };
     load_model(&path, dev, caps, &opts).unwrap()
@@ -214,7 +229,13 @@ fn layout_shapes_and_cache_advance() {
 fn prefill_equals_incremental_and_chunked() {
     for arch in cpu_archs() {
         for (p, tol) in PROFILES {
-            let m = load(arch, p);
+            let on_f32 = p == NumericsProfile::F32 && PREFILL_ON_F32_CACHE.contains(&arch);
+            let kv_dtype = if on_f32 {
+                konyok_core::DType::F32
+            } else {
+                LoadOptions::default().kv_dtype
+            };
+            let m = load_with_cache(arch, p, kv_dtype);
             let lm = m.as_causal_lm().unwrap();
             let ids = lm
                 .tokenizer()

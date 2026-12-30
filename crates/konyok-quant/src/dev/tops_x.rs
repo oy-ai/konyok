@@ -78,6 +78,12 @@ impl Launcher for L {
                 sizes: vec![4 * n, n.next_multiple_of(4), 4 * u64::from(tokens_u)],
                 info: vec![k_u],
             },
+            3 => Disp {
+                name: "konyok_scale_half".to_owned(),
+                grid: [tokens_u, 1, 1],
+                sizes: vec![4 * n, 2 * n, 4 * u64::from(tokens_u)],
+                info: vec![k_u, tokens_u, *v1],
+            },
             _ => return None,
         };
         Some(vec![d])
@@ -100,6 +106,7 @@ impl Launcher for L {
             0 => TopsMode::HiLo,
             1 => TopsMode::Half,
             2 => TopsMode::Int8,
+            3 => TopsMode::HalfScaled,
             m => return Err(Error::InvalidInput(format!("q.tops_x: mode {m}"))),
         };
         crate::cube::tensor_ops::tops_x_into(

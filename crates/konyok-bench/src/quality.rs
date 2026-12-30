@@ -186,11 +186,17 @@ pub fn compare(exact: &[PromptDump], fast: &[PromptDump]) -> Report {
             fast.len()
         ));
     }
+    if exact.is_empty() || fast.is_empty() {
+        problems.push("a run has no prompt".to_string());
+    }
     for (want, got) in exact.iter().zip(fast.iter()) {
         if want.name != got.name {
             problems.push(format!("{}: compared with {}", want.name, got.name));
         }
         let count = want.tokens.len().min(got.tokens.len());
+        if count == 0 {
+            problems.push(format!("{}: a run has no step", want.name));
+        }
         let mut prompt_sum: f64 = 0.0;
         let mut prompt_steps = 0;
         let mut missing = 0;
@@ -430,6 +436,14 @@ mod quality_budget {
                 .iter()
                 .any(|problem| problem == "p: 1 steps without probabilities")
         );
+    }
+
+    #[test]
+    fn quality_budget_a_run_that_answers_nothing_fails() {
+        assert!(!compare(&[], &[]).pass);
+        let silent = [dump("silent", &[], &[])];
+        let report = compare(&silent, &silent);
+        assert!(!report.pass, "{:?}", report.problems);
     }
 
     #[test]

@@ -269,7 +269,21 @@ async fn pressure_gate(
 
 /// The request header that names a request's priority class for the model scheduler
 /// (`interactive` | `agent` | `background`; absent or unknown = interactive).
-pub const PRIORITY_HEADER: &str = "x-hh-priority";
+pub const PRIORITY_HEADER: &str = "x-konyok-priority";
+
+/// The earlier name of [`PRIORITY_HEADER`]; it counts when the new one names no class.
+const OLD_PRIORITY_HEADER: &str = "x-hh-priority";
+
+/// The class a request asks for; interactive when neither header names one.
+fn request_class(headers: &axum::http::HeaderMap) -> konyok_runtime::sched::Class {
+    let named = |name: &str| {
+        let value = headers.get(name)?.to_str().ok()?;
+        konyok_runtime::sched::Class::parse(value)
+    };
+    named(PRIORITY_HEADER)
+        .or_else(|| named(OLD_PRIORITY_HEADER))
+        .unwrap_or(konyok_runtime::sched::Class::Interactive)
+}
 
 /// Runs the handler with the request's class in [`konyok_runtime::sched::REQUEST_CLASS`], so every
 /// lease it takes queues in that class.
@@ -277,12 +291,7 @@ async fn priority_class(
     req: axum::extract::Request,
     next: axum::middleware::Next,
 ) -> axum::response::Response {
-    let class = req
-        .headers()
-        .get(PRIORITY_HEADER)
-        .and_then(|v| v.to_str().ok())
-        .and_then(konyok_runtime::sched::Class::parse)
-        .unwrap_or(konyok_runtime::sched::Class::Interactive);
+    let class = request_class(req.headers());
     konyok_runtime::sched::REQUEST_CLASS
         .scope(class, next.run(req))
         .await
@@ -803,5 +812,34 @@ mod tests {
         }
         stop.send(true).unwrap();
         server.await.unwrap().unwrap();
+    }
+}
+
+#[cfg(test)]
+mod priority_header_tests {
+    use super::{PRIORITY_HEADER, request_class};
+    use axum::http::{HeaderMap, HeaderName, HeaderValue};
+    use konyok_runtime::sched::Class;
+
+    fn asked(pairs: &[(&'static str, &'static str)]) -> Class {
+        let pairs = pairs.iter().map(|&(name, value)| {
+            let name = HeaderName::from_static(name);
+            (name, HeaderValue::from_static(value))
+        });
+        request_class(&pairs.collect::<HeaderMap>())
+    }
+
+    #[test]
+    fn both_names_of_the_priority_header_are_read() {
+        const OLD: &str = "x-hh-priority";
+        assert_eq!(PRIORITY_HEADER, "x-konyok-priority");
+        assert_eq!(asked(&[(PRIORITY_HEADER, "background")]), Class::Background);
+        assert_eq!(asked(&[(OLD, "agent")]), Class::Agent);
+        let both = [(OLD, "agent"), (PRIORITY_HEADER, "background")];
+        assert_eq!(asked(&both), Class::Background);
+        let unknown = [(OLD, "agent"), (PRIORITY_HEADER, "urgent")];
+        assert_eq!(asked(&unknown), Class::Agent);
+        assert_eq!(asked(&[(OLD, "urgent")]), Class::Interactive);
+        assert_eq!(asked(&[]), Class::Interactive);
     }
 }

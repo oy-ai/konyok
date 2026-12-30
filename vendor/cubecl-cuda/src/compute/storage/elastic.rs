@@ -1,4 +1,4 @@
-//! konyok patch (HH-PATCH.md, "Elastic buffers"): one virtual address range per buffer whose
+//! konyok patch (PATCHES.md, "Elastic buffers"): one virtual address range per buffer whose
 //! physical memory is mapped and returned granule by granule.
 //!
 //! A granule without memory of its own is mapped to one shared chunk of zeros, so a kernel that

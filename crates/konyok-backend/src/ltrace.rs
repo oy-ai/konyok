@@ -44,7 +44,7 @@
 //!   one call in `compute/server.rs` where a launch builds its `ScheduleTask::Execute`, on the
 //!   server thread, so native and wgpu dispatches both pass; installed in `configure_wgpu`, which
 //!   calls [`wgpu_dispatch`] only while [`recording`]): name, the static count (dynamic → `[0; 3]`), the byte length
-//!   of every resource in binding order, `resources.info.data`), plus a row in `HH-PATCH.md`. It
+//!   of every resource in binding order, `resources.info.data`), plus a row in `PATCHES.md`. It
 //!   pushes onto a FIFO `shapes: Vec<Disp>` in the same mutex while recording. [`end`] (called
 //!   after the case synced the device) walks the records' name-only `Disp`s in order and takes
 //!   the next FIFO entry with the same name (FIFO entries skipped on the way are dropped: burn

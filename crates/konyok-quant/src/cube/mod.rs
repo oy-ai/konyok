@@ -43,6 +43,7 @@ pub mod skinny;
 mod subgroup_check;
 pub mod tensor_ops;
 pub mod universal;
+pub mod upload;
 
 use crate::{BlockCodec, QMatmulKernel, QMatmulRegistry, QWeight, QuantFormat, knobs, row_bytes};
 use burn::tensor::{DType, Int, Tensor, TensorData};
@@ -148,18 +149,9 @@ impl KernelPlugin for CubeQMatmul {
 
 /// Upload a weight's packed bytes as I32 words (+ 2 words of padding).
 pub fn upload_words(host: &[u8], device: &burn::tensor::Device) -> Tensor<1, Int> {
-    let mut words: Vec<u32> = host
-        .chunks(4)
-        .map(|c| {
-            let mut b = [0u8; 4];
-            b[..c.len()].copy_from_slice(c);
-            u32::from_le_bytes(b)
-        })
-        .collect();
-    words.extend([0, 0]);
-    let n = words.len();
-    let ints: Vec<i32> = bytemuck::cast_vec(words);
-    Tensor::<1, Int>::from_data(TensorData::new(ints, [n]), device)
+    let words = host.len().div_ceil(4) + 2;
+    let bytes = upload::padded(host, 4 * words);
+    Tensor::<1, Int>::from_data(TensorData::from_bytes(bytes, [words], DType::I32), device)
 }
 
 /// The device words of a model weight: a clone of [`QWeight::device`] when it already lives on
@@ -568,7 +560,7 @@ pub fn use_simdgroup_f32(client: &cubecl::client::Client) -> bool {
 /// kernel choice (no forced SIMT thread count), a runtime that takes hand-written MSL with Metal 4
 /// tensor ops ([`tensor_ops::has_tensor_ops`]; the Metal 3 path keeps `qgemm_f32_sg`), `k` a
 /// multiple of the group, and `KONYOK_QGEMM_TOPS` not `0` (see [`tensor_ops`]). `Int8` only for a
-/// weight proven ternary; every other one runs in `Half`, which holds all four codes.
+/// weight proven ternary; every other one runs in `HalfScaled`, which holds all four codes.
 fn tensor_ops_mode(
     client: &cubecl::client::Client,
     mode: u32,
@@ -586,7 +578,9 @@ fn tensor_ops_mode(
         return None;
     }
     match tensor_ops::mode_for(rows, k) {
-        Some(tensor_ops::TopsMode::Int8) if !codec.ternary => Some(tensor_ops::TopsMode::Half),
+        Some(tensor_ops::TopsMode::Int8) if !codec.ternary => {
+            Some(tensor_ops::TopsMode::HalfScaled)
+        }
         mode => mode,
     }
 }
@@ -762,10 +756,6 @@ impl QMatmulKernel for CubeQMatmul {
         self.matmul_many_with(&ws, x, ctx, GemvKernel::from_env())
     }
 
-    fn half_input(&self, w: &QWeight, tokens: usize, ctx: &KernelCtx) -> bool {
-        half_input(w, tokens, ctx)
-    }
-
     fn matmul_many_with_plain(
         &self,
         ws: &[(&QWeight, Option<&Tensor<2>>)],
@@ -792,37 +782,6 @@ impl QMatmulKernel for CubeQMatmul {
         }
         Ok(q8_multi(&[up, gate], &x, ctx, true)?.and_then(|mut v| v.pop()))
     }
-}
-
-/// [`QMatmulKernel::half_input`] for `qmatmul_cube`: the input of `tokens` rows reaches the
-/// tensor-op GEMM in `Half` mode (`launch`'s path for the 2-bit codec, F32 / TorchF32 profile, more
-/// than `GEMV_MAX_TOKENS` tokens, Metal MSL, the weight on a device), which rounds it to half as
-/// its first step (`konyok_to_half`), so an f16 input is the same operand. `KONYOK_HALF_XT=0` turns it off
-/// (the producers then write f32 and the GEMM converts).
-fn half_input(w: &QWeight, tokens: usize, ctx: &KernelCtx) -> bool {
-    if !knobs::gemm::get().half_xt
-        || ctx.caps.kind != konyok_backend::DeviceKind::Metal
-        || !matches!(
-            ctx.numerics,
-            NumericsProfile::F32 | NumericsProfile::TorchF32
-        )
-        || tokens <= GEMV_MAX_TOKENS
-        || w.rows == 0
-    {
-        return false;
-    }
-    let Some(codec) = CubeCodec::of_weight(w) else {
-        return false;
-    };
-    if codec.kind != KIND_AFFINE2 || w.cols == 0 || !w.cols.is_multiple_of(codec.group as usize) {
-        return false;
-    }
-    let Some(dev) = &w.device else { return false };
-    let Ok(t) = to_cube(dev.clone(), &w.name) else {
-        return false;
-    };
-    tensor_ops_mode(&t.client, MODE_F32, codec, w.rows, w.cols, None)
-        == Some(tensor_ops::TopsMode::Half)
 }
 
 impl CubeQMatmul {
@@ -1102,8 +1061,7 @@ impl CubeQMatmul {
     /// Prefill of several weights of one input on the tensor-op GEMM: the activations are split
     /// into the GEMM's operand form once for all of them. `None` where it does not apply (each
     /// weight then takes `matmul_full`, which picks the same kernel per weight when it applies).
-    /// Int8 only where every weight is proven ternary and the input is not yet rounded to half: a
-    /// producer asks one weight of the group (`half_input`).
+    /// Int8 only where every weight is proven ternary.
     fn tops_many(
         &self,
         ws: &[&QWeight],
@@ -1119,7 +1077,7 @@ impl CubeQMatmul {
                 ctx.numerics,
                 NumericsProfile::F32 | NumericsProfile::TorchF32
             )
-            || !matches!(x.dtype(), DType::F32 | DType::F16)
+            || x.dtype() != DType::F32
         {
             return Ok(None);
         }
@@ -1150,20 +1108,11 @@ impl CubeQMatmul {
         let xt = into_contiguous(to_cube_f(x.clone(), "matmul_many")?);
         let client = xt.client.clone();
         let max_rows = wt.iter().map(|w| w.3).max().unwrap_or(0);
-        wt[0].1.ternary = xt.dtype != DType::F16 && wt.iter().all(|(_, codec, ..)| codec.ternary);
+        wt[0].1.ternary = wt.iter().all(|(_, codec, ..)| codec.ternary);
         let Some(tmode) = tensor_ops_mode(&client, MODE_F32, wt[0].1, max_rows, cols, None) else {
             return Ok(None);
         };
-        let xp = if xt.dtype == DType::F16 {
-            if tmode != tensor_ops::TopsMode::Half {
-                return Err(Error::Internal(format!(
-                    "matmul_many: f16 input for the {tmode:?} GEMM"
-                )));
-            }
-            tensor_ops::prepared_half(&client, &xt.handle, tokens, cols)?
-        } else {
-            tensor_ops::prepare_x(&client, tmode, &xt.handle, tokens, cols)?
-        };
+        let prepared = tensor_ops::prepare_x(&client, tmode, &xt.handle, tokens, cols)?;
         let outs: Vec<CubeTensor> = wt
             .iter()
             .map(|(_, _, _, rows)| {
@@ -1194,7 +1143,7 @@ impl CubeQMatmul {
                     rb: wt[m].2,
                 })
                 .collect();
-            tensor_ops::gemm_prepared_many(&client, &xp, tile, &group, wt[i].1.group)?;
+            tensor_ops::gemm_prepared_many(&client, &prepared, tile, &group, wt[i].1.group)?;
             i = j;
         }
         Ok(Some(
@@ -1273,9 +1222,7 @@ impl CubeQMatmul {
             .ok_or_else(|| Error::Format(format!("{}: weight size overflows", w.name)))?;
         let device = x.device();
         let words = device_words(w, need, &device)?;
-        let keep_half =
-            x.dtype() == DType::F16 && f32_threads.is_none() && half_input(w, tokens, ctx);
-        let x = if x.dtype() == DType::F32 || keep_half {
+        let x = if x.dtype() == DType::F32 {
             x
         } else {
             x.cast(DType::F32)
@@ -1284,28 +1231,6 @@ impl CubeQMatmul {
             return Ok(Tensor::<2>::zeros([tokens, w.rows], &device));
         }
         let wt = into_contiguous(to_cube(words, &w.name)?);
-        if keep_half {
-            let xt = into_contiguous(to_cube_f(x, &w.name)?);
-            let client = xt.client.clone();
-            let out = kernel_output(
-                client.clone(),
-                xt.device.clone(),
-                [tokens, w.rows].into(),
-                DType::F32,
-            );
-            let xp = tensor_ops::prepared_half(&client, &xt.handle, tokens, cols)?;
-            tensor_ops::gemm_prepared(
-                &client,
-                &xp,
-                tensor_ops::TopsTile::for_shape(w.rows, cols),
-                &wt.handle,
-                &out.handle,
-                w.rows,
-                rb,
-                codec.group,
-            )?;
-            return Ok(Tensor::<2>::from_primitive::<CubeBackend>(out));
-        }
         let xt = into_contiguous(to_cube_f(x, &w.name)?);
         let gemv = if gemv == GemvKernel::Auto && ctx.caps.kind == konyok_backend::DeviceKind::Metal {
             GemvKernel::Pairs(0)
@@ -3421,6 +3346,25 @@ mod tests {
         tensor_ops::with_selected(tensor_ops::TopsSelect::HiLo, f32_tensor_ops_gemm_hilo);
     }
 
+    /// Large activations overflow half (65504) unless the GEMM scales them: a 2-bit weight that
+    /// holds all four codes runs in the half GEMM by default.
+    #[test]
+    fn default_prefill_of_large_activations_is_finite() {
+        let mut rng = Rng(37);
+        let fmt = QuantRegistry::get("q2_0").unwrap();
+        let (rows, cols, tokens) = (136usize, 1152usize, 140usize);
+        let weight = random_weight(&mut rng, fmt, rows, cols);
+        let input: Vec<f32> = random_x(&mut rng, tokens * cols)
+            .iter()
+            .map(|value| value * 1e5)
+            .collect();
+        for dev in &cube_devices() {
+            let got = run(dev, &weight, &input, tokens, NumericsProfile::F32);
+            let broken = got.iter().filter(|value| !value.is_finite()).count();
+            assert_eq!(broken, 0, "{dev:?}: of {} outputs", got.len());
+        }
+    }
+
     /// The default `Half` tensor-op GEMM (activations rounded to half, llama.cpp `mul_mm`'s
     /// class): within the half rounding bound, 2^-11 of Σ|w·x| (+ f32 accumulation), of the f32
     /// order, for both codecs and both tiles; activations in half's range.
@@ -3433,7 +3377,10 @@ mod tests {
                 vec![QuantRegistry::get("q2_0").unwrap(), &Affine128];
             for dev in &devices {
                 let before = tensor_ops::launches();
-                for &fmt in &fmts {
+                for (&fmt, gain) in fmts
+                    .iter()
+                    .flat_map(|fmt| [1.0f32, 1e6, 1e-8].map(|gain| (fmt, gain)))
+                {
                     let codec = CubeCodec::of(fmt).unwrap();
                     for &(rows, cols, tokens) in &[
                         (72usize, 256usize, 9usize),
@@ -3441,7 +3388,8 @@ mod tests {
                         (96, 12_288, 70),
                     ] {
                         let w = random_weight(&mut rng, fmt, rows, cols);
-                        let x = random_x(&mut rng, tokens * cols);
+                        let mut x = random_x(&mut rng, tokens * cols);
+                        x.iter_mut().for_each(|value| *value *= gain);
                         let rb = row_bytes(fmt, cols).unwrap();
                         let wb = w.host.as_slice();
                         let got = run(dev, &w, &x, tokens, NumericsProfile::F32);
@@ -3463,6 +3411,11 @@ mod tests {
                                     .zip(xr)
                                     .map(|(a, b)| f64::from((a * b).abs()))
                                     .sum();
+                                assert!(
+                                    got[t * rows + r].is_finite(),
+                                    "{} gain {gain}",
+                                    w.name
+                                );
                                 let d = f64::from((got[t * rows + r] - want).abs());
                                 if mag > 0.0 {
                                     worst = worst.max(d / mag);
@@ -3474,7 +3427,10 @@ mod tests {
                                 );
                             }
                         }
-                        eprintln!("{} t{tokens} half: worst {worst:.2e} of sum |w x|", w.name);
+                        eprintln!(
+                            "{} t{tokens} gain {gain:e} half: worst {worst:.2e} of sum |w x|",
+                            w.name
+                        );
                     }
                 }
                 eprintln!(
@@ -3483,6 +3439,13 @@ mod tests {
                 );
             }
         });
+    }
+
+    #[test]
+    fn scaled_half_source_is_the_hi_plane() {
+        let source = tensor_ops::scaled_half_source();
+        assert!(!source.contains("plane") && !source.contains("(float)h"));
+        assert!(source.contains("konyok_scale_half") && source.contains("xh[base + i] = (half)v;"));
     }
 
     #[test]
@@ -3510,7 +3473,7 @@ mod tests {
                 tensor_ops::mode_for(5120, 5120)
             )),
             (
-                Some(tensor_ops::TopsMode::Half),
+                Some(tensor_ops::TopsMode::HalfScaled),
                 Some(tensor_ops::TopsMode::HiLo)
             )
         );

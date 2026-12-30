@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! T-KC ( §3.2): every legacy name of konyok-attn gives the value of its site's rule
+//! (`tools/gates/knobs/konyok-attn.fields.tsv`), and every group's defaults are an empty table's.
+
+use konyok_attn::knobs::bench::Bench;
+use konyok_attn::knobs::fa::Fa;
+use konyok_config::Section;
+
+const TSV: &str = include_str!("../../../../tools/gates/knobs/konyok-attn.fields.tsv");
+
+#[test]
+fn legacy_vectors() {
+    konyok_config::testing::check_tsv(TSV).unwrap();
+}
+
+#[test]
+fn every_legacy_name_has_a_row() {
+    for f in [Fa::fields(), Bench::fields()].concat() {
+        if let Some((name, _)) = &f.legacy {
+            let row = TSV.lines().any(|l| l.split('\t').nth(1) == Some(name));
+            assert!(row, "no fields.tsv row for {name}");
+        }
+    }
+}
+
+#[test]
+fn defaults_from_an_empty_table() {
+    let t = konyok_config::toml::Table::new();
+    assert_eq!(Fa::from_table(&t).unwrap(), Fa::default());
+    assert_eq!(Bench::from_table(&t).unwrap(), Bench::default());
+}

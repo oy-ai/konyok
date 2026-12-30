@@ -38,6 +38,7 @@ use std::io::{Read, Write};
 use std::net::{Shutdown, SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -166,23 +167,64 @@ pub fn start(id: &str, spec: &UpstreamSpec, bytes: Bytes) -> Result<UpstreamMode
     }
 }
 
-/// A free loopback port (bound and released; the child binds it right after).
+/// The ports servers are started on. They lie below the ranges from which macOS, Windows and Linux
+/// serve `bind` to port 0 and outgoing connections, so no other program gets one by chance between
+/// the choice and the server's own `bind`.
+const PORTS: std::ops::Range<u16> = 20_000..32_000;
+
+/// Ports tried for one start when other programs keep taking them.
+const PORT_TRIES: usize = 3;
+
+/// Whether a server answers on `port`. This asks by a connection and not by taking the port for a
+/// moment: a child process that another thread starts just then would hold a copy of our socket
+/// until its `exec`, and the port would be in use when the new server wants it.
+fn is_served(port: u16) -> bool {
+    TcpStream::connect(("127.0.0.1", port)).is_ok()
+}
+
+fn is_free(port: u16) -> bool {
+    TcpListener::bind(("127.0.0.1", port)).is_ok()
+}
+
+/// A free port of [`PORTS`]. This process gives none out twice until all had their turn, and two
+/// engines begin at different ones.
 fn free_port() -> Result<u16> {
-    let l = TcpListener::bind("127.0.0.1:0")
-        .map_err(|e| Error::Internal(format!("no free port: {e}")))?;
-    Ok(l.local_addr()
-        .map_err(|e| Error::Internal(format!("port: {e}")))?
-        .port())
+    static GIVEN: AtomicUsize = AtomicUsize::new(0);
+    let first = std::process::id() as usize * 97;
+    PORTS
+        .map(|_| first.wrapping_add(GIVEN.fetch_add(1, Ordering::Relaxed)) % PORTS.len())
+        .map(|offset| PORTS.start + offset as u16)
+        .find(|&port| !is_served(port))
+        .ok_or_else(|| Error::Internal(format!("no free port in {PORTS:?}")))
+}
+
+/// `start` on a port of `pick`. When it fails and somebody else holds the port by then, that was
+/// the cause: once more on the next one, [`PORT_TRIES`] times in all.
+fn on_free_port<T>(
+    mut pick: impl FnMut() -> Result<u16>,
+    mut start: impl FnMut(u16) -> Result<T>,
+) -> Result<T> {
+    for _ in 1..PORT_TRIES {
+        let port = pick()?;
+        match start(port) {
+            Err(e) if !is_free(port) => tracing::warn!(port, %e, "the port was taken, next one"),
+            done => return done,
+        }
+    }
+    start(pick()?)
+}
+
+fn start_process(id: &str, p: &ProcessSpec, bytes: Bytes) -> Result<UpstreamModel> {
+    match p.port {
+        Some(port) => start_on(id, p, bytes, port),
+        None => on_free_port(free_port, |port| start_on(id, p, bytes, port)),
+    }
 }
 
 /// Spawn the server and wait until it is ready; on a timeout the child is stopped again. It leads
 /// its own process group, so a wrapper's children are stopped with it. The guard starts first: a
 /// parent killed between the two starts leaves no child unwatched for longer than the spawn.
-fn start_process(id: &str, p: &ProcessSpec, bytes: Bytes) -> Result<UpstreamModel> {
-    let port = match p.port {
-        Some(port) => port,
-        None => free_port()?,
-    };
+fn start_on(id: &str, p: &ProcessSpec, bytes: Bytes, port: u16) -> Result<UpstreamModel> {
     let argv: Vec<String> = p
         .cmd
         .split_whitespace()
@@ -578,11 +620,12 @@ fn signal_group(pgid: u32, sig: Sig) {
         return;
     }
     let sig = match sig {
-        Sig::Term => libc::SIGTERM,
-        Sig::Kill => libc::SIGKILL,
+        Sig::Term => rustix::process::Signal::TERM,
+        Sig::Kill => rustix::process::Signal::KILL,
     };
-    // SAFETY: kill(2) with a negative pid signals the process group; no memory is shared with the callee.
-    let _ = unsafe { libc::kill(-pgid, sig) };
+    if let Some(group) = rustix::process::Pid::from_raw(pgid) {
+        let _ = rustix::process::kill_process_group(group, sig);
+    }
 }
 
 #[cfg(not(unix))]
@@ -1228,6 +1271,93 @@ fn dechunk(mut b: &[u8]) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ports_given_out_differ_and_lie_outside_the_ranges_of_the_system() {
+        let given: std::collections::BTreeSet<u16> =
+            (0..200).map(|_| free_port().unwrap()).collect();
+        assert_eq!(given.len(), 200);
+        assert!(given.iter().all(|port| PORTS.contains(port)));
+    }
+
+    /// The server side of the next test: serves only when started with the fake's port variable.
+    #[test]
+    fn fake_server() {
+        konyok_testkit::fake_upstream::serve_from_env();
+    }
+
+    #[test]
+    fn servers_started_at_once_do_not_take_each_others_ports() {
+        let program = std::env::current_exe().unwrap();
+        let spec: ProcessSpec = toml::from_str(&format!(
+            "cmd = \"{} supervise::tests::fake_server --exact\"\nready_timeout_s = 120\n\
+             [env]\n{} = \"${{PORT}}\"\n",
+            program.display(),
+            konyok_testkit::fake_upstream::ENV_PORT,
+        ))
+        .unwrap();
+        std::thread::scope(|scope| {
+            for _ in 0..8 {
+                scope.spawn(|| {
+                    for _ in 0..12 {
+                        let mut tries = 0;
+                        let started = on_free_port(free_port, |port| {
+                            tries += 1;
+                            start_on("m", &spec, Bytes::ZERO, port)
+                        });
+                        drop(started.unwrap());
+                        assert_eq!(tries, 1);
+                    }
+                });
+            }
+        });
+    }
+
+    #[test]
+    fn a_start_on_a_port_someone_took_goes_on_with_the_next() {
+        let (held, _) = listen();
+        let taken = held.local_addr().unwrap().port();
+        let free = free_port().unwrap();
+        let mut ports = [taken, free].into_iter();
+        let mut tried = Vec::new();
+        let started = on_free_port(
+            || Ok(ports.next().unwrap()),
+            |port| {
+                tried.push(port);
+                TcpListener::bind(("127.0.0.1", port))
+                    .map_err(|e| Error::Backend(format!("exited during start: {e}")))
+            },
+        );
+        assert_eq!(started.unwrap().local_addr().unwrap().port(), free);
+        assert_eq!(tried, [taken, free]);
+    }
+
+    #[test]
+    fn a_start_that_fails_for_another_reason_is_not_repeated() {
+        let mut starts = 0;
+        let failed: Result<()> = on_free_port(free_port, |_| {
+            starts += 1;
+            Err(Error::Backend("no such model".into()))
+        });
+        assert!(failed.is_err());
+        assert_eq!(starts, 1);
+    }
+
+    #[test]
+    fn a_port_that_is_always_taken_ends_in_the_error() {
+        let (held, _) = listen();
+        let taken = held.local_addr().unwrap().port();
+        let mut starts = 0;
+        let failed: Result<()> = on_free_port(
+            || Ok(taken),
+            |_| {
+                starts += 1;
+                Err(Error::Backend("exited during start".into()))
+            },
+        );
+        assert!(failed.is_err());
+        assert_eq!(starts, PORT_TRIES);
+    }
 
     #[test]
     fn specs_parse_and_validate() {

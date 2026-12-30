@@ -73,7 +73,7 @@ The first one gets `401`, the second one `200`. In a tool, paste the content of 
 You can give every person a key of their own, one per line. To take a key away, delete its line and restart. `/health` answers
 without a key, so that you can check whether the server is alive.
 
-Once the config has a `[[listener]]`, the `--bind` option does nothing.
+Once the config has a `[[listener]]`, leave out the `--bind` option: the server refuses to start with both.
 
 ## Use it from other devices at home
 

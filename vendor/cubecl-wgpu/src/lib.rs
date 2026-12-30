@@ -9,7 +9,7 @@ mod compute;
 mod device;
 pub mod fair;
 mod graphics;
-/// Extension hooks: native encoder, per-dispatch timestamps (konyok patch, `HH-PATCH.md`).
+/// Extension hooks: native encoder, per-dispatch timestamps (konyok patch, `PATCHES.md`).
 pub mod hooks;
 #[cfg(all(feature = "native", target_os = "macos"))]
 pub mod native;

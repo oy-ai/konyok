@@ -15,7 +15,7 @@
 mdf: 1
 opset: 1
 id: qwen4exp
-rev: 1
+rev: 2
 family: causal_lm
 match: {gguf_architecture: [qwen4exp]}
 hparams:
@@ -154,7 +154,7 @@ blocks:
         attrs: {k_heads: ssm_n_group, v_heads: ssm_dt_rank, d: ssm_d_state, eps: rms_eps}
         state: rec
       - {op: rms_norm, id: ssm_norm, in: o, out: on, w: {g: "blk.{i}.ssm_norm.weight"}, attrs: {eps: rms_eps, over: ssm_d_state}}
-      - {op: gate, id: final_output, in: [on, z], out: og, attrs: {fn: silu}}
+      - {op: gate, id: final_output, in: [on, z], out: og, attrs: {fn: sigmoid}}
       - {op: linear, id: ssm_out, in: og, out: y, w: {w: "blk.{i}.ssm_out.weight"}, attrs: {out: n_embd}}
   moe:
     in: [p]

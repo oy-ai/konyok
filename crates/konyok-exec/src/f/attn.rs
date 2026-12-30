@@ -26,7 +26,7 @@ use crate::eager::cx::{
 use crate::eager::lightops::{LightOps, OpsMode};
 use crate::eager::vals::Dyn;
 use crate::f::kv_q8::cat_rows;
-use crate::f::shared::{Projection, bound_node, prepared, prologue, refuse_biases, rope_sections};
+use crate::f::shared::{Projection, bound_node, computes, prepared, prologue, refuse_biases, rope_sections};
 use crate::seams::{self, AttnParts, Kernel};
 use burn::tensor::Tensor;
 use konyok_attn::rope::{HeadLayout, RopeKind, RopeParams, RopePos, text_pos};
@@ -53,7 +53,8 @@ eager_kernels! {
 /// maps ([`rope_ok`]: no `freqs`, `off`, `inverse`, `yarn`, which the moved code would drop —
 /// silent-wrong, so refused); an `attend` with any input beyond its query (lim, idx) is declined
 /// (`f_qkn_attn` / the single bricks take `lim`, V14-09); M4-C0b: the version value of the
-/// state's `kv_append` is accepted and ignored (`seams::attend_rest_ok`).
+/// state's `kv_append` is accepted and ignored (`seams::attend_rest_ok`). An output gate is the
+/// sigmoid the moved code computes.
 fn guard(_k: &K, m: &Match, cx: &SelectCx<'_>) -> bool {
     let attend_ok = bound(m, "attend")
         .and_then(|id| node(cx.g, id))
@@ -66,7 +67,7 @@ fn guard(_k: &K, m: &Match, cx: &SelectCx<'_>) -> bool {
     let rope_ok = bound(m, "q_rope")
         .and_then(|id| node(cx.g, id))
         .is_ok_and(|n| matches!(n.ins.len(), 1 | 2) && rope_ok(n));
-    attend_ok && rope_ok
+    attend_ok && rope_ok && computes(cx.g, m, "gate", "fn", "sigmoid")
 }
 
 /// The rope attrs the attention lifts implement (`f_attn_kv`'s too): `kind`, `n_rot`, `theta`,
@@ -591,7 +592,7 @@ fn run(k: &K, m: &Match, p: &Prep, cx: &mut RunCx<'_, '_>) -> Result<Ran> {
     if !ap.gated {
         return output.write(&mut px, step.root, attn);
     }
-    if let Some(args) = output.hadamard(&px.pass, attn.dims()[0]) {
+    if let Some(args) = output.hadamard(&px.pass) {
         let fused =
             konyok_ops::tensor::gate_hadamard(&attn, &projected, width, 2 * width, width, &args)?;
         if let Some(rows) = fused {

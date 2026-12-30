@@ -329,7 +329,7 @@ impl ComputeStorage for GpuStorage {
 
         self.memory.insert(id, (ptr, kind, size));
         self.allocated += size;
-        // HH-PATCH (R03-pool): `KONYOK_POOL_TRACE=1` prints the storage every 200 allocations
+        // konyok patch (R03-pool): `KONYOK_POOL_TRACE=1` prints the storage every 200 allocations
         // (driver bytes held, live buffers, frees still queued for the next flush).
         static TRACE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         if *TRACE.get_or_init(|| std::env::var_os("KONYOK_POOL_TRACE").is_some()) {

@@ -496,6 +496,18 @@ pub trait DeviceDecode: Send {
         let _ = (lo, hi);
         None
     }
+    /// How the sections of an [`DeviceDecode::export`] of `[0, hi)` grow with `hi`, in their
+    /// order; sections past the end of the list are state. What a layout calls rows has to be the
+    /// same bytes in every later export of a sequence that goes on. Default: nothing is known.
+    fn snapshot_layout(&self) -> Vec<SectionLayout> {
+        Vec::new()
+    }
+    /// The name of the device when the same build with the same options always runs the same
+    /// kernels on it, so that a state goes on in another process bit for bit. `None` (the default)
+    /// when a tuner ranks them by time.
+    fn fixed_kernels(&self) -> Option<String> {
+        None
+    }
     /// Whether a request runs on `slot` (`idle`: none does). A device whose slots share memory
     /// may drop the sequence of an idle slot to make room for another's; the slot's
     /// [`DeviceDecode::pos`] is 0 then. Default: nothing.
@@ -615,6 +627,16 @@ pub struct VerifyCall<'a> {
     pub logits: bool,
 }
 
+/// How a section of a [`Snap`] of positions `[lo, hi)` is laid out: `row` bytes per position from
+/// `lo` on, then one pooled row of `pooled` bytes per `ratio` positions from 0 on (the last one may
+/// be of fewer positions, and changes until it has them all), then bytes every position changes.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SectionLayout {
+    pub row: usize,
+    pub ratio: usize,
+    pub pooled: usize,
+}
+
 /// A host copy of a [`DeviceDecode`] sequence: `meta` and `sections` are the model's own.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Snap {
@@ -656,6 +678,12 @@ pub trait CausalLm: Send + Sync {
     /// the model's caches hold may be wrong, whichever sequence they belong to.
     fn lost_work(&self) -> u64 {
         0
+    }
+
+    /// The prompt tokens per step that suit the model, where no setting names a number. `None`: the
+    /// default of the scheduler.
+    fn prompt_step(&self) -> Option<usize> {
+        None
     }
 
     /// Run the batch; `caches[i]` belongs to `batch.seqs[i]` and is advanced by its chunk.

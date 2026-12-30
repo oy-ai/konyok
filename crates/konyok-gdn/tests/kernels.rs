@@ -10,6 +10,7 @@
     clippy::print_stdout
 )]
 
+#[path = "it/common/mod.rs"]
 mod common;
 
 use common::*;

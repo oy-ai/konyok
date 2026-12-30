@@ -221,7 +221,7 @@ async fn native(state: &AppState, body: &[u8]) -> Result<Value> {
                     let vocabulary = tok.vocab_size();
                     if let Some(id) = t.iter().find(|&&id| id as usize >= vocabulary) {
                         return Err(Error::InvalidInput(format!(
-                            "input {i} has the token id {id}; the vocabulary has {vocabulary}"
+                            "input {i}: token id {id} is not in the vocabulary ({vocabulary} tokens)"
                         )));
                     }
                     if t.is_empty() {

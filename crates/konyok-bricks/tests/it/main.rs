@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: Apache-2.0
+
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+//! One integration-test program for konyok-bricks: the former tests/<name>.rs files, one module each.
+
+mod b_accept;
+mod b_act;
+mod b_adapt;
+mod b_add;
+mod b_argmax;
+mod b_attend;
+mod b_attend_ext;
+mod b_combine;
+mod b_compressor_map;
+mod b_concat;
+mod b_embed;
+mod b_gate;
+mod b_gdn;
+mod b_gdp;
+mod b_glu;
+mod b_hadamard;
+mod b_hc_collapse;
+mod b_hc_mix;
+mod b_hc_mix_indep;
+mod b_hc_mix_lowrank;
+mod b_hc_mix_sinkhorn;
+mod b_hc_post;
+mod b_id;
+mod b_index;
+mod b_index_keys;
+mod b_index_pool;
+mod b_index_topk;
+mod b_inject;
+mod b_kv_append;
+mod b_kv_compress;
+mod b_l2_norm;
+mod b_layer_norm;
+mod b_lerp;
+mod b_linear;
+mod b_linear_id;
+mod b_markov_head;
+mod b_ngram_gate;
+mod b_ngram_gate_conv;
+mod b_ngram_rows;
+mod b_ngram_rows_ple;
+mod b_patch_embed;
+mod b_pixel_merge;
+mod b_port;
+mod b_rms_norm;
+mod b_rope;
+mod b_rope_ext;
+mod b_route;
+mod b_sample;
+mod b_scale;
+mod b_select_rows;
+mod b_short_conv;
+mod b_softcap;
+mod b_view;
+mod b_wave_embed;
+mod bx_attend;
+mod bx_glu;
+mod bx_l2_norm;
+mod bx_lerp;
+mod bx_rope;
+mod bx_scale;
+mod common;

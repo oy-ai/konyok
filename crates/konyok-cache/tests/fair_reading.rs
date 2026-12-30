@@ -37,3 +37,14 @@ fn without_answers_prompts_do_not_wait() {
     assert!(fair.may_read(None));
     assert!(fair.may_read(Some(milliseconds(1))));
 }
+
+#[test]
+fn an_answer_alone_pays_with_its_own_rounds() {
+    let mut fair = FairReading::default();
+    fair.read(milliseconds(100));
+    for _ in 0..5 {
+        assert!(!fair.may_read(Some(Duration::ZERO)));
+        fair.wrote(milliseconds(20));
+    }
+    assert!(fair.may_read(Some(Duration::ZERO)));
+}

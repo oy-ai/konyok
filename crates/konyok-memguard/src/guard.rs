@@ -171,8 +171,10 @@ struct Held {
     owner: String,
     pool: String,
     bytes: Bytes,
-    /// The allocation finished (a loaded model): never pending again.
-    materialized: bool,
+    /// The bytes still to come: all of them at first, none once the allocation finished.
+    coming: Bytes,
+    /// What the machine had available when the bytes were admitted. `None`: it was not asked.
+    before: Option<Bytes>,
 }
 
 #[derive(Debug, Default)]
@@ -192,8 +194,7 @@ impl Own {
     fn inflight(&self) -> Bytes {
         self.tickets
             .values()
-            .filter(|h| !h.materialized)
-            .fold(Bytes::ZERO, |a, h| a.saturating_add(h.bytes))
+            .fold(Bytes::ZERO, |a, h| a.saturating_add(h.coming))
     }
 }
 
@@ -466,7 +467,9 @@ impl MemGuard {
             return Ok(Ticket::untracked(bytes));
         }
         let mut own = self.own();
+        let mut before = None;
         if self.cfg.enabled && bytes >= self.cfg.min_check {
+            before = self.probe.memory().ok().map(|memory| memory.available);
             self.check(&mut own, owner, pool, bytes)?;
         }
         own.next += 1;
@@ -477,7 +480,8 @@ impl MemGuard {
                 owner: owner.to_string(),
                 pool: pool.to_string(),
                 bytes,
-                materialized: false,
+                coming: bytes,
+                before,
             },
         );
         self.publish(&mut own);
@@ -501,16 +505,32 @@ impl MemGuard {
             }
         }
         if let Some(h) = own.tickets.get_mut(&id) {
+            if h.coming > Bytes::ZERO || held == Bytes::ZERO {
+                h.coming = h.coming.saturating_add(bytes.saturating_sub(held));
+            }
+            h.coming = h.coming.min(bytes);
             h.bytes = bytes;
         }
         self.publish(&mut own);
         Ok(())
     }
 
+    fn settle(&self, id: u64) {
+        let now = self.probe.memory().ok().map(|memory| memory.available);
+        let mut own = self.own();
+        if let Some(h) = own.tickets.get_mut(&id)
+            && let (Some(before), Some(now)) = (h.before, now)
+        {
+            let shown = before.saturating_sub(now);
+            h.coming = h.coming.min(h.bytes.saturating_sub(shown));
+        }
+        self.publish(&mut own);
+    }
+
     fn materialize(&self, id: u64) {
         let mut own = self.own();
         if let Some(h) = own.tickets.get_mut(&id) {
-            h.materialized = true;
+            h.coming = Bytes::ZERO;
         }
         self.publish(&mut own);
     }
@@ -527,7 +547,7 @@ impl MemGuard {
             && let Some(t) = own.tickets.get_mut(&into)
         {
             t.bytes = t.bytes.saturating_add(h.bytes);
-            t.materialized &= h.materialized;
+            t.coming = t.coming.saturating_add(h.coming);
         }
     }
 
@@ -667,6 +687,15 @@ impl Ticket {
         }
         self.bytes = bytes;
         Ok(())
+    }
+
+    /// The allocation should be in memory: from now on only the bytes by which the machine's
+    /// available memory has not fallen since they were admitted count as `pending`. A machine that
+    /// shows mapped pages late keeps them pending.
+    pub fn settle(&mut self) {
+        if let Some(g) = &self.guard {
+            g.settle(self.id);
+        }
     }
 
     /// The allocation finished (the model is loaded): from now on the OS shows these bytes,
@@ -853,6 +882,22 @@ mod tests {
         let v = g.admit("big", "cuda:0", Bytes::gib(4000)).unwrap();
         assert_eq!(v.bytes(), Bytes::gib(4000));
         assert_eq!(g.planned(), Bytes::ZERO);
+    }
+
+    /// 40 available, 8 in reserve, 20 admitted. What the machine shows of the 20 no longer counts as
+    /// pending, the rest does: either way 12 are left for others.
+    #[test]
+    fn a_settled_allocation_counts_what_the_machine_does_not_show() {
+        let _g = pressure::test_lock();
+        for shown in [0, 5, 20] {
+            let sim = Sim::new(64, 40, 7);
+            let g = MemGuard::new(cfg(8, None), sim.clone());
+            let mut model = g.admit("m", "host", Bytes::gib(20)).unwrap();
+            sim.set_avail(40 - shown);
+            model.settle();
+            assert!(g.fits("m", "host", Bytes::gib(13)).is_err(), "{shown}");
+            g.fits("m", "host", Bytes::gib(12)).unwrap();
+        }
     }
 
     /// Shrinking to the measured size frees the rest of the estimate; growing past the headroom is

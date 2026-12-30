@@ -105,8 +105,8 @@ pub fn self_footprint() -> Option<(u64, u64)> {
     }
 }
 
-/// Host RAM as `(total, available)` bytes: macOS `hw.memsize` and the free + inactive + purgeable
-/// pages (capped at total); Linux `MemTotal` and `MemAvailable`; Windows total and available
+/// Host RAM as `(total, available)` bytes: macOS `hw.memsize` and the free, inactive and purgeable
+/// pages plus the active file cache (capped at total); Linux `MemTotal` and `MemAvailable`; Windows total and available
 /// physical memory. `Err` when the OS cannot be queried.
 pub fn host_memory() -> Result<(u64, u64)> {
     let memory = os::memory()?;
@@ -140,9 +140,35 @@ mod os {
         }
     }
 
-    /// `available` counts the free, inactive and purgeable pages. `free_count` already includes the
+    /// Page counts of `vm_statistics64` that the available memory comes from.
+    struct Pages {
+        free: u64,
+        speculative: u64,
+        inactive: u64,
+        purgeable: u64,
+        file_backed: u64,
+    }
+
+    /// Pages a program can get without pushing out another program's data: the free, inactive and
+    /// purgeable pages, or the free and purgeable pages with the whole file cache, active or not,
+    /// whichever is more.
+    fn available_pages(p: &Pages) -> u64 {
+        let by_age = p
+            .free
+            .saturating_add(p.inactive)
+            .saturating_add(p.purgeable);
+        let by_kind = p
+            .free
+            .saturating_sub(p.speculative)
+            .saturating_add(p.file_backed)
+            .saturating_add(p.purgeable);
+        by_age.max(by_kind)
+    }
+
+    /// `available` counts the pages of [`available_pages`]. `free_count` already includes the
     /// speculative pages (`vm_stat` prints "Pages free" as free − speculative, and speculative on its
-    /// own line): adding them again would count the read-ahead cache twice.
+    /// own line), and so does `external_page_count`, the file cache: adding both without taking them
+    /// off once would count the read-ahead cache twice.
     pub(super) fn memory() -> Result<SystemMemory> {
         let total = sysctl_u64(c"hw.memsize")
             .filter(|v| *v > 0)
@@ -177,9 +203,15 @@ mod os {
         }
         let p = |n: u32| Bytes(u64::from(n).saturating_mul(page));
         let available = Bytes(
-            (u64::from(s.free_count) + u64::from(s.inactive_count) + u64::from(s.purgeable_count))
-                .saturating_mul(page)
-                .min(total),
+            available_pages(&Pages {
+                free: s.free_count.into(),
+                speculative: s.speculative_count.into(),
+                inactive: s.inactive_count.into(),
+                purgeable: s.purgeable_count.into(),
+                file_backed: s.external_page_count.into(),
+            })
+            .saturating_mul(page)
+            .min(total),
         );
         let wire_limit = match sysctl_u64(c"iogpu.wired_limit_mb") {
             Some(mb) if mb > 0 => Some(Bytes(mb << 20)),
@@ -227,6 +259,50 @@ mod os {
         })?;
         let free = sysctl_u64(c"kern.memorystatus_level").and_then(|v| u32::try_from(v).ok());
         Ok((u32::try_from(level).unwrap_or(4), free))
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::{Pages, available_pages, memory};
+
+        fn pages(free: u64, speculative: u64, inactive: u64, purgeable: u64, cache: u64) -> Pages {
+            Pages {
+                free,
+                speculative,
+                inactive,
+                purgeable,
+                file_backed: cache,
+            }
+        }
+
+        #[test]
+        fn available_counts_active_file_cache() {
+            assert_eq!(available_pages(&pages(100, 10, 50, 5, 400)), 495);
+        }
+
+        #[test]
+        fn available_is_never_below_the_old_count() {
+            assert_eq!(available_pages(&pages(100, 10, 300, 5, 20)), 405);
+        }
+
+        #[test]
+        fn available_counts_read_ahead_once() {
+            assert_eq!(available_pages(&pages(100, 40, 0, 0, 40)), 100);
+        }
+
+        #[test]
+        fn available_does_not_overflow() {
+            let most = u64::MAX;
+            assert_eq!(available_pages(&pages(most, most, most, most, most)), most);
+            assert_eq!(available_pages(&pages(0, 10, 0, 0, 0)), 0);
+        }
+
+        #[test]
+        fn available_of_this_mac_is_plausible() {
+            let memory = memory().unwrap();
+            assert!(memory.available.0 > 0);
+            assert!(memory.available <= memory.total);
+        }
     }
 }
 

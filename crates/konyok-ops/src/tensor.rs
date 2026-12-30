@@ -442,8 +442,8 @@ pub struct HadamardArgs {
     pub block: usize,
     pub signs: Option<Tensor<1>>,
     pub perm: Option<(usize, usize, usize)>,
-    /// The consumer takes the transformed activations as f16 (a half-activation prefill GEMM,
-    /// `konyok_graph`'s `Linear::device_hadamard_for`): the fused producers then write them as f16
+    /// The consumer takes the transformed activations as f16 (a GEMM that takes half
+    /// activations without a per-token scale): the fused producers then write them as f16
     /// (round to nearest even, the conversion the GEMM would apply) instead of f32. The consumer
     /// then also never reads its untransformed input's values (no bias, no adapter rows: only
     /// its shape), so [`swiglu_hadamard`], [`gate_hadamard`] and [`norm_gated_hadamard`] skip

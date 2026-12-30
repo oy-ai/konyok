@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! [`ElasticMemory`] over CUDA virtual memory: the driver calls are in the vendored `cubecl-cuda`
-//! (HH-PATCH.md, "Elastic buffers"), this file only turns tensors into its handles.
+//! (PATCHES.md, "Elastic buffers"), this file only turns tensors into its handles.
 
 use burn::backend::DispatchDevice;
 use burn::tensor::{DType, Shape, Tensor};

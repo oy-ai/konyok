@@ -172,7 +172,7 @@ burn-cubecl = { version = "0.22.1", default-features = false }
 cubecl-server = { version = "0.11.3", default-features = false }
 cubecl-common = { version = "0.11.3", default-features = false }
 cubecl-environment = { version = "0.11.3", default-features = false }
-# the wgpu runtime itself, with the native encoder and stamps konyok-wgpu-ext installs (vendor/cubecl-wgpu/HH-PATCH.md)
+# the wgpu runtime itself, with the native encoder and stamps konyok-wgpu-ext installs (vendor/cubecl-wgpu/PATCHES.md)
 cubecl-wgpu = { version = "0.11.3", default-features = false }
 cubecl-cpp = { version = "0.11.3", default-features = false }
 
@@ -206,6 +206,8 @@ smallvec = "1"
 
 # storage
 memmap2 = "0.9.12"
+# owner-backed upload buffers (konyok-quant cube::upload); already in Cargo.lock through burn
+bytes = "1"
 rustix = { version = "1.1", default-features = false, features = ["std", "fs", "mm", "process", "param", "system", "time"] }
 safetensors = "0.8.0"
 half = { version = "2.7.1", features = ["bytemuck"] }
@@ -319,28 +321,28 @@ codegen-units = 16
 overflow-checks = true
 
 # cubecl-wgpu 0.11.3 plus the native Metal encoder (feature `native`) and per-dispatch timestamps,
-# installed through its hooks (vendor/cubecl-wgpu/HH-PATCH.md lists every hunk). Nothing installed:
+# installed through its hooks (vendor/cubecl-wgpu/PATCHES.md lists every hunk). Nothing installed:
 # the crate's own launch path.
 # cubecl-cpp 0.11.3 plus Metal 4 tensor-op lowering of `cmma` (vendor/cubecl-cpp/METAL4.md): plane
 # fragments larger than 8x8x8 become cooperative tensors + `mpp::tensor_ops::matmul2d`.
 # cubecl-server 0.11.3 plus exclusive-page buckets for the adaptive memory's small allocations
-# (vendor/cubecl-server/HH-PATCH.md): its sliced small pool bound CUDA decode on the host.
-# cubecl-llvm 0.11.3 plus the hardware dp4a on NVPTX (vendor/cubecl-llvm/HH-PATCH.md): upstream
+# (vendor/cubecl-server/PATCHES.md): its sliced small pool bound CUDA decode on the host.
+# cubecl-llvm 0.11.3 plus the hardware dp4a on NVPTX (vendor/cubecl-llvm/PATCHES.md): upstream
 # lowers `dp4a` to a byte polyfill on every LLVM target.
 [patch.crates-io]
-# minijinja 3.0.5 plus resource limits for untrusted templates (vendor/minijinja/HH-PATCH.md)
+# minijinja 3.0.5 plus resource limits for untrusted templates (vendor/minijinja/PATCHES.md)
 minijinja = { path = "vendor/minijinja" }
 cubecl-wgpu = { path = "vendor/cubecl-wgpu" }
 cubecl-cpp = { path = "vendor/cubecl-cpp" }
 cubecl-server = { path = "vendor/cubecl-server" }
 # cubecl-cpu 0.11.3: bounded spin, yield, then park in the worker and stream waits; Linux
-# workers keep the process nice value (vendor/cubecl-cpu/HH-PATCH.md)
+# workers keep the process nice value (vendor/cubecl-cpu/PATCHES.md)
 cubecl-cpu = { path = "vendor/cubecl-cpu" }
 # cubecl-cuda 0.11.3: graph captures in THREAD_LOCAL mode + capture status in the end-capture error
-# (R03-why); elastic buffers over CUDA virtual memory (vendor/cubecl-cuda/HH-PATCH.md)
+# (R03-why); elastic buffers over CUDA virtual memory (vendor/cubecl-cuda/PATCHES.md)
 cubecl-cuda = { path = "vendor/cubecl-cuda" }
 # burn-dispatch 0.22.1: the optional burn-tch dependency is dropped so the libtorch chain
-# (tch, torch-sys, zip) leaves the lock (vendor/burn-dispatch/HH-PATCH.md)
+# (tch, torch-sys, zip) leaves the lock (vendor/burn-dispatch/PATCHES.md)
 burn-dispatch = { path = "vendor/burn-dispatch" }
 # criterion 0.8.2 and the crates it adds to the graph (dev-only: `cargo bench`), verbatim from
 # crates.io (checksums of Cargo.lock at vendoring time), so bench builds need no registry access

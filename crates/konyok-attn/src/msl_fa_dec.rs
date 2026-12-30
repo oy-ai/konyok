@@ -4,7 +4,7 @@
 //! [`crate::msl_fa_tile`]); the `flash_partials` contract (`[rows, splits, d + 2]`: per key split
 //! the unnormalised accumulator, the running max and the sum, merged by `flash_combine_kernel`).
 //!
-//! **Threadgroup:** one KV head × one key split, 4 simdgroups (`KONYOK_FA_DEC_NSG`). It holds all
+//! **Threadgroup:** one KV head (with all or a part of its query heads, [`parts`]) × one key split, 4 simdgroups (`KONYOK_FA_DEC_NSG`). It holds all
 //! `R = group × seq_q` query rows of that KV head (the GQA heads and the few queries of a decode /
 //! verify step), so every K / V row is read once per threadgroup, not once per query head. Blocks
 //! of 32 keys are dealt round-robin to the simdgroups; the simdgroups' partial `(O, m, l)` are
@@ -24,7 +24,7 @@
 //! One lane per key with 8-byte loads (r19's kernel, kept for **f32 pools**) reached ~120 GB/s;
 //! the coalesced 16-byte score loads ~140 (this M6's DRAM reads top out at ~150).
 //!
-//! **Selection** ([`applies`]): Metal, fewer than 16 queries, `d` 128 or 256, `R ≤ 8` (f32 pools:
+//! **Selection** ([`applies`]): Metal, fewer than 16 queries, `d` 128 or 256, `R ≤ 8` in each of 1, 2 or 4 [`parts`] (f32 pools:
 //! also `R · d ≤ 1024`), within 32 KB of threadgroup memory. On by default for half pools,
 //! `KONYOK_FA_DEC=0` off, `KONYOK_FA_DEC=1` on for f32 pools too; [`with_dec`] forces it per thread.
 
@@ -115,6 +115,26 @@ fn enabled(half: bool) -> bool {
     DEC.with(std::cell::Cell::get).or(env).unwrap_or(half)
 }
 
+/// Threadgroups that share the query heads of one KV head. One takes up to [`MOST_ROWS`] query rows; for
+/// more it is 2 or 4, the fewest whose rows fit, and each reads the K / V rows once. 16 heads of 256
+/// values on one KV head (Qwen3.6-35B-A3B) take 4. `None`: they do not fit.
+pub(crate) fn parts(group: usize, queries: usize, head_dim: usize) -> Option<usize> {
+    let all = group * queries;
+    let ways: &[usize] = if all <= MOST_ROWS { &[1] } else { &[2, 4] };
+    ways.iter().copied().find(|parts| {
+        let rows = all / parts;
+        group.is_multiple_of(*parts)
+            && (1..=MOST_ROWS).contains(&rows)
+            && 4 * rows * (head_dim + nsg() * (head_dim + 2)) <= MOST_SHARED_BYTES
+    })
+}
+
+/// Threadgroup memory: Q, and the simdgroups' partials.
+const MOST_SHARED_BYTES: usize = 32768;
+
+/// Query rows of a threadgroup at most.
+const MOST_ROWS: usize = 8;
+
 /// Whether [`partials`] takes this shape (`half`: the K / V pools are half).
 pub(crate) fn applies(
     client: &cubecl::client::Client,
@@ -123,10 +143,9 @@ pub(crate) fn applies(
     group: usize,
     half: bool,
 ) -> bool {
-    let r = group * seq_q;
-    enabled(half) && client.name() == "wgpu<msl>" && seq_q < 16 && matches!(head_dim, 128 | 256) && (1..=8).contains(&r)
-        && (half || r * head_dim <= 1024)
-        && 4 * r * (head_dim + nsg() * (head_dim + 2)) <= 32768
+    enabled(half) && client.name() == "wgpu<msl>" && seq_q < 16 && matches!(head_dim, 128 | 256)
+        && parts(group, seq_q, head_dim)
+            .is_some_and(|parts| half || group * seq_q / parts * head_dim <= 1024)
 }
 
 fn source(d: usize, r: usize, kt: &str, nsg: usize) -> (String, String) {
@@ -162,7 +181,7 @@ using namespace metal;
     const float scale = as_type<float>((uint)info[6]);
     const int ns = (int)info[7];
     const int slen = (int)info[8];
-    const int hk = (int)tg.x;
+    const int hk = (int)tg.x / (nh / (nkv * grp));
     const int sp = (int)tg.y;
     const int b = (int)tg.z;
     const int s0 = sp * slen;
@@ -172,7 +191,7 @@ using namespace metal;
     for (int e = tid; e < R * D4; e += NT) {{
         const int rr = e / D4;
         const int i = rr / grp;
-        const int h = hk * grp + rr % grp;
+        const int h = (int)tg.x * grp + rr % grp;
         float4 v = float4(0.0f);
         if (i < sq) {{
             v = ((device const float4*)q)[((ulong)(b * nh + h) * (ulong)sq + (ulong)i) * D4 + e % D4] * scale;
@@ -281,7 +300,7 @@ using namespace metal;
             acc += w * src[dd];
             l += w * src[D + 1];
         }}
-        const int h = hk * grp + rr % grp;
+        const int h = (int)tg.x * grp + rr % grp;
         device float* o = out + (((ulong)(b * nh + h) * (ulong)sq + (ulong)i) * (ulong)ns + (ulong)sp) * (D + 2);
         o[dd] = acc;
         if (dd == 0) {{ o[D] = mx; o[D + 1] = l; }}
@@ -337,7 +356,7 @@ using namespace metal;
     const float scale = as_type<float>((uint)info[6]);
     const int ns = (int)info[7];
     const int slen = (int)info[8];
-    const int hk = (int)tg.x;
+    const int hk = (int)tg.x / (nh / (nkv * grp));
     const int sp = (int)tg.y;
     const int b = (int)tg.z;
     const int s0 = sp * slen;
@@ -347,7 +366,7 @@ using namespace metal;
     for (int e = tid; e < R * D4; e += NT) {{
         const int rr = e / D4;
         const int i = rr / grp;
-        const int h = hk * grp + rr % grp;
+        const int h = (int)tg.x * grp + rr % grp;
         float4 v = float4(0.0f);
         if (i < sq) {{
             v = ((device const float4*)q)[((ulong)(b * nh + h) * (ulong)sq + (ulong)i) * D4 + e % D4] * scale;
@@ -510,7 +529,7 @@ using namespace metal;
             acc += w * src[dd];
             l += w * src[D + 1];
         }}
-        const int h = hk * grp + rr % grp;
+        const int h = (int)tg.x * grp + rr % grp;
         device float* o = out + (((ulong)(b * nh + h) * (ulong)sq + (ulong)i) * (ulong)ns + (ulong)sp) * (D + 2);
         o[dd] = acc;
         if (dd == 0) {{ o[D] = mx; o[D + 1] = l; }}
@@ -615,6 +634,8 @@ pub(crate) fn partials_into(
     ] = dims;
     let d = head_dim as usize;
     let (splits, split_len) = splits(dims, batch);
+    let parts = parts(group as usize, seq_q as usize, d).unwrap_or(1) as u32;
+    let group = group / parts;
     let r = (group * seq_q) as usize;
     let nsg = dec_nsg(d, r);
     let (entry, source) = if k_pool.dtype == burn::tensor::DType::F16 {
@@ -643,7 +664,7 @@ pub(crate) fn partials_into(
         .with_buffer(out.handle.clone().binding());
     client.launch(
         Box::new(MslKernel { entry, source, nsg }),
-        CubeCount::Static(n_head_kv, splits as u32, batch as u32),
+        CubeCount::Static(n_head_kv * parts, splits as u32, batch as u32),
         args.with_info(MetadataBindingInfo::custom(info)),
     );
 }

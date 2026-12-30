@@ -2,7 +2,7 @@
 
 A measurement mode of the wgpu runtime: **stamps**, per-dispatch device timestamps of the ordinary
 launch stream with no host sync. The code is `src/stamps.rs`; the launch path only
-calls it through the hooks (`src/hooks.rs`, `HH-PATCH.md`), installed by `stamps::install()`. Off by default:
+calls it through the hooks (`src/hooks.rs`, `PATCHES.md`), installed by `stamps::install()`. Off by default:
 with stamps off a launch costs one relaxed atomic load (behind a hook call) more than upstream and the
 encoding is upstream's (all of a submission's dispatches in one compute pass).
 
@@ -37,4 +37,4 @@ after-submit and inside-a-submission, kernels by device time), `konyok bench --p
 `tools/metal-perf/stamps-gaps.py`.
 
 Dropping it: this module, `crates/konyok-backend/src/stamps.rs` (+ its use in
-`crates/konyok/src/cmd/bench.rs`) and the stamp hunks of this crate (`HH-PATCH.md`).
+`crates/konyok/src/cmd/bench.rs`) and the stamp hunks of this crate (`PATCHES.md`).

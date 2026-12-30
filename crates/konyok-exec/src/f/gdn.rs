@@ -14,7 +14,7 @@
 
 use crate::eager::cx::{bound, cache_slot, int, loader, memo_key, node, parts};
 use crate::eager::vals::Dyn;
-use crate::f::shared::{Projection, float_or, prepared, refuse_bias, slot_weight};
+use crate::f::shared::{Projection, computes, float_or, prepared, refuse_bias, slot_weight};
 use crate::seams;
 use burn::tensor::Tensor;
 use konyok_core::{Error, Result};
@@ -27,10 +27,11 @@ eager_kernels! {
     F_GDN = "f_gdn", seams::P_GDN, 10, true, Some("wqkv");
 }
 
-/// Guard: always.
-fn guard(k: &K, m: &Match, cx: &SelectCx<'_>) -> bool {
-    let _ = (k, m, cx);
-    true
+/// Guard: the convolution and the output gate use SiLU, the one activation the fused kernels
+/// compute; other graphs keep one step per node.
+fn guard(_kernel: &K, found: &Match, select: &SelectCx<'_>) -> bool {
+    computes(select.g, found, "conv", "act", "silu")
+        && computes(select.g, found, "gate", "fn", "silu")
 }
 
 /// `layers.rs::GdnBlock`'s load (the plugin's `model.rs`): the five linears, the conv weight,

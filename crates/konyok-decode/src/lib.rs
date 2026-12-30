@@ -13,6 +13,8 @@
 //! * [`constraint`] + [`grammar`]: [`Constraint`] plugins `json_schema`, `regex`, `lark` over
 //!   llguidance (masks from the tokenizer's byte pieces, forced tokens), and [`Lazy`] constraints
 //!   that switch on at a trigger text (tool calls, JSON after a thinking block).
+//! * [`draft_tree`]: [`best_tree`], the `rows` most likely draft guesses as a tree, chosen by the
+//!   product of the chances along each path.
 //! * [`tools`]: the per-request tool-call grammar in bonsai's Qwen3-Coder XML form, parameter
 //!   values typed by their JSON schemas.
 //! * [`speculative`]: [`Drafter`] hook (n-gram, draft model, MTP head), the n-gram / suffix
@@ -22,6 +24,7 @@ pub mod adaptive;
 pub mod candidates;
 pub mod chain;
 pub mod constraint;
+pub mod draft_tree;
 pub mod grammar;
 pub mod knobs;
 pub mod rng;

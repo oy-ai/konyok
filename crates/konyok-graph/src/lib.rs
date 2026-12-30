@@ -42,9 +42,10 @@ pub use linear::{Linear, LinearFactory, LinearParts, MemoKey, TransformMemo};
 pub use model::{
     ArchRegistry, Attachment, BAN_MAX, CausalLm, DeviceDecode, DeviceSampling, DraftSrc,
     EstimateRequest, ForwardBatch, ForwardCtx, ForwardOutput, LoadOptions, LoadRequest, LockInfo,
-    MediaSpan, Model, ModelArch, ModelInfo, NO_BAN, PreparedModel, ResumeCounters, Route, SeqChunk,
-    ServiceCtx, ServiceModel, SlotState, Snap, Upstream, Verified, VerifyCall, VerifyOutput,
-    detect_arch, load_model, resolve_builtin_mdf, rewind_verify, stored_bytes,
+    MediaSpan, Model, ModelArch, ModelInfo, NO_BAN, PreparedModel, ResumeCounters, Route,
+    SectionLayout, SeqChunk, ServiceCtx, ServiceModel, SlotState, Snap, Upstream, Verified,
+    VerifyCall, VerifyOutput, detect_arch, load_model, resolve_builtin_mdf, rewind_verify,
+    stored_bytes,
 };
 pub use schedule::{LayerSchedule, ScheduleRegistry, ScheduleRun, Step, check_step};
 pub use sites::{LinearSite, LinearSites, check_unique_sites};

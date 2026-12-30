@@ -490,6 +490,9 @@ where
         request
             .extensions_mut()
             .insert(crate::PeerAddress(self.peer));
+        request
+            .extensions_mut()
+            .insert(axum::extract::ConnectInfo(self.peer));
         let pulse = self.pulse.clone();
         let working = pulse.work();
         let answer = self.router.call(request);

@@ -270,7 +270,7 @@ macro_rules! lower_int_bin_arith {
     };
 }
 
-/// konyok patch (HH-PATCH.md): the scalar NVPTX `dp4a` the polyfill pass left in place
+/// konyok patch (PATCHES.md): the scalar NVPTX `dp4a` the polyfill pass left in place
 /// (`polyfill::math::dp4a_native`) becomes `llvm.nvvm.idp4a.s.s`.
 #[op_interface_impl]
 impl ToLLVMDialect for cubecl_core::ir::dialect::math::Dp4aOp {

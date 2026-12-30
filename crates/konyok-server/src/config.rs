@@ -88,6 +88,9 @@ pub struct ServerOptions {
     pub bearer_exempt: Vec<String>,
     /// Seconds a graceful shutdown waits for running requests.
     pub shutdown_grace_s: u64,
+    /// Seconds after that in which a stopping server still starts to write chats to disk
+    /// (`prompt_cache_disk`); the rest is read again after the next start.
+    pub shutdown_save_seconds: u64,
     /// Load `preload = true` models at startup.
     pub preload: bool,
     /// Seconds a llama-swap unload (`/api/models/unload/<id>`, `/unload`) waits for the model's
@@ -133,6 +136,7 @@ impl Default for ServerOptions {
             adapters: BTreeMap::new(),
             bearer_exempt: vec!["/health".into()],
             shutdown_grace_s: 30,
+            shutdown_save_seconds: 20,
             preload: true,
             unload_drain_s: 60.0,
             activity_rows: crate::activity::DEFAULT_ROWS,
@@ -273,6 +277,21 @@ impl ServerOptions {
             sizes.push(smaller);
         }
         sizes
+    }
+
+    /// Gives `sizes` of model `id` the prompt step that suits the model, unless a table names
+    /// `step_tokens` or `prefill_chunk`.
+    pub fn suit_prompt_step(&self, id: &str, step: usize, sizes: &mut [SchedulerConfig]) {
+        let named = |table: &SchedulerOverride| {
+            table.step_tokens.is_some() || table.prefill_chunk.is_some()
+        };
+        if named(&self.scheduler) || self.scheduler_per_model.get(id).is_some_and(named) {
+            return;
+        }
+        for size in sizes {
+            size.slots.step_tokens = step;
+            size.slots.prefill_chunk = step;
+        }
     }
 
     /// The warning sentence for model `id` when its `n_slots` setting does not reach the device:

@@ -9,8 +9,9 @@ a34b197a8e310445367c0f49cef3d6c8ccc66782b9d29533ce153982c1032079 private-key cra
 8c5a7e6bff9365c22bb9dbb6569200fc7f1a122b4c161962492cdcd1bb9a4630 private-key crates/konyok-server/tests/data/tls/server-sec1.key
 37a98245c9c8c6895a5dcc96117334236b1def6acbc9ef613cbe4b2c4ad06d75 private-key crates/konyok-server/tests/data/tls/server.key
 
-# A made-up marker: the test sends it as a prompt and checks that it does not appear in the activity log.
-f1b6f0d3a25479800b33b2fc41a1cec3af08adeeb008be58273bec48e44f3c53 generic-api-key crates/konyok-server/tests/facade.rs
+# Test marker: verifies prompt text is never logged; the test sends it as a prompt and checks that it does not appear in
+# the activity log. The file moved under tests/it/ with the one-program-per-crate merge (#1799); the value is unchanged.
+f1b6f0d3a25479800b33b2fc41a1cec3af08adeeb008be58273bec48e44f3c53 generic-api-key crates/konyok-server/tests/it/facade.rs
 
 # SHA-256 of the tokenizer.json (field tokenizer_json_sha256).
 749128ff4723a3e1546db7defb09c31ef4312777102cb06a3182d4b1c23fac57 generic-api-key crates/konyok-testkit/golden/tokenizer/laya-english.jsonl

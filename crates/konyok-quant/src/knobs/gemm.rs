@@ -17,7 +17,7 @@ pub struct Gemm {
     /// Tile of the f32 cooperative-matrix GEMM, `ft,fr,sg_t,sg_r` (the site keeps its parser).
     #[knob(legacy = "KONYOK_QGEMM_SG_TILE", rule = "parse")]
     pub sg_tile: Option<String>,
-    /// Producers hand the Metal GEMM an f16 input.
+    /// No effect; kept so that older configs start.
     #[knob(default = true, legacy = "KONYOK_HALF_XT", rule = "not0")]
     pub half_xt: bool,
     /// Loads in flight of the Q8_0 fast GEMV (0 = the plain plane GEMV).

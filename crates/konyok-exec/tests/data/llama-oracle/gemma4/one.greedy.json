@@ -1,0 +1,69 @@
+{
+  "reference": "llama.cpp-hh@v1.2.0",
+  "model_sha256": "fddcc12f29967e6d5fc395b2cf4259279658b2004e6f0dd4db7b196235686758",
+  "case": "one/greedy",
+  "prompt_tokens": [
+    116
+  ],
+  "tokens": [
+    116
+  ],
+  "stop_at_eog": false,
+  "top": [
+    [
+      [
+        116,
+        3.8204822540283203
+      ],
+      [
+        241,
+        2.3598458766937256
+      ],
+      [
+        150,
+        2.250175714492798
+      ],
+      [
+        208,
+        2.097261428833008
+      ],
+      [
+        165,
+        1.990248203277588
+      ],
+      [
+        82,
+        1.9337102174758911
+      ],
+      [
+        69,
+        1.912121057510376
+      ],
+      [
+        167,
+        1.8106544017791748
+      ]
+    ]
+  ],
+  "notes": "",
+  "build": {
+    "engine": "llama.cpp",
+    "tag": "v1.2.0",
+    "revision": "7b923e60af99239b876f33c192b736623ab573cf",
+    "variant": "cpu-arm64",
+    "backend": "cpu",
+    "numerics_profile": "F32",
+    "march": "native arm64 (Apple silicon)",
+    "llamafile": true,
+    "tool": "tools/llamacpp-ref/konyok-dump.cpp",
+    "flash_attn": true,
+    "type_k": "f16",
+    "type_v": "f16",
+    "threads": 4,
+    "n_batch": 2048,
+    "n_ubatch": 512,
+    "n_gpu_layers": 0,
+    "cpu_repack_runtime": true,
+    "n_ctx": 256
+  }
+}

@@ -49,7 +49,12 @@ impl ModelArch for PlanArch {
     }
 
     fn estimate_bytes(&self, request: &EstimateRequest<'_>) -> Result<Bytes> {
-        GraphArch { id: self.inner.id }.estimate_bytes(request)
+        let stored = GraphArch { id: self.inner.id }.estimate_bytes(request)?;
+        #[cfg(target_vendor = "apple")]
+        if let Ok(Some(planned)) = crate::plan::run::planned_size(request) {
+            return Ok(stored.max(Bytes(planned)));
+        }
+        Ok(stored)
     }
 
     fn load(&self, request: LoadRequest<'_>) -> Result<Box<dyn Model>> {

@@ -30,6 +30,8 @@ konyok-memguard.workspace = true
 konyok-media.workspace = true
 crc32fast = "1.5"
 rayon.workspace = true
+# free space of the prompt cache disk
+rustix.workspace = true
 serde_json.workspace = true
 workspace-hack.workspace = true
 

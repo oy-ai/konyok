@@ -1,4 +1,4 @@
-//! Launches the GPU accepted and did not finish (konyok patch, `HH-PATCH.md`).
+//! Launches the GPU accepted and did not finish (konyok patch, `PATCHES.md`).
 //!
 //! A Metal command buffer may fail on a healthy device: out of memory, a timeout, another process's
 //! fault. What its launches write then holds old bytes. Any stream of the device may read them, so

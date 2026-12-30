@@ -152,7 +152,7 @@
 | quant.bench.tiny | bool | false | KONYOK__QUANT__BENCH__TINY, KONYOK_BENCH_TINY | Tiny shapes only. |
 | quant.bench.tokens | int 0..=9223372036854775807 | 512 | KONYOK__QUANT__BENCH__TOKENS, KONYOK_BENCH_TOKENS | Prefill tokens of the GEMM benches. |
 | quant.bench.what | text |  | KONYOK__QUANT__BENCH__WHAT, KONYOK_BENCH_WHAT | What to bench, comma list (unset = `gemv,gemm`). |
-| quant.gemm.half_xt | bool | true | KONYOK__QUANT__GEMM__HALF_XT, KONYOK_HALF_XT | Producers hand the Metal GEMM an f16 input. |
+| quant.gemm.half_xt | bool | true | KONYOK__QUANT__GEMM__HALF_XT, KONYOK_HALF_XT | No effect; kept so that older configs start. |
 | quant.gemm.i8_tile | text |  | KONYOK__QUANT__GEMM__I8_TILE, KONYOK_QGEMM_I8_TILE | Tile of the int8 tensor-op GEMM, `ra,rt,sg` (the site keeps its parser). |
 | quant.gemm.mma | bool | false | KONYOK__QUANT__GEMM__MMA, KONYOK_QGEMM_MMA | Int8 MMA GEMM where the device has it. |
 | quant.gemm.plain_tpt | int 1..=8 |  | KONYOK__QUANT__GEMM__PLAIN_TPT, KONYOK_PLAIN_TPT | Tokens per thread of the plain tensor-op GEMM (1, 2, 4, 8; unset = 1). |

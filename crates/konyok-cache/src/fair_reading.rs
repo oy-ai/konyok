@@ -23,6 +23,11 @@ impl FairReading {
         self.owed.is_zero()
     }
 
+    /// An answer that runs alone took `time` for its own round, outside the calls answers share.
+    pub fn wrote(&mut self, time: Duration) {
+        self.owed = self.owed.saturating_sub(time);
+    }
+
     /// A prompt chunk ran for `time`: after a long one the answers get as much before the next.
     pub fn read(&mut self, time: Duration) {
         if time >= NOTICED {

@@ -86,7 +86,8 @@ pub(crate) fn gemm_upmix<W>(
 }
 
 /// `Engine::mm2`: `o0 = w0 · x`, `o1 = w1 · x` (one launch when the pair allows it; a launch each when
-/// the weights are read once for several rows, [`q_mm::rows_entry`]).
+/// the weights are read once for the rows of several sequences, [`q_mm::rows_entry`]). One sequence
+/// keeps the launch of the pair, and the rows of a prompt their matrix products.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn mm2<W>(
     c: &mut Cx<W>,
@@ -132,7 +133,7 @@ pub(crate) fn mm2<W>(
         );
         return eight_bit_rows::launch(e, &first, Some(&second), x, xs, nt, (0, 0.0));
     }
-    if q_mm::in_groups(c, e, &[w0, w1], xs, nt)? {
+    if q_mm::in_groups(c, &[w0, w1], xs, nt)? {
         for (first, count) in q::row_groups(nt, GEMV_T) {
             let input = from_row(x, first, xs * 4);
             let (left, right) = (from_row(o0, first, r0 * 4), from_row(o1, first, r1 * 4));
@@ -164,10 +165,10 @@ pub(crate) fn mm2<W>(
     }
     let bytes = r0 * w0.rb + r1 * w1.rb;
     let once = (
-        q_mm::rows_entry(e, w0, bytes, xs, nt)?,
-        q_mm::rows_entry(e, w1, bytes, xs, nt)?,
+        q_mm::rows_entry(w0, bytes, xs, nt)?,
+        q_mm::rows_entry(w1, bytes, xs, nt)?,
     );
-    if let (false, (Some(first), Some(second))) = (c.st.products, once) {
+    if let (true, (Some(first), Some(second))) = (c.st.reads_once(), once) {
         q_mm::gemv_once(e, first, w0, x, xs, o0, nt, (0, 0.0))?;
         return q_mm::gemv_once(e, second, w1, x, xs, o1, nt, (0, 0.0));
     }

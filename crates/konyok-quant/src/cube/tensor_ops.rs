@@ -15,9 +15,10 @@
 //!
 //! Numerics (`TopsMode`; selected by [`TopsSelect`]: `konyok --prefill-gemm`, the serve
 //! config's `[metal] prefill_gemm`, or `KONYOK_QGEMM_TOPS=half|hilo|half-big|off`):
-//! - `Half` (default since 2026-12-02): activations rounded to half (one matmul): ~2.7e-5 of
-//!   Σ|w·x|, llama.cpp's precision class (its Metal `kernel_mul_mm` converts the activations to
-//!   half the same way). As there, a |x| above 65504 overflows half; no per-token scaling.
+//! - `HalfScaled` (`half`): the `hi` plane of `HiLo` alone (one matmul): ~2.7e-5 of Σ|w·x|,
+//!   llama.cpp's precision class. Its Metal `kernel_mul_mm` rounds the activations to half as they
+//!   are, and a |x| above 65504 overflows there; the per-token power of two excludes that and
+//!   changes no bit of an activation that is normal in half.
 //! - `HiLo` (`hilo`): the f32 activations are split per token as `x·2^e = hi + lo` with `hi`,
 //!   `lo` half and `2^e` a power of two that puts the token's max |x| in [2^13, 2^14) (exact
 //!   scaling, no overflow in half); two non-relaxed half matmuls into one f32 accumulator, the
@@ -42,13 +43,16 @@ use konyok_core::{Error, Result};
 pub enum TopsMode {
     /// f32 activations as hi + lo halves (two matmuls): f32-accurate.
     HiLo,
-    /// half activations (one matmul).
+    /// half activations as they are (one matmul): the k-quant and MoE GEMMs only, the 2-bit GEMM
+    /// refuses it.
     Half,
     /// W(ternary·int7)A8 on the int8 matrix units ([`gemm_source_i8`]): activations int8 per token
     /// (absmax / 127), each weight group's scale `d` folded into the int8 weights as
     /// `m = rint(d · 127 / max_row |d|)`, int32 accumulation over the whole K, one f32 rescale
     /// per output. LOSSY on both sides (an experiment, `KONYOK_QGEMM_TOPS=int8`).
     Int8,
+    /// half activations scaled per token by `HiLo`'s power of two (one matmul): 2-bit GEMM only.
+    HalfScaled,
 }
 
 /// Tile: `ra` weight rows × `rt` tokens per threadgroup of `sg` simdgroups; `ks` weight values
@@ -126,7 +130,8 @@ pub enum TopsSelect {
     Off,
     /// f32 activations as hi + lo halves (two matmuls): f32-accurate, ~0.65x of `Half`'s speed.
     HiLo,
-    /// Half activations (one matmul): llama.cpp `kernel_mul_mm`'s precision class.
+    /// Half activations, scaled per token so that none overflows (one matmul): llama.cpp
+    /// `kernel_mul_mm`'s precision class.
     Half,
     /// `Half` for weights with a side ≥ 16384 (bonsai's FFN), `HiLo` otherwise (an experiment).
     HalfBig,
@@ -136,9 +141,7 @@ pub enum TopsSelect {
 }
 
 impl TopsSelect {
-    /// The default when neither [`select`] nor `KONYOK_QGEMM_TOPS` says otherwise. Half activations
-    /// since 2026-12-02 (owner decision: half vs half is the fair setting, the same as llama.cpp's
-    /// Metal `mul_mm`); `hilo` keeps the f32-accurate GEMM.
+    /// The default when neither [`select`] nor `KONYOK_QGEMM_TOPS` says otherwise.
     pub const DEFAULT: TopsSelect = TopsSelect::Int8;
 
     /// Parses `int8` (or `fast`), `half`, `hilo` (or `exact`), `half-big`, `off` (or `0`).
@@ -193,12 +196,18 @@ pub fn selected() -> TopsSelect {
     if let Some(s) = SCOPED.with(std::cell::Cell::get) {
         return s;
     }
-    *SELECTED.get_or_init(|| match crate::knobs::gemm::get().tops.as_deref() {
-        Some(v) => TopsSelect::parse(v).unwrap_or_else(|| {
-            tracing::warn!(value = %v, "KONYOK_QGEMM_TOPS: expected int8|half|hilo|half-big|off; using the default");
-            TopsSelect::DEFAULT
-        }),
-        None => TopsSelect::DEFAULT,
+    *SELECTED.get_or_init(|| {
+        let set = crate::knobs::gemm::get();
+        if !set.half_xt {
+            tracing::warn!("quant.gemm.half_xt (KONYOK_HALF_XT) has no effect any more");
+        }
+        match set.tops.as_deref() {
+            Some(v) => TopsSelect::parse(v).unwrap_or_else(|| {
+                tracing::warn!(value = %v, "KONYOK_QGEMM_TOPS: expected int8|half|hilo|half-big|off; using the default");
+                TopsSelect::DEFAULT
+            }),
+            None => TopsSelect::DEFAULT,
+        }
     })
 }
 
@@ -225,25 +234,25 @@ pub fn with_selected<R>(sel: TopsSelect, f: impl FnOnce() -> R) -> R {
     f()
 }
 
-/// The mode the tensor-op GEMM runs in for a `rows` × `k` weight, or `None` when it is off
+/// The mode the 2-bit tensor-op GEMM runs in for a `rows` × `k` weight, or `None` when it is off
 /// (see [`selected`]).
 pub fn mode_for(rows: usize, k: usize) -> Option<TopsMode> {
     match selected() {
         TopsSelect::Off => None,
         TopsSelect::HiLo => Some(TopsMode::HiLo),
-        TopsSelect::Half => Some(TopsMode::Half),
-        TopsSelect::HalfBig if rows.max(k) >= 16_384 => Some(TopsMode::Half),
+        TopsSelect::Half => Some(TopsMode::HalfScaled),
+        TopsSelect::HalfBig if rows.max(k) >= 16_384 => Some(TopsMode::HalfScaled),
         TopsSelect::HalfBig => Some(TopsMode::HiLo),
         TopsSelect::Int8 => Some(TopsMode::Int8),
     }
 }
 
 /// [`mode_for`] for the block-format (`kq` / MoE) GEMMs, which stage weights as half and have no
-/// int8 variant: `Int8` (the ternary weights' default) runs them in `Half`, the llama.cpp
-/// `mul_mm` precision class.
+/// scaled or int8 variant: `HalfScaled` and `Int8` (the ternary weights' default) run them in
+/// `Half`, the llama.cpp `mul_mm` precision class.
 pub fn mode_for_kq(rows: usize, k: usize) -> Option<TopsMode> {
     match mode_for(rows, k) {
-        Some(TopsMode::Int8) => Some(TopsMode::Half),
+        Some(TopsMode::Int8 | TopsMode::HalfScaled) => Some(TopsMode::Half),
         m => m,
     }
 }
@@ -316,7 +325,7 @@ const SPLIT_THREADS: u32 = 256;
 /// Per token t (one threadgroup): s = 2^e with max|x_t|·s in [2^13, 2^14) (1 for an all-zero or
 /// non-finite row), hi = half(x·s), lo = half(x·s − hi), inv[t] = 2^−e. Buffers: x [tokens, k]
 /// f32 (k a multiple of 32), xh [2, tokens, k] half (the hi plane, then the lo plane), inv
-/// [tokens] f32; info: k, tokens.
+/// [tokens] f32; info: k, tokens. [`scaled_half_source`] is the same pass without the lo plane.
 const SPLIT_SRC: &str = r#"
 #include <metal_stdlib>
 using namespace metal;
@@ -365,12 +374,31 @@ using namespace metal;
     }
 }
 "#;
+/// The part of [`SPLIT_SRC`] that stores the two planes.
+const SPLIT_STORE: &str = r#"        const half h = (half)v;
+        if (info[2] != 0) {
+            const ulong o = 2 * base + 64 * (i / 32) + i % 32;
+            xh[o] = h;
+            xh[o + 32] = (half)(v - (float)h);
+        } else {
+            xh[base + i] = h;
+            xh[plane + base + i] = (half)(v - (float)h);
+        }
+"#;
+/// `HalfScaled`'s operand: [`SPLIT_SRC`]'s scale and hi plane, xh [tokens, k] half.
+pub(super) fn scaled_half_source() -> String {
+    SPLIT_SRC
+        .replace("konyok_split_hilo", "konyok_scale_half")
+        .replace("    const ulong plane = (ulong)info[1] * k;\n", "")
+        .replace(SPLIT_STORE, "        xh[base + i] = (half)v;\n")
+}
 /// The GEMM kernel's source for a tile, mode, weight group (a compile-time constant) and `nw`
 /// weights in one grid. Buffers: w0..w{nw-1} (the weight bytes), xa, inv, out0.. ([tokens,
 /// rows_i] f32); info: k, tokens, then per weight rows, row bytes, row tiles.
 /// `HiLo`: xa is [2, tokens, k] half (hi plane, lo plane); per K step the `ra × ks` weight tile is
 /// dequantised once into threadgroup memory and two `matmul2d` runs (hi, then lo) accumulate into
-/// one f32 cooperative tensor; xb is unused. `Half`: xa is [tokens, k] half, one run per step.
+/// one f32 cooperative tensor; xb is unused. `HalfScaled`: xa is the hi plane alone, one run per
+/// step.
 fn gemm_source(tile: TopsTile, mode: TopsMode, group: u32, nw: usize) -> (String, String) {
     let TopsTile { ra, rt, sg, ks, db } = tile;
     let threads = 32 * sg;
@@ -418,11 +446,7 @@ fn gemm_source(tile: TopsTile, mode: TopsMode, group: u32, nw: usize) -> (String
     } else {
         String::new()
     };
-    let scale = if hilo {
-        "            const int t = t0 + id[1];\n            if (t < N) { cT[i] *= inv[t]; }\n"
-    } else {
-        ""
-    };
+    let scale = "            const int t = t0 + id[1];\n            if (t < N) { cT[i] *= inv[t]; }\n";
     let buf = if db {
         format!("sa + (step & 1) * {ra} * {ks}")
     } else {
@@ -529,11 +553,7 @@ fn gemm_source_v1(tile: TopsTile, mode: TopsMode, group: u32) -> (String, String
     } else {
         ""
     };
-    let scale = if hilo {
-        "            const int t = t0 + id[1];\n            if (t < N) { cT[i] *= inv[t]; }\n"
-    } else {
-        ""
-    };
+    let scale = "            const int t = t0 + id[1];\n            if (t < N) { cT[i] *= inv[t]; }\n";
     let bb = 2 + group / 4;
     let src = format!(
         r#"
@@ -720,7 +740,8 @@ pub fn raw_x(
     })
 }
 /// Converts the contiguous `[tokens, k]` f32 activations `x` into the GEMM's operand: `HiLo` the
-/// interleaved hi/lo halves and per-token scales (`konyok_split_hilo`), `Half` half values.
+/// interleaved hi/lo halves and per-token scales (`konyok_split_hilo`), `HalfScaled` the hi halves
+/// and scales, `Half` half values.
 pub fn prepare_x(
     client: &cubecl::client::Client,
     mode: TopsMode,
@@ -741,6 +762,11 @@ pub fn prepare_x(
             client.empty(4 * tokens),
         ),
         TopsMode::Half => (client.empty(2 * n), client.empty(4), client.empty(4)),
+        TopsMode::HalfScaled => (
+            client.empty(2 * n),
+            client.empty(4),
+            client.empty(4 * tokens),
+        ),
         TopsMode::Int8 => (
             client.empty(n.next_multiple_of(4)),
             client.empty(4),
@@ -1144,11 +1170,16 @@ pub(crate) fn tops_x_into(
     );
     let n = tokens * k;
     match mode {
-        TopsMode::HiLo => {
+        TopsMode::HiLo | TopsMode::HalfScaled => {
+            let (name, source) = if mode == TopsMode::HiLo {
+                ("konyok_split_hilo", SPLIT_SRC.to_owned())
+            } else {
+                ("konyok_scale_half", scaled_half_source())
+            };
             let split = MslKernel {
-                name: "konyok_split_hilo",
-                entry: "konyok_split_hilo".into(),
-                source: SPLIT_SRC.into(),
+                name,
+                entry: name.into(),
+                source,
                 threads: SPLIT_THREADS,
             };
             client.launch(
@@ -1215,6 +1246,11 @@ pub(crate) fn tops_gemm_into(
     ws: &[GemmWeight<'_>],
     group: u32,
 ) -> Result<()> {
+    if xp.mode == TopsMode::Half {
+        return Err(Error::Internal(
+            "2-bit GEMM: unscaled half activations overflow above 65504".into(),
+        ));
+    }
     let (k, tokens) = (xp.k, xp.tokens);
     let mut tile = tile;
     while !k.is_multiple_of(tile.ks) {

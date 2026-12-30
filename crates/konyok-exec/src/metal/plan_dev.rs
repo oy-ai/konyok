@@ -533,6 +533,10 @@ type SlotMap<'a> = dyn Fn(usize, BufRef) -> Result<BufRef> + 'a;
 type Emit<'a> = dyn FnMut(&mut dyn Encoder) -> Result<()> + 'a;
 
 impl CallDev for PlanDev {
+    /// The kernels are those of the plan, for this GPU; no tuner is asked.
+    fn fixed_kernels(&self) -> Option<String> {
+        Some(self.ctx.gpu())
+    }
     fn memory(&self) -> konyok_plan::plan::Bytes {
         let state = self.t.state.values().map(|b| b.len as u64).sum();
         let arena = self.t.arena.as_ref().map_or(0, |b| b.len as u64);

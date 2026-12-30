@@ -3,7 +3,7 @@
 
 //! The plane size a device reports against the one its kernels run at. A Vulkan device opened
 //! with the `KONYOK_VK_WAVE` pin asks the vendored `cubecl-wgpu` for that size on every compute
-//! pipeline (`VK_EXT_subgroup_size_control`, `vendor/cubecl-wgpu/HH-PATCH.md`) and then reports it
+//! pipeline (`VK_EXT_subgroup_size_control`, `vendor/cubecl-wgpu/PATCHES.md`) and then reports it
 //! as its one plane size; a device that cannot require it keeps reporting its range, so the
 //! fixed-width kernels stay off there. Where one size is reported it must be the size the kernels
 //! run at, one full plane per cube row: the fixed-32-lane kernels gated by [`super::plane32`]

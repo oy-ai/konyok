@@ -24,7 +24,7 @@ use cubecl_ir::MemoryDeviceProperties;
 const TINY_POOL: u8 = 0;
 /// The pool index of the arena's first slot.
 const ARENA_POOLS: u8 = 2;
-/// konyok patch (vendor/cubecl-server/HH-PATCH.md): the pool index of the first small-allocation
+/// konyok patch (vendor/cubecl-server/PATCHES.md): the pool index of the first small-allocation
 /// bucket, past the arena's slots.
 const SMALL_POOLS: u8 = ARENA_POOLS + ARENA_SLOTS as u8;
 /// The smallest small-allocation bucket.
