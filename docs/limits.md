@@ -60,9 +60,9 @@ macOS version. It says nothing about today's build or about longer contexts. In 
   fastest. On an M5 Ultra, with the model file already in memory, it took 40 seconds until Qwen3.5 4B was ready, 10 with
   Qwen3 0.6B and 22 with Qwen4-35B-A3B. Later starts take 5, 1.4 and 18 seconds. The terminal says when the model is ready.
   After an update of konyok or macOS the first start is slow again.
-- If macOS does not have the model file in memory yet, loading takes longer, about 36 seconds with Qwen4 in an earlier test.
-  konyok then also reads prompts slower until you stop it, with Qwen4 about 4,800 instead of 6,650 tokens per second at 8K
-  tokens. Start it a second time to fix that.
+- If macOS does not have the model file in memory yet, loading takes longer, about 36 seconds with Qwen4 in an earlier test. After
+  that konyok reads the 11.5 GB n-gram table of Qwen4 into memory in the background. If there is not enough free memory for it,
+  prompts are read more slowly, at 4,096 tokens at less than half of the speed in our tests on an M5 Ultra.
 - If another program held up a test, konyok tests those kernels once more at the next start. So that start can be slower too.
 - The results of these tests are in `~/.cache/konyok/tune`. `KONYOK_TUNE_CACHE=0` turns that off, and then every start is slow.
 - We use [more memory](benchmarks.md#memory) than llama.cpp with the same slots and context.

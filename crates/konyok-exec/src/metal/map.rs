@@ -8,7 +8,7 @@ use super::buf::Buf;
 use super::ctx::Ctx;
 use super::io::{IO_PAGE, open_file, read_full};
 use super::par::host_pool;
-use konyok_core::{Error, Result, SharedBytes};
+use konyok_core::{Bytes, Error, Result, SharedBytes};
 use konyok_loader::source::{Place, WeightSource};
 use std::collections::{BTreeMap, HashMap};
 
@@ -204,7 +204,8 @@ pub fn map_weights(
 }
 
 /// The tensor `name` of `src` for host work that reads single rows: no-copy over its own pages of
-/// the file, none of them paged in here ([`prewarm`]) and none for a residency set.
+/// the file, none of them for a residency set. A thread of its own reads the pages into the file
+/// cache ([`read_ahead`]); a row asked for earlier comes from the disk.
 pub fn map_rows(ctx: &Ctx, src: &dyn WeightSource, name: &str) -> Result<Buf> {
     let place = src.place(name)?;
     let (chunks, _) = chunks(
@@ -212,11 +213,72 @@ pub fn map_rows(ctx: &Ctx, src: &dyn WeightSource, name: &str) -> Result<Buf> {
         ctx.max_buffer() as u64,
         IO_PAGE,
     )?;
-    let chunk = chunks
+    let chunk = *chunks
         .first()
         .ok_or_else(|| Error::Internal(format!("weight {name}: no chunk")))?;
     let file = src.file_bytes(chunk.file)?;
     let base = file.as_ref().as_ptr().wrapping_add(chunk.off as usize);
     let pages = ctx.no_copy(base, chunk.len as usize)?;
+    if let Some(path) = src.files().get(chunk.file) {
+        let (path, length) = (path.clone(), place.offset + place.len - chunk.off);
+        let reader = move || read_ahead(&path, chunk.off, length, &spare_memory);
+        std::thread::Builder::new()
+            .name("konyok-table".into())
+            .spawn(reader)
+            .map_err(|error| Error::io("table reader", error))?;
+    }
     Ok(pages.at((place.offset - chunk.off) as usize, place.len as usize))
+}
+
+/// Bytes of host memory that are free or hold file pages, beyond the reserve of the memory guard; none
+/// while the system reports that memory is short.
+fn spare_memory() -> u64 {
+    if konyok_memguard::sys::raw_pressure().is_ok_and(|(level, _)| level > 1) {
+        return 0;
+    }
+    konyok_memguard::host_memory().map_or(0, |(total, available)| {
+        let reserve = konyok_memguard::default_reserve(Bytes(total));
+        available.saturating_sub(reserve.0)
+    })
+}
+
+/// Reads `length` bytes of the file at `path` from `first` on, in order, so that its pages are in the
+/// file cache: rows scattered over a table cost the disk one page each, the table in order runs at the
+/// disk's full speed. Stops where `spare` bytes of memory no longer hold the rest. Returns the bytes
+/// read.
+pub fn read_ahead(
+    path: &std::path::Path,
+    first: u64,
+    length: u64,
+    spare: &(dyn Fn() -> u64 + Sync),
+) -> u64 {
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+    const READERS: usize = 4;
+    const PIECE: u64 = 16 << 20;
+    let Ok(file) = open_file(path, false) else {
+        return 0;
+    };
+    let (next, read, full) = (AtomicU64::new(0), AtomicU64::new(0), AtomicBool::new(false));
+    let work = || {
+        let mut space = vec![0u8; PIECE as usize];
+        while !full.load(Ordering::Relaxed) {
+            let at = next.fetch_add(PIECE, Ordering::Relaxed);
+            if at >= length {
+                return;
+            }
+            let count = PIECE.min(length - at) as usize;
+            let unread = length - read.load(Ordering::Relaxed);
+            if spare() < unread || read_full(&file, &mut space[..count], first + at).is_err() {
+                full.store(true, Ordering::Relaxed);
+                return;
+            }
+            read.fetch_add(count as u64, Ordering::Relaxed);
+        }
+    };
+    std::thread::scope(|scope| {
+        for _ in 0..READERS {
+            scope.spawn(work);
+        }
+    });
+    read.into_inner()
 }

@@ -4,7 +4,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
-## [0.1.1] - 2026-12-30
+## [0.1.1] - 2026-12-31
 
 This release is about long chats and about Macs with 64 GB or less.
 
@@ -23,6 +23,7 @@ Thanks to lobziik on GitHub, who measured 0.1.0 on an M4 Pro and reported both p
 - Qwen3.6-35B-A3B and Gemma 4 26B-A4B read prompts faster, because they read 2,048 tokens per step instead of 512. This takes up to 2 GB more memory. `step_tokens` and `prefill_chunk` in `[server.scheduler]` set another size.
 - A long prompt no longer stops the other answers. They now get about half of the time, and the prompt takes longer when others are writing.
 - A second request no longer waits until an answer that drafts alone has ended.
+- Qwen4 reads prompts at full speed also when its file was not in memory at the start. Before, it read the first 4,096 tokens at less than half of the speed and longer prompts up to a third slower, until you started it again. konyok now reads the large n-gram table of the model in the background, as long as there is enough free memory for it.
 - Finding special tokens and merging text in the tokenizer is faster.
 
 ### Memory on a Mac

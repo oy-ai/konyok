@@ -206,8 +206,8 @@ Without drafts in either engine, matrix units on, one server start each, writing
 
 llama.cpp reads the longest prompt slightly faster in this run, 3,577 against 3,476.
 
-We left out some starts. When the model file is not in memory yet, Qwen4 reads about a third slower ([limits](limits.md#speed-memory-and-accuracy)).
-And in the first two starts of the new build Qwen3.6 read the first 4,096 tokens at less than half of the speed in the table. Later
+We left out some starts, for 0.1.0 and 0.1.1. When the model file was not in memory yet, Qwen4 read about a third slower. We repaired that
+after these runs, just before the release. And in the first two starts of the new build Qwen3.6 read the first 4,096 tokens at less than half of the speed in the table. Later
 starts did not show that. We think macOS builds our GPU programs at that point, but we have not proven it.
 
 ## A new prompt while others wait
